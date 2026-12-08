@@ -11,7 +11,7 @@ import { useAddVariant, useUpdateVariant } from "@/hooks/useProducts";
 import { useGstRates, useTaxSettings } from "@/hooks/useTaxSettings";
 import { MEASURES, buildCostRateOptions, numText, percent } from "@/utils/productFormat";
 import { priceLabels } from "@/utils/priceLabels";
-import { PRICE_CHANGE_FIELDS } from "@/utils/productRules";
+import { DISCOUNT_KEYS, PRICE_CHANGE_FIELDS } from "@/utils/productRules";
 import type {
   CreateVariantRequest,
   ProductOption,
@@ -19,6 +19,7 @@ import type {
 } from "@/services/product.service";
 import { type Errors, type FormState, toFormState, toRequest, validate } from "./variant-modal/variantForm";
 import MarginReadout from "./product-form/fields/MarginReadout";
+import WithGstLine, { NetPurchaseLine, OffMrpLine } from "./product-form/fields/WithGstLine";
 import { TAX_READ_PERMISSIONS } from "./product-form/tabs/PricingTab";
 import PriceReasonModal from "./PriceReasonModal";
 
@@ -69,7 +70,13 @@ export const VariantModal: React.FC<VariantModalProps> = ({
   const canReadTax = can(TAX_READ_PERMISSIONS);
   const { data: settings } = useTaxSettings({ enabled: canReadTax });
   const { data: rates } = useGstRates({ enabled: canViewCost && canReadTax });
-  const labels = priceLabels(settings?.prices_include_gst ?? false);
+  const includeGst = settings?.prices_include_gst ?? false;
+  const labels = priceLabels(includeGst);
+  // Selling side uses the product's rate; the purchase side the purchase rate, else the product's.
+  const sellRate = gstRate ?? settings?.default_gst_rate ?? null;
+  const purchaseRate = form.cost_gst_rate || sellRate;
+  const discounts = DISCOUNT_KEYS.map((key) => form[key]) as [string, string, string];
+  const discountLabels = { company_discount: labels.company, cd_discount: labels.cd, quarterly_discount: labels.quarterly };
 
   // "Same as product" plus the active rates (and a saved inactive one).
   const costRateOptions = useMemo(() => buildCostRateOptions(rates, form.cost_gst_rate), [rates, form.cost_gst_rate]);
@@ -222,6 +229,8 @@ export const VariantModal: React.FC<VariantModalProps> = ({
                   placeholder="0.00"
                 />
                 <FieldError message={shown.price} />
+                {settings && <WithGstLine amount={form.price} rate={sellRate} typedIncludingGst={includeGst} hidden={!!errors.price} />}
+                <OffMrpLine price={form.price} mrp={form.original_price} hidden={!!errors.price || !!errors.original_price} />
               </div>
               <div>
                 <Label htmlFor="variant-original-price">{labels.mrp}</Label>
@@ -234,6 +243,9 @@ export const VariantModal: React.FC<VariantModalProps> = ({
                   placeholder="Leave empty if there is no MRP"
                 />
                 <FieldError message={shown.original_price} />
+                {settings && (
+                  <WithGstLine amount={form.original_price} rate={sellRate} typedIncludingGst={includeGst} hidden={!!errors.original_price} />
+                )}
               </div>
               <div>
                 <Label htmlFor="variant-min-price">{labels.min}</Label>
@@ -246,6 +258,9 @@ export const VariantModal: React.FC<VariantModalProps> = ({
                   placeholder="Optional"
                 />
                 <FieldError message={shown.min_selling_price} />
+                {settings && (
+                  <WithGstLine amount={form.min_selling_price} rate={sellRate} typedIncludingGst={includeGst} hidden={!!errors.min_selling_price} />
+                )}
               </div>
               <div>
                 <Label htmlFor="variant-b2b-price">{labels.b2b}</Label>
@@ -258,6 +273,8 @@ export const VariantModal: React.FC<VariantModalProps> = ({
                   placeholder="Optional"
                 />
                 <FieldError message={shown.b2b_price} />
+                {settings && <WithGstLine amount={form.b2b_price} rate={sellRate} typedIncludingGst={includeGst} hidden={!!errors.b2b_price} />}
+                <OffMrpLine price={form.b2b_price} mrp={form.original_price} hidden={!!errors.b2b_price || !!errors.original_price} />
               </div>
               <Can permission="products.view_cost">
                 <div>
@@ -271,13 +288,17 @@ export const VariantModal: React.FC<VariantModalProps> = ({
                     placeholder="Optional"
                   />
                   <FieldError message={shown.cost_price} />
-                  {settings && !errors.price && !errors.cost_price && (
+                  {settings && (
+                    <WithGstLine amount={form.cost_price} rate={purchaseRate} typedIncludingGst={false} hidden={!!errors.cost_price} />
+                  )}
+                  {settings && !errors.price && !errors.cost_price && DISCOUNT_KEYS.every((key) => !errors[key]) && (
                     <MarginReadout
                       price={form.price}
                       cost={form.cost_price}
-                      gstRate={gstRate ?? settings.default_gst_rate}
+                      gstRate={sellRate}
                       costGstRate={form.cost_gst_rate}
-                      pricesIncludeGst={settings.prices_include_gst}
+                      pricesIncludeGst={includeGst}
+                      discounts={discounts}
                     />
                   )}
                 </div>
@@ -290,6 +311,28 @@ export const VariantModal: React.FC<VariantModalProps> = ({
                     onChange={(val) => set("cost_gst_rate", val)}
                     placeholder="Same as product"
                   />
+                </div>
+                {DISCOUNT_KEYS.map((key) => (
+                  <div key={key}>
+                    <Label htmlFor={`variant-${key}`}>{discountLabels[key]}</Label>
+                    <Input
+                      type="number"
+                      id={`variant-${key}`}
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      value={form[key]}
+                      error={!!shown[key]}
+                      onChange={(e) => set(key, e.target.value)}
+                      placeholder="0"
+                    />
+                    <FieldError message={shown[key]} />
+                  </div>
+                ))}
+                <div className="flex items-end sm:col-span-2">
+                  {settings && (
+                    <NetPurchaseLine cost={form.cost_price} discounts={discounts} rate={purchaseRate} hidden={!!errors.cost_price} />
+                  )}
                 </div>
               </Can>
               <div>
