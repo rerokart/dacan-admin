@@ -8,10 +8,12 @@ import { usePermissions } from "@/context/AuthContext";
 import { useGstRates, useTaxSettings } from "@/hooks/useTaxSettings";
 import { gstOnPrice, priceWithGst } from "@/utils/margin";
 import { priceLabels } from "@/utils/priceLabels";
+import { DISCOUNT_KEYS } from "@/utils/productRules";
 import { MEASURES, buildCostRateOptions, numText, percent, rupees } from "@/utils/productFormat";
 import type { Product, ProductVariant } from "@/services/product.service";
 import FieldError from "../fields/FieldError";
 import MarginReadout from "../fields/MarginReadout";
+import WithGstLine, { NetPurchaseLine, OffMrpLine } from "../fields/WithGstLine";
 import type { TabProps } from "./types";
 
 /** Settings, rates and HSN codes are readable with settings.view or products.edit (P7). */
@@ -61,6 +63,10 @@ export default function PricingTab({
 
   // Purchase GST rate: "Same as product" plus the active rates (and a saved inactive one).
   const costRateOptions = useMemo(() => buildCostRateOptions(rates, form.cost_gst_rate), [rates, form.cost_gst_rate]);
+  // The purchase side uses the purchase GST rate, else the product's.
+  const purchaseRate = form.cost_gst_rate || effectiveRate;
+  const discounts = DISCOUNT_KEYS.map((key) => form[key]) as [string, string, string];
+  const discountLabels = { company_discount: labels.company, cd_discount: labels.cd, quarterly_discount: labels.quarterly };
   const gst = settings && form.price.trim() !== "" && !errors.price ? gstOnPrice(form.price, effectiveRate, includeGst) : null;
 
   return (
@@ -96,6 +102,7 @@ export default function PricingTab({
                       )} plus GST ${rupees(gst)})`}
                 </p>
               )}
+              <OffMrpLine price={form.price} mrp={form.original_price} hidden={!!errors.price || !!errors.original_price} />
             </div>
             <div>
               <Label htmlFor="original_price">{labels.mrp}</Label>
@@ -110,6 +117,9 @@ export default function PricingTab({
                 placeholder="Leave empty if there is no MRP"
               />
               <FieldError error={errors.original_price} />
+              {settings && (
+                <WithGstLine amount={form.original_price} rate={effectiveRate} typedIncludingGst={includeGst} hidden={!!errors.original_price} />
+              )}
             </div>
             <div>
               <Label htmlFor="min_selling_price">{labels.min}</Label>
@@ -124,23 +134,28 @@ export default function PricingTab({
                 placeholder="Optional"
               />
               <FieldError error={errors.min_selling_price} />
+              {settings && (
+                <WithGstLine amount={form.min_selling_price} rate={effectiveRate} typedIncludingGst={includeGst} hidden={!!errors.min_selling_price} />
+              )}
             </div>
-            {!isCreate && (
-              <div>
-                <Label htmlFor="b2b_price">{labels.b2b}</Label>
-                <Input
-                  id="b2b_price"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={form.b2b_price}
-                  error={!!errors.b2b_price}
-                  onChange={(e) => set("b2b_price", e.target.value)}
-                  placeholder="Optional"
-                />
-                <FieldError error={errors.b2b_price} />
-              </div>
-            )}
+            <div>
+              <Label htmlFor="b2b_price">{labels.b2b}</Label>
+              <Input
+                id="b2b_price"
+                type="number"
+                min="0"
+                step="0.01"
+                value={form.b2b_price}
+                error={!!errors.b2b_price}
+                onChange={(e) => set("b2b_price", e.target.value)}
+                placeholder="Optional"
+              />
+              <FieldError error={errors.b2b_price} />
+              {settings && (
+                <WithGstLine amount={form.b2b_price} rate={effectiveRate} typedIncludingGst={includeGst} hidden={!!errors.b2b_price} />
+              )}
+              <OffMrpLine price={form.b2b_price} mrp={form.original_price} hidden={!!errors.b2b_price || !!errors.original_price} />
+            </div>
             <div>
               <Label htmlFor="stock_quantity">{isCreate ? "Initial Stock" : "Current Stock"}</Label>
               {isCreate ? (
@@ -196,13 +211,17 @@ export default function PricingTab({
                 placeholder="Optional"
               />
               <FieldError error={errors.cost_price} />
-              {settings && !errors.price && !errors.cost_price && (
+              {settings && (
+                <WithGstLine amount={form.cost_price} rate={purchaseRate} typedIncludingGst={false} hidden={!!errors.cost_price} />
+              )}
+              {settings && !errors.price && !errors.cost_price && DISCOUNT_KEYS.every((key) => !errors[key]) && (
                 <MarginReadout
                   price={form.price}
                   cost={form.cost_price}
                   gstRate={effectiveRate}
                   costGstRate={form.cost_gst_rate}
                   pricesIncludeGst={includeGst}
+                  discounts={discounts}
                 />
               )}
             </div>
@@ -215,6 +234,28 @@ export default function PricingTab({
                 onChange={(val) => set("cost_gst_rate", val)}
                 placeholder="Same as product"
               />
+            </div>
+            {DISCOUNT_KEYS.map((key) => (
+              <div key={key}>
+                <Label htmlFor={key}>{discountLabels[key]}</Label>
+                <Input
+                  id={key}
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={form[key]}
+                  error={!!errors[key]}
+                  onChange={(e) => set(key, e.target.value)}
+                  placeholder="0"
+                />
+                <FieldError error={errors[key]} />
+              </div>
+            ))}
+            <div className="flex items-end">
+              {settings && (
+                <NetPurchaseLine cost={form.cost_price} discounts={discounts} rate={purchaseRate} hidden={!!errors.cost_price} />
+              )}
             </div>
           </Can>
         )}
