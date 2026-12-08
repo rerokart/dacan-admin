@@ -110,8 +110,25 @@ export const PRICE_CHANGE_FIELDS = [
   "b2b_price",
   "cost_price",
   "cost_gst_rate",
+  "company_discount",
+  "cd_discount",
+  "quarterly_discount",
   "gst_rate",
 ] as const;
+
+/** Supplier discounts on the purchase price, in the order they apply. */
+export const DISCOUNT_KEYS = ["company_discount", "cd_discount", "quarterly_discount"] as const;
+export type DiscountKey = (typeof DISCOUNT_KEYS)[number];
+
+export const DISCOUNT_MESSAGE = "Enter a percent from 0 to 100";
+
+/** A discount as typed: blank, or 0-100 with at most 2 decimals. Message or null. */
+export const discountProblem = (value: string): string | null => {
+  const text = value.trim();
+  if (text === "") return null;
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(text)) return DISCOUNT_MESSAGE;
+  return Number(text) <= 100 ? null : DISCOUNT_MESSAGE;
+};
 
 /** "₹1,234.50", the way the server writes amounts in its messages. */
 const serverRupees = (value: number) =>

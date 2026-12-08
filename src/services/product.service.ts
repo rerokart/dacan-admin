@@ -60,7 +60,15 @@ export interface ProductVariant {
   cost_with_gst?: number | null;
   /** Every admin; null = no B2B price */
   b2b_price?: number | null;
-  /** Only with products.view_cost; null when cost is not set */
+  /** Supplier discounts in percent (0-100); only with products.view_cost; null = none */
+  company_discount?: number | null;
+  cd_discount?: number | null;
+  quarterly_discount?: number | null;
+  /** Only with products.view_cost; cost after the three discounts, null without a cost */
+  net_cost?: number | null;
+  /** Only with products.view_cost; net cost plus purchase GST */
+  net_cost_with_gst?: number | null;
+  /** Only with products.view_cost; null when cost is not set. Worked from the net cost */
   margin_amount?: number | null;
   margin_percent?: number | null;
   markup_percent?: number | null;
@@ -226,8 +234,12 @@ export interface PriceFields {
   /** Purchase GST rate; needs products.view_cost, null = the product's rate */
   cost_gst_rate?: number | null;
   min_selling_price?: number | null;
-  /** Edit only (not product create); null clears it */
+  /** null clears it */
   b2b_price?: number | null;
+  /** Supplier discounts, percent 0-100 (2 decimals); need products.view_cost (403 otherwise); null clears */
+  company_discount?: number | null;
+  cd_discount?: number | null;
+  quarterly_discount?: number | null;
   /** 3-500 characters; required when a price, MRP, minimum, cost or GST rate changes on an existing product or variant */
   price_change_reason?: string;
 }
@@ -323,6 +335,10 @@ export type PriceHistoryField =
   | "min_selling_price"
   | "b2b_price"
   | "cost_price"
+  | "cost_gst_rate"
+  | "company_discount"
+  | "cd_discount"
+  | "quarterly_discount"
   | "gst_rate";
 
 export interface PriceHistoryEntry {

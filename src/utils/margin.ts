@@ -137,3 +137,36 @@ export function costWithGst(cost: Num, rate: Num): number | null {
   const r = hundredths(rate) ?? BigInt(0);
   return toUnits(c + divRound(c * r, BigInt(10000)));
 }
+
+/**
+ * Purchase price after the supplier discounts (mirrors the backend
+ * product_rules.net_cost): company, then CD, then quarterly, each applied to
+ * what the one before left; a blank percent counts as 0; rounded half-up to
+ * paise once, at the end. null when the cost is missing. Display only.
+ */
+export function netCost(cost: Num, company: Num, cd: Num, quarterly: Num): number | null {
+  const c = hundredths(cost);
+  if (c === null) return null;
+  // Each factor is (10000 - percent in hundredths) / 10000.
+  let numerator = c;
+  let denominator = BigInt(1);
+  for (const p of [company, cd, quarterly]) {
+    const r = hundredths(p);
+    if (r === null || r === BigInt(0)) continue;
+    numerator *= BigInt(10000) - r;
+    denominator *= BigInt(10000);
+  }
+  return toUnits(divRound(numerator, denominator));
+}
+
+/**
+ * How far a selling price is below the MRP, in percent with 2 decimals:
+ * (MRP - price) / MRP x 100. null when either is missing, the MRP is 0 or the
+ * price is above the MRP. Display only.
+ */
+export function discountOnMrp(price: Num, mrp: Num): number | null {
+  const p = hundredths(price);
+  const m = hundredths(mrp);
+  if (p === null || m === null || m <= BigInt(0) || p > m) return null;
+  return toUnits(divRound((m - p) * BigInt(10000), m));
+}

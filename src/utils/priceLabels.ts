@@ -7,21 +7,32 @@ export interface PriceLabels {
   min: string;
   b2b: string;
   cost: string;
+  company: string;
+  cd: string;
+  quarterly: string;
 }
+
+const DISCOUNT_LABELS = {
+  company: "Company discount (%)",
+  cd: "CD discount (%)",
+  quarterly: "Quarterly discount (%)",
+};
 
 export const priceLabels = (typedIncludingGst: boolean): PriceLabels =>
   typedIncludingGst
     ? {
-        price: "Selling price (₹)",
+        price: "Selling price B2C (₹)",
         mrp: "MRP (₹)",
         min: "Minimum selling price (₹)",
-        b2b: "B2B price (₹)",
-        cost: "Cost price before GST (₹)",
+        b2b: "Selling price B2B (₹)",
+        cost: "Purchase price before GST (₹)",
+        ...DISCOUNT_LABELS,
       }
     : {
-        price: "Selling price (without GST)",
+        price: "Selling price B2C (without GST)",
         mrp: "MRP (without GST)",
         min: "Minimum selling price (without GST)",
-        b2b: "B2B price (without GST)",
-        cost: "Cost price (without GST)",
+        b2b: "Selling price B2B (without GST)",
+        cost: "Purchase price (without GST)",
+        ...DISCOUNT_LABELS,
       };

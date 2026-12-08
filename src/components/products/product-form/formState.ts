@@ -1,5 +1,5 @@
 import { MEASURES, type MeasureKey, num, numText, toText } from "@/utils/productFormat";
-import { MAX_TAGS, TAG_MAX, TAG_MIN } from "@/utils/productRules";
+import { DISCOUNT_KEYS, MAX_TAGS, TAG_MAX, TAG_MIN } from "@/utils/productRules";
 import type { Product, UpdateProductRequest, WritableProductStatus } from "@/services/product.service";
 
 // ---------------------------------------------------------------------------
@@ -44,8 +44,12 @@ export type FormState = {
   cost_price: string;
   /** Purchase GST rate; "" = same as the product. Only sent for admins with products.view_cost */
   cost_gst_rate: string;
-  /** B2B price; edit only */
+  /** Selling price B2B */
   b2b_price: string;
+  /** Supplier discounts in percent; only sent for admins with products.view_cost */
+  company_discount: string;
+  cd_discount: string;
+  quarterly_discount: string;
   /** Product level; "" on create = the server picks the HSN rate or the store default */
   gst_rate: string;
   stock_quantity: string;
@@ -104,6 +108,9 @@ export const toFormState = (product?: Product): FormState => {
     cost_price: numText(variant?.cost_price),
     cost_gst_rate: variant?.cost_gst_rate == null ? "" : String(Number(variant.cost_gst_rate)),
     b2b_price: numText(variant?.b2b_price),
+    company_discount: numText(variant?.company_discount),
+    cd_discount: numText(variant?.cd_discount),
+    quarterly_discount: numText(variant?.quarterly_discount),
     // String(Number()) so "18.00" and 18 match the rate list's values.
     gst_rate: product?.gst_rate == null ? "" : String(Number(product.gst_rate)),
     stock_quantity: numText(variant?.stock_quantity ?? product?.stock_quantity),
@@ -183,6 +190,7 @@ export const PRICING_KEYS = [
   "cost_price",
   "cost_gst_rate",
   "b2b_price",
+  ...DISCOUNT_KEYS,
   "stock_quantity",
   "barcode",
   "gtin",
@@ -211,14 +219,13 @@ const list = (items: string[]): string[] => items.map((i) => i.trim()).filter(Bo
  * Full payload for the form. `pricing` adds the default-variant fields
  * (simple products only). Stock is never part of it: it is added on create only.
  * `withCost`: only admins with products.view_cost may send cost_price at all
- * (the key alone, even null, is refused with 403 otherwise); the same goes for cost_gst_rate.
+ * (the key alone, even null, is refused with 403 otherwise); the same goes for cost_gst_rate
+ * and the three supplier discounts.
  */
 export const toPayload = (
   state: FormState,
   pricing: boolean,
-  withCost: boolean,
-  /** B2B price is edit only (not sent on product create) */
-  withB2b = false
+  withCost: boolean
 ): UpdateProductRequest => {
   const warrantyOn = state.warranty_available;
   const payload: UpdateProductRequest = {
@@ -277,8 +284,9 @@ export const toPayload = (
     if (withCost) {
       payload.cost_price = num(state.cost_price);
       payload.cost_gst_rate = num(state.cost_gst_rate);
+      for (const key of DISCOUNT_KEYS) payload[key] = num(state[key]);
     }
-    if (withB2b) payload.b2b_price = num(state.b2b_price);
+    payload.b2b_price = num(state.b2b_price);
     payload.barcode = toText(state.barcode);
     payload.gtin = toText(state.gtin);
     // pack_size may never be null

@@ -1,4 +1,13 @@
-import { B2B_PRICE_MESSAGE, BARCODE_PATTERN, SKU_PATTERN, b2bPriceProblem, isValidGtin, priceProblems } from "@/utils/productRules";
+import {
+  B2B_PRICE_MESSAGE,
+  BARCODE_PATTERN,
+  DISCOUNT_KEYS,
+  SKU_PATTERN,
+  b2bPriceProblem,
+  discountProblem,
+  isValidGtin,
+  priceProblems,
+} from "@/utils/productRules";
 import { MEASURES, type MeasureKey, num, numText } from "@/utils/productFormat";
 import type { CreateVariantRequest, ProductOption, ProductVariant } from "@/services/product.service";
 
@@ -18,6 +27,10 @@ export interface FormState {
   /** Purchase GST rate; "" = same as the product. Only sent for admins with products.view_cost */
   cost_gst_rate: string;
   b2b_price: string;
+  /** Supplier discounts in percent; only sent for admins with products.view_cost */
+  company_discount: string;
+  cd_discount: string;
+  quarterly_discount: string;
   pack_size: string;
   /** Blank = use the product's level */
   reorder_level: string;
@@ -44,6 +57,9 @@ export const toFormState = (variant: ProductVariant | null): FormState => ({
   cost_price: numText(variant?.cost_price),
   cost_gst_rate: variant?.cost_gst_rate == null ? "" : String(Number(variant.cost_gst_rate)),
   b2b_price: numText(variant?.b2b_price),
+  company_discount: numText(variant?.company_discount),
+  cd_discount: numText(variant?.cd_discount),
+  quarterly_discount: numText(variant?.quarterly_discount),
   pack_size: numText(variant?.pack_size ?? 1),
   reorder_level: numText(variant?.reorder_level),
   stock_quantity: "",
@@ -107,6 +123,10 @@ export const validate = (
     const problem = b2bChanged ? b2bPriceProblem(b2b, mrp) : null;
     if (problem) errors.b2b_price = problem;
   }
+  for (const key of DISCOUNT_KEYS) {
+    const problem = discountProblem(state[key]);
+    if (problem) errors[key] = problem;
+  }
   if (!isWhole(state.pack_size, 1)) errors.pack_size = "Whole number, 1 or more";
   if (!isWhole(state.reorder_level, 0)) errors.reorder_level = "Reorder level must be a whole number, 0 or more";
   if (!isEdit && !isWhole(state.stock_quantity, 0)) errors.stock_quantity = "Whole number, 0 or more";
@@ -121,7 +141,7 @@ export const toRequest = (
   options: ProductOption[],
   isEdit: boolean,
   baselineSku = "",
-  /** Without products.view_cost the cost_price and cost_gst_rate keys must never be sent (403). */
+  /** Without products.view_cost the cost_price, cost_gst_rate and discount keys must never be sent (403). */
   withCost = false
 ): CreateVariantRequest => {
   const data: CreateVariantRequest = {
@@ -136,6 +156,7 @@ export const toRequest = (
   if (withCost) {
     data.cost_price = num(state.cost_price);
     data.cost_gst_rate = num(state.cost_gst_rate);
+    for (const key of DISCOUNT_KEYS) data[key] = num(state[key]);
   }
   // On add a blank reorder level is left out; on edit a blank one goes back to the product's level.
   if (isEdit || num(state.reorder_level) !== null) data.reorder_level = num(state.reorder_level);

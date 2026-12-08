@@ -8,6 +8,8 @@ import {
   WARRANTY_MONTHS_MIN,
   checkQuantityRules,
   B2B_PRICE_MESSAGE,
+  DISCOUNT_KEYS,
+  discountProblem,
   b2bPriceProblem,
   isValidGtin,
   priceProblems,
@@ -73,13 +75,17 @@ export const validate = (
         add(p.field, "pricing", p.message);
       }
     }
-    if (!isCreate && pricesValid) {
+    if (pricesValid) {
       const b2b = num(state.b2b_price);
       const mrp = num(state.original_price);
       // Like the server, checked only when the B2B price or the MRP changed.
-      const b2bChanged = !savedPrices || b2b !== num(savedPrices.b2b_price) || mrp !== num(savedPrices.original_price);
+      const b2bChanged = isCreate || !savedPrices || b2b !== num(savedPrices.b2b_price) || mrp !== num(savedPrices.original_price);
       const problem = b2bChanged ? b2bPriceProblem(b2b, mrp) : null;
       if (problem) add("b2b_price", "pricing", problem);
+    }
+    for (const key of DISCOUNT_KEYS) {
+      const problem = discountProblem(state[key]);
+      if (problem) add(key, "pricing", problem);
     }
     if (state.barcode.trim() && !BARCODE_PATTERN.test(state.barcode.trim())) {
       add("barcode", "pricing", "4-48 characters: A-Z, 0-9 and hyphens");

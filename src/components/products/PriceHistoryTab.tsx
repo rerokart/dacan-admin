@@ -6,13 +6,26 @@ import { percent, rupees } from "@/utils/productFormat";
 import type { PriceHistoryEntry, PriceHistoryField } from "@/services/product.service";
 
 const FIELD_LABELS: Record<PriceHistoryField, string> = {
-  price: "Selling price",
+  price: "Selling price B2C",
   mrp: "MRP",
   min_selling_price: "Minimum price",
-  b2b_price: "B2B price",
-  cost_price: "Cost price",
+  b2b_price: "Selling price B2B",
+  cost_price: "Purchase price",
+  cost_gst_rate: "Purchase GST rate",
+  company_discount: "Company discount",
+  cd_discount: "CD discount",
+  quarterly_discount: "Quarterly discount",
   gst_rate: "GST rate",
 };
+
+/** Fields whose values are percents, not money. */
+const PERCENT_FIELDS: readonly PriceHistoryField[] = [
+  "gst_rate",
+  "cost_gst_rate",
+  "company_discount",
+  "cd_discount",
+  "quarterly_discount",
+];
 
 const th = "px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400";
 const td = "px-3 py-3 text-sm text-gray-700 dark:text-gray-300";
@@ -21,7 +34,7 @@ const pageButton =
 
 const valueText = (field: PriceHistoryField, value: number | null) => {
   if (value === null || value === undefined) return "None";
-  return field === "gst_rate" ? percent(Number(value)) : rupees(Number(value));
+  return PERCENT_FIELDS.includes(field) ? percent(Number(value)) : rupees(Number(value));
 };
 
 const when = (iso: string) => {
