@@ -193,6 +193,18 @@ export default function VariantGrid({ product, readOnly = false }: VariantGridPr
                             With GST {rupees(variant.cost_with_gst)}
                           </span>
                         )}
+                        {/* The margin below is worked from the net cost (D-776), so show it when discounts lower it. */}
+                        {variant.net_cost !== null &&
+                          variant.net_cost !== undefined &&
+                          variant.cost_price !== null &&
+                          variant.cost_price !== undefined &&
+                          Number(variant.net_cost) !== Number(variant.cost_price) && (
+                            <span className="block text-xs text-gray-500 dark:text-gray-400">
+                              Net {rupees(variant.net_cost)}
+                              {variant.net_cost_with_gst !== null && variant.net_cost_with_gst !== undefined &&
+                                ` · with GST ${rupees(variant.net_cost_with_gst)}`}
+                            </span>
+                          )}
                         {variant.margin_amount !== null && variant.margin_amount !== undefined && (
                           <span
                             className={`block text-xs ${variant.margin_amount < 0 ? "text-error-500" : "text-gray-500 dark:text-gray-400"}`}

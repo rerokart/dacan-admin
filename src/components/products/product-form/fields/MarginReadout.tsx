@@ -1,5 +1,6 @@
 import { costWithGst, marginFields, netCost } from "@/utils/margin";
 import { percent, rupees } from "@/utils/productFormat";
+import { discountProblem } from "@/utils/productRules";
 
 interface MarginReadoutProps {
   price: string;
@@ -27,6 +28,8 @@ export default function MarginReadout({
   discounts = ["", "", ""],
 }: MarginReadoutProps) {
   if (price.trim() === "" || cost.trim() === "") return null;
+  // A discount outside 0-100 would give a negative cost: show nothing until it is fixed.
+  if (discounts.some((d) => discountProblem(d) !== null)) return null;
   const net = netCost(cost, ...discounts);
   if (net === null) return null;
   const m = marginFields(price, net, gstRate, pricesIncludeGst);
