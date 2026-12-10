@@ -67,6 +67,9 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
   // while they haven't picked a GST rate themselves in this session.
   const [hsnEdited, setHsnEdited] = useState(false);
   const [gstTouched, setGstTouched] = useState(false);
+  // New product: the purchase GST rate follows the selling rate until the admin picks one.
+  const [purchaseTouched, setPurchaseTouched] = useState(false);
+  const followsSelling = mode === "create" && !purchaseTouched;
   const [filledFor, setFilledFor] = useState<string | null>(null);
   const [rateHint, setRateHint] = useState<string | null>(null);
   const liveLookup = hsnEdited && !gstTouched && !readOnly ? form.hsn_code : "";
@@ -89,21 +92,30 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
     setFilledFor(lookupCode);
     if (hsnMatch) {
       const rate = String(Number(hsnMatch.gst_rate));
-      setForm((prev) => (prev.gst_rate === rate ? prev : { ...prev, gst_rate: rate }));
+      setForm((prev) =>
+        prev.gst_rate === rate && (!followsSelling || prev.cost_gst_rate === rate)
+          ? prev
+          : { ...prev, gst_rate: rate, ...(followsSelling ? { cost_gst_rate: rate } : {}) }
+      );
       setRateHint(`Rate filled from HSN ${hsnMatch.code}`);
     } else {
       setRateHint(null);
     }
   }
 
-  // New product: start with the store's default GST rate (Settings → Tax) selected. An HSN
-  // code typed later still replaces it (the fill above), and a rate picked by hand wins.
+  // New product: start with the store's default GST rate (Settings → Tax) selected as both the
+  // selling and the purchase rate. An HSN code typed later still replaces them (the fill
+  // above), and a rate picked by hand wins.
   const { data: taxSettings } = useTaxSettings({ enabled: canReadTax && mode === "create" });
   const [defaultRateApplied, setDefaultRateApplied] = useState(false);
   if (mode === "create" && !defaultRateApplied && taxSettings && !gstTouched) {
     setDefaultRateApplied(true);
     const rate = String(Number(taxSettings.default_gst_rate));
-    setForm((prev) => (prev.gst_rate === "" ? { ...prev, gst_rate: rate } : prev));
+    setForm((prev) => ({
+      ...prev,
+      gst_rate: prev.gst_rate === "" ? rate : prev.gst_rate,
+      cost_gst_rate: prev.cost_gst_rate === "" && !purchaseTouched ? rate : prev.cost_gst_rate,
+    }));
   }
 
   // The edit page keeps this form mounted across refetches (keyed on the product id only).
@@ -180,6 +192,11 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
       setRateHint(null);
     }
     if (key === "hsn_code") setHsnEdited(true);
+    if (key === "cost_gst_rate") setPurchaseTouched(true);
+    if (key === "gst_rate" && followsSelling) {
+      setForm((prev) => ({ ...prev, gst_rate: value as string, cost_gst_rate: value as string }));
+      return;
+    }
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 

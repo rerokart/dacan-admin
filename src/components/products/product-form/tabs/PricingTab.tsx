@@ -62,7 +62,10 @@ export default function PricingTab({
   const labels = priceLabels(includeGst);
 
   // Purchase GST rate: "Same as product" plus the active rates (and a saved inactive one).
-  const costRateOptions = useMemo(() => buildCostRateOptions(rates, form.cost_gst_rate), [rates, form.cost_gst_rate]);
+  const costRateOptions = useMemo(
+    () => buildCostRateOptions(rates, form.cost_gst_rate, effectiveRate),
+    [rates, form.cost_gst_rate, effectiveRate]
+  );
   // The purchase side uses the purchase GST rate, else the product's.
   const purchaseRate = form.cost_gst_rate || effectiveRate;
   const discounts = DISCOUNT_KEYS.map((key) => form[key]) as [string, string, string];
@@ -184,7 +187,7 @@ export default function PricingTab({
           </>
         )}
         <div>
-          <Label htmlFor="gst_rate">GST rate</Label>
+          <Label htmlFor="gst_rate">Selling GST rate</Label>
           <Select
             id="gst_rate"
             options={rateOptions}

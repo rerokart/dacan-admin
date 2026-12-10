@@ -79,7 +79,10 @@ export const VariantModal: React.FC<VariantModalProps> = ({
   const discountLabels = { company_discount: labels.company, cd_discount: labels.cd, quarterly_discount: labels.quarterly };
 
   // "Same as product" plus the active rates (and a saved inactive one).
-  const costRateOptions = useMemo(() => buildCostRateOptions(rates, form.cost_gst_rate), [rates, form.cost_gst_rate]);
+  const costRateOptions = useMemo(
+    () => buildCostRateOptions(rates, form.cost_gst_rate, gstRate ?? settings?.default_gst_rate ?? null),
+    [rates, form.cost_gst_rate, gstRate, settings?.default_gst_rate]
+  );
 
   const { mutate: addVariant, isPending: isAdding } = useAddVariant({ silentError: true });
   const { mutate: updateVariant, isPending: isUpdating } = useUpdateVariant({ silentError: true });

@@ -15,7 +15,7 @@ const FIELD_LABELS: Record<PriceHistoryField, string> = {
   company_discount: "Company discount",
   cd_discount: "CD discount",
   quarterly_discount: "Quarterly discount",
-  gst_rate: "GST rate",
+  gst_rate: "Selling GST rate",
 };
 
 /** Fields whose values are percents, not money. */

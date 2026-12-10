@@ -30,9 +30,15 @@ export const percent = (value: number): string => `${Number(value)}%`;
 /** "Same as product" plus the active GST rates, and a saved rate that is no longer in the list. */
 export const buildCostRateOptions = (
   rates: { rate: number | string; label?: string | null; is_active: boolean }[] | undefined,
-  saved: string
+  saved: string,
+  /** The product's (selling) GST rate, shown in the "Same as product" label when known */
+  productRate?: string | number | null
 ): { value: string; label: string }[] => {
-  const options = [{ value: "", label: "Same as product" }].concat(
+  const same =
+    productRate === null || productRate === undefined || productRate === ""
+      ? "Same as product"
+      : `Same as product (GST ${percent(Number(productRate))})`;
+  const options = [{ value: "", label: same }].concat(
     (rates ?? [])
       .filter((r) => r.is_active)
       .sort((a, b) => Number(a.rate) - Number(b.rate))
