@@ -1,0 +1,127 @@
+"use client";
+
+import React from "react";
+import Label from "@/components/form/Label";
+import { useSpecFields } from "@/hooks/useSpecFields";
+import type { SpecField } from "@/services/specFields.service";
+import { SPEC_GROUPS } from "@/utils/specFields";
+import type { HardwareEntry } from "../product-form/formState";
+import type { FieldErrors } from "../product-form/validate";
+import FieldError from "../product-form/fields/FieldError";
+import { inputClass } from "../product-form/fields/styles";
+import SpecValuePicker from "./SpecValuePicker";
+
+interface HardwareSpecsProps {
+  hardware: Record<string, HardwareEntry>;
+  onChange: (hardware: Record<string, HardwareEntry>) => void;
+  errors: FieldErrors;
+  /** Fields the product's options use: shown as "Varies by option" */
+  optionFields?: Set<string>;
+}
+
+/**
+ * Ready-made hardware fields at the top of the Specifications tab: pick
+ * lists (Material, Coating...), measurements (number + unit) and a count.
+ * Empty fields are not saved.
+ */
+export default function HardwareSpecs({ hardware, onChange, errors, optionFields }: HardwareSpecsProps) {
+  const { data: fields, isLoading, isError } = useSpecFields();
+
+  const entry = (key: string): HardwareEntry => hardware[key] ?? { value: "", unit: "" };
+  const update = (key: string, next: HardwareEntry) => {
+    const copy = { ...hardware };
+    if (next.value.trim() === "") delete copy[key];
+    else copy[key] = next;
+    onChange(copy);
+  };
+
+  if (isLoading) return <p className="text-sm text-gray-500">Loading hardware fields...</p>;
+  if (isError || !fields) {
+    return <p className="text-sm text-error-500">Couldn&apos;t load the hardware fields. Reload the page to try again.</p>;
+  }
+
+  const renderInput = (field: SpecField) => {
+    const id = `hw-${field.key}`;
+    if (optionFields?.has(field.key)) {
+      return (
+        <p className="flex h-11 items-center rounded-lg bg-gray-50 px-4 text-sm text-gray-500 dark:bg-white/[0.03] dark:text-gray-400">
+          Varies by option
+        </p>
+      );
+    }
+    const current = entry(field.key);
+    if (field.kind === "list") {
+      return (
+        <SpecValuePicker
+          id={id}
+          field={field}
+          value={current.value}
+          onChange={(value) => update(field.key, { value, unit: "" })}
+        />
+      );
+    }
+    if (field.kind === "count") {
+      return (
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          value={current.value}
+          placeholder="0"
+          onChange={(e) => update(field.key, { value: e.target.value, unit: "" })}
+          className={inputClass}
+        />
+      );
+    }
+    return (
+      <div className="flex gap-2">
+        <input
+          id={id}
+          type="text"
+          inputMode="decimal"
+          value={current.value}
+          placeholder="12.5"
+          onChange={(e) =>
+            update(field.key, { value: e.target.value, unit: current.unit || field.units[0] })
+          }
+          className={inputClass}
+        />
+        <select
+          aria-label={`${field.label} unit`}
+          value={current.unit || field.units[0]}
+          onChange={(e) => update(field.key, { value: current.value, unit: e.target.value })}
+          className={`${inputClass} w-28 shrink-0`}
+        >
+          {field.units.map((u) => (
+            <option key={u} value={u}>
+              {u}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      {SPEC_GROUPS.map((group) => {
+        const inGroup = fields.filter((f) => f.group === group);
+        if (inGroup.length === 0) return null;
+        return (
+          <section key={group}>
+            <h4 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white/90">{group}</h4>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {inGroup.map((field) => (
+                <div key={field.key}>
+                  <Label htmlFor={`hw-${field.key}`}>{field.label}</Label>
+                  {renderInput(field)}
+                  <FieldError error={errors[`hw-${field.key}`]} />
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

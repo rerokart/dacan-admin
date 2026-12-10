@@ -63,6 +63,11 @@ export const dashboardKeys = {
   lowStock: () => [...dashboardKeys.all, "lowStock"] as const,
 };
 
+export const specFieldKeys = {
+  all: ["specFields"] as const,
+  list: (includeHidden: boolean) => [...specFieldKeys.all, { includeHidden }] as const,
+};
+
 export const brandKeys = {
   all: ["brands"] as const,
   lists: () => [...brandKeys.all, "list"] as const,

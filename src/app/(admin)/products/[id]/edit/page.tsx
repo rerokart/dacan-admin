@@ -48,7 +48,7 @@ function EditProductPageContent() {
   const readOnly = product.status === "archived";
   // Remount the options editor whenever the saved option set changes, so its draft starts fresh.
   const optionsKey = JSON.stringify(
-    (product.options ?? []).map((o) => [o.id, o.name, o.values.map((v) => [v.id, v.value])])
+    (product.options ?? []).map((o) => [o.id, o.name, o.field_key ?? null, o.values.map((v) => [v.id, v.value])])
   );
 
   return (

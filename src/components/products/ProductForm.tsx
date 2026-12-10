@@ -19,6 +19,7 @@ import {
   defaultVariantOf,
   sameValue,
   toFormState,
+  optionFieldKeys,
   toPayload,
   followServer,
 } from "./product-form/formState";
@@ -162,6 +163,7 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
   );
 
   const savedForm = useMemo(() => toFormState(baseline), [baseline]);
+  const optionFields = useMemo(() => optionFieldKeys(baseline), [baseline]);
   const errors = useMemo(() => {
     const found = validate(form, hasPricing, isCreate, baseline?.sku ?? "", savedForm);
     // A legacy product can sit on a main category; make the admin pick a subcategory.
@@ -329,7 +331,7 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
               <ContentTab form={form} set={set} errors={shownErrors} />
             </TabPanel>
             <TabPanel value="specs" className="pt-6">
-              <SpecsTab form={form} set={set} errors={shownErrors} />
+              <SpecsTab form={form} set={set} errors={shownErrors} optionFields={optionFields} />
             </TabPanel>
             <TabPanel value="limits" className="pt-6">
               {/* All errors, not only shown ones: the quantity rule is inline from the start */}

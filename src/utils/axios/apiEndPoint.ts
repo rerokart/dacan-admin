@@ -83,6 +83,14 @@ export const API_ROUTES = {
   },
 
   // Brands
+  // Hardware specification fields and their pick lists (Phase 16)
+  SPEC_FIELDS: {
+    LIST: "spec-fields",
+    ADD_VALUE: (fieldKey: string) => `spec-fields/${fieldKey}/values`,
+    VALUE: (id: string) => `spec-fields/values/${id}`,
+    ORDER: (fieldKey: string) => `spec-fields/${fieldKey}/values/order`,
+  },
+
   BRANDS: {
     LIST: "brands",
     CREATE: "brands",

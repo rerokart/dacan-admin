@@ -1,6 +1,7 @@
 import { MEASURES, type MeasureKey, num, numText, toText } from "@/utils/productFormat";
 import { DISCOUNT_KEYS, MAX_TAGS, TAG_MAX, TAG_MIN } from "@/utils/productRules";
 import type { Product, UpdateProductRequest, WritableProductStatus } from "@/services/product.service";
+import { SPEC_FIELD_ORDER, formatAmount } from "@/utils/specFields";
 
 // ---------------------------------------------------------------------------
 // Form state
@@ -16,6 +17,16 @@ export interface SpecRow {
   value: string;
   unit: string;
 }
+
+/** A hardware field's entry: a list value, a measurement amount (+ unit) or a count. */
+export interface HardwareEntry {
+  value: string;
+  unit: string;
+}
+
+/** Field keys of the options this product uses: those fields "vary by option". */
+export const optionFieldKeys = (product?: Product): Set<string> =>
+  new Set((product?.options ?? []).map((o) => o.field_key).filter((k): k is string => !!k));
 
 export const TEXT_BLOCKS = [
   { key: "benefits", label: "Benefits" },
@@ -78,7 +89,8 @@ export type FormState = {
   warranty_provider: string;
   warranty_type: string;
   warranty_conditions: string;
-  // Specifications
+  // Specifications: hardware fields by key, then the free rows
+  hardware: Record<string, HardwareEntry>;
   specifications: SpecRow[];
   // Purchase limits
   min_order_qty: string;
@@ -146,12 +158,21 @@ export const toFormState = (product?: Product): FormState => {
     warranty_provider: product?.warranty_provider ?? "",
     warranty_type: product?.warranty_type ?? "",
     warranty_conditions: product?.warranty_conditions ?? "",
-    specifications: (product?.specifications ?? []).map((s) => ({
-      group_name: s.group_name ?? "",
-      name: s.name ?? "",
-      value: s.value ?? "",
-      unit: s.unit ?? "",
-    })),
+    // A field that varies by option is not kept here: the next save of the
+    // specifications drops its product-level row (the option shows it).
+    hardware: Object.fromEntries(
+      (product?.specifications ?? [])
+        .filter((s) => s.field_key && !optionFieldKeys(product).has(s.field_key))
+        .map((s) => [s.field_key as string, { value: s.value ?? "", unit: s.unit ?? "" }])
+    ),
+    specifications: (product?.specifications ?? [])
+      .filter((s) => !s.field_key)
+      .map((s) => ({
+        group_name: s.group_name ?? "",
+        name: s.name ?? "",
+        value: s.value ?? "",
+        unit: s.unit ?? "",
+      })),
     min_order_qty: numText(product?.min_order_qty ?? 1),
     max_order_qty: numText(product?.max_order_qty),
     order_qty_step: numText(product?.order_qty_step ?? 1),
@@ -258,15 +279,14 @@ export const toPayload = (
     warranty_provider: warrantyOn ? toText(state.warranty_provider) : null,
     warranty_type: warrantyOn ? toText(state.warranty_type) : null,
     warranty_conditions: warrantyOn ? toText(state.warranty_conditions) : null,
-    specifications: state.specifications
+    specifications: [...hardwareRows(state), ...state.specifications
       .filter((s) => s.name.trim() || s.value.trim())
-      .map((s, i) => ({
+      .map((s) => ({
         group_name: toText(s.group_name),
         name: s.name.trim(),
         value: s.value.trim(),
         unit: toText(s.unit),
-        display_order: i,
-      })),
+      }))].map((row, i) => ({ ...row, display_order: i })),
     // Blank min / step mean the default 1; a partial update must never send null for them.
     min_order_qty: num(state.min_order_qty) ?? 1,
     max_order_qty: num(state.max_order_qty),
@@ -295,6 +315,20 @@ export const toPayload = (
   }
   return payload;
 };
+
+/** Filled hardware fields as specification rows, in catalogue order (the server
+ *  fills name and group from the field). */
+const hardwareRows = (state: FormState) =>
+  SPEC_FIELD_ORDER.filter((key) => state.hardware[key]?.value.trim()).map((key) => {
+    const entry = state.hardware[key];
+    const value = entry.value.trim();
+    return {
+      field_key: key,
+      name: key,
+      value: entry.unit ? formatAmount(value) : value,
+      unit: entry.unit || null,
+    };
+  });
 
 export const sameValue = (a: unknown, b: unknown): boolean =>
   typeof a === "object" || typeof b === "object" ? JSON.stringify(a) === JSON.stringify(b) : a === b;

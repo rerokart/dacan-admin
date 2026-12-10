@@ -31,6 +31,8 @@ export interface ProductOption {
   id: string;
   name: string;
   position: number;
+  /** A hardware field the option uses (spec-fields), or null for a custom option */
+  field_key?: string | null;
   values: ProductOptionValue[];
 }
 
@@ -100,6 +102,8 @@ export interface ProductSpecification {
   value: string;
   unit?: string | null;
   display_order?: number;
+  /** Set when the row is filled from a hardware field (spec-fields); null for a free row */
+  field_key?: string | null;
 }
 
 export interface BrandSummary {
@@ -363,7 +367,9 @@ export type PriceHistoryResponse = PaginatedResponse<PriceHistoryEntry>;
 export interface SaveOptionsRequest {
   options: {
     id?: string;
+    /** Ignored by the server when field_key is set (the field's label is used) */
     name: string;
+    field_key?: string | null;
     values: { id?: string; value: string }[];
   }[];
 }

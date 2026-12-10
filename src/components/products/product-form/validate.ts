@@ -15,6 +15,7 @@ import {
   priceProblems,
 } from "@/utils/productRules";
 import { MEASURES, num } from "@/utils/productFormat";
+import { amountProblem, countProblem } from "@/utils/specFields";
 import { type FormState, type TabKey, normaliseTag, tagProblem } from "./formState";
 
 // ---------------------------------------------------------------------------
@@ -125,6 +126,19 @@ export const validate = (
     ) {
       add("warranty_months", "content", `Warranty months: ${WARRANTY_MONTHS_MIN}-${WARRANTY_MONTHS_MAX}`);
     }
+  }
+
+  // Hardware fields: a measurement has a unit; Number of holes is a count.
+  for (const [key, entry] of Object.entries(state.hardware)) {
+    if (!entry.value.trim()) continue;
+    const label = key === "hole_count" ? "Number of holes" : key.replace(/_/g, " ");
+    const problem =
+      key === "hole_count"
+        ? countProblem(entry.value, label)
+        : entry.unit
+          ? amountProblem(entry.value, label.charAt(0).toUpperCase() + label.slice(1))
+          : null;
+    if (problem) add(`hw-${key}`, "specs", problem);
   }
 
   state.specifications.forEach((s, i) => {

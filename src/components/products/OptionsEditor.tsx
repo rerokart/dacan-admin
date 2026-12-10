@@ -3,6 +3,10 @@
 import React, { useMemo, useState } from "react";
 import Label from "@/components/form/Label";
 import { useSaveOptions } from "@/hooks/useProducts";
+import { useSpecFields } from "@/hooks/useSpecFields";
+import type { SpecField } from "@/services/specFields.service";
+import { amountProblem, formatMeasure } from "@/utils/specFields";
+import SpecValuePicker from "./spec-fields/SpecValuePicker";
 import {
   MAX_OPTIONS,
   MAX_VALUES_PER_OPTION,
@@ -23,9 +27,13 @@ interface DraftOption {
   key: string;
   id?: string;
   name: string;
+  /** Hardware field the option uses (its label is the name), or null for a custom option */
+  field_key: string | null;
   values: DraftValue[];
-  /** Text typed into the "add value" box */
+  /** Text typed into the "add value" box (a measure field: the amount) */
   pending: string;
+  /** Unit chosen next to the amount of a measure field */
+  pendingUnit: string;
 }
 
 let keySeq = 0;
@@ -36,7 +44,9 @@ const toDraft = (product: Product): DraftOption[] =>
     key: newKey(),
     id: o.id,
     name: o.name,
+    field_key: o.field_key ?? null,
     pending: "",
+    pendingUnit: "",
     values: o.values.map((v) => ({ key: newKey(), id: v.id, value: v.value })),
   }));
 
@@ -44,6 +54,7 @@ const toRequest = (options: DraftOption[]): SaveOptionsRequest => ({
   options: options.map((o) => ({
     ...(o.id ? { id: o.id } : {}),
     name: o.name.trim(),
+    field_key: o.field_key,
     values: o.values.map((v) => ({ ...(v.id ? { id: v.id } : {}), value: v.value.trim() })),
   })),
 });
@@ -53,6 +64,7 @@ const checkDraft = (options: DraftOption[]): string | null => {
   const names = new Set<string>();
   for (const o of options) {
     const name = o.name.trim();
+    if (o.field_key && !name) return "Choose the option's field";
     if (!name || name.length > OPTION_NAME_MAX) return `Option names must be 1-${OPTION_NAME_MAX} characters`;
     if (names.has(name.toLowerCase())) return "Option names must be unique";
     names.add(name.toLowerCase());
@@ -113,12 +125,38 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
   const updateOption = (index: number, patch: Partial<DraftOption>) =>
     change(options.map((o, i) => (i === index ? { ...o, ...patch } : o)));
   // Typing in the "add value" box is not an edit of the saved set.
-  const setPending = (index: number, pending: string) =>
-    setOptions((prev) => prev.map((o, i) => (i === index ? { ...o, pending } : o)));
+  const setPending = (index: number, pending: string, pendingUnit?: string) =>
+    setOptions((prev) =>
+      prev.map((o, i) => (i === index ? { ...o, pending, pendingUnit: pendingUnit ?? o.pendingUnit } : o))
+    );
+  const { data: specFields } = useSpecFields();
+  const fieldOf = (option: DraftOption): SpecField | undefined =>
+    option.field_key ? specFields?.find((f) => f.key === option.field_key) : undefined;
+  /** The text a pending entry adds: a measure as "25 mm"; null when there is nothing valid. */
+  const pendingText = (option: DraftOption): string | null => {
+    const typed = option.pending.trim();
+    if (!typed) return null;
+    const field = fieldOf(option);
+    if (field?.kind === "measure") {
+      if (amountProblem(typed, field.label)) return null;
+      return formatMeasure(typed, option.pendingUnit || field.units[0]);
+    }
+    return typed;
+  };
+  /** Use a hardware field (or "" for a custom option). */
+  const chooseField = (index: number, fieldKey: string) => {
+    const field = specFields?.find((f) => f.key === fieldKey);
+    updateOption(index, {
+      field_key: field ? field.key : null,
+      name: field ? field.label : "",
+      pending: "",
+      pendingUnit: field?.units[0] ?? "",
+    });
+  };
 
-  const addValue = (index: number) => {
+  const addValue = (index: number, picked?: string) => {
     const option = options[index];
-    const value = option.pending.trim();
+    const value = picked ?? pendingText(option);
     if (!value) return;
     if (option.values.some((v) => v.value.trim().toLowerCase() === value.toLowerCase())) {
       setPending(index, "");
@@ -134,7 +172,7 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
   /** The draft with any value still typed in an "add value" box included. */
   const withPending = (list: DraftOption[]): DraftOption[] =>
     list.map((o) => {
-      const value = o.pending.trim();
+      const value = pendingText(o) ?? "";
       if (!value || o.values.some((v) => v.value.trim().toLowerCase() === value.toLowerCase())) {
         return { ...o, pending: "" };
       }
@@ -206,17 +244,38 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
           >
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-[12rem] flex-1">
-                <Label htmlFor={`option-${option.key}`}>Option {index + 1} name</Label>
-                <input
-                  id={`option-${option.key}`}
-                  type="text"
-                  value={option.name}
-                  maxLength={OPTION_NAME_MAX}
-                  placeholder="Size"
-                  onChange={(e) => updateOption(index, { name: e.target.value })}
+                <Label htmlFor={`option-type-${option.key}`}>Option {index + 1}</Label>
+                <select
+                  id={`option-type-${option.key}`}
+                  value={option.field_key ?? ""}
+                  onChange={(e) => chooseField(index, e.target.value)}
                   className={inputClass}
-                />
+                >
+                  <option value="">Custom (type a name)</option>
+                  {(specFields ?? [])
+                    .filter((f) => f.kind !== "count")
+                    .filter((f) => f.key === option.field_key || !options.some((o) => o.field_key === f.key))
+                    .map((f) => (
+                      <option key={f.key} value={f.key}>
+                        {f.label}
+                      </option>
+                    ))}
+                </select>
               </div>
+              {!option.field_key && (
+                <div className="min-w-[12rem] flex-1">
+                  <Label htmlFor={`option-${option.key}`}>Name</Label>
+                  <input
+                    id={`option-${option.key}`}
+                    type="text"
+                    value={option.name}
+                    maxLength={OPTION_NAME_MAX}
+                    placeholder="Size"
+                    onChange={(e) => updateOption(index, { name: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+              )}
               <button type="button" className={smallButton} disabled={index === 0} onClick={() => change(move(options, index, -1))} aria-label="Move option up">
                 ↑
               </button>
@@ -260,6 +319,8 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
                       type="text"
                       aria-label={`Value ${vIndex + 1} of ${option.name || `option ${index + 1}`}`}
                       value={value.value}
+                      readOnly={!!option.field_key}
+                      title={option.field_key ? "Remove it and add the right value instead" : undefined}
                       maxLength={OPTION_VALUE_MAX}
                       size={Math.max(value.value.length, 2)}
                       onChange={(e) =>
@@ -292,6 +353,57 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
                   </span>
                 ))}
               </div>
+              {fieldOf(option)?.kind === "list" ? (
+                <div className="mt-2 max-w-xs">
+                  <SpecValuePicker
+                    field={fieldOf(option) as SpecField}
+                    value=""
+                    placeholder={null}
+                    exclude={option.values.map((v) => v.value)}
+                    disabled={option.values.length >= MAX_VALUES_PER_OPTION}
+                    onChange={(picked) => picked && addValue(index, picked)}
+                  />
+                </div>
+              ) : fieldOf(option)?.kind === "measure" ? (
+                <div className="mt-2 flex gap-2">
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    aria-label={`Add a value to ${option.name}`}
+                    value={option.pending}
+                    placeholder="25"
+                    disabled={option.values.length >= MAX_VALUES_PER_OPTION}
+                    onChange={(e) => setPending(index, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addValue(index);
+                      }
+                    }}
+                    className={`${inputClass} max-w-[8rem]`}
+                  />
+                  <select
+                    aria-label={`${option.name} unit`}
+                    value={option.pendingUnit || fieldOf(option)?.units[0]}
+                    onChange={(e) => setPending(index, option.pending, e.target.value)}
+                    className={`${inputClass} max-w-[7rem]`}
+                  >
+                    {fieldOf(option)?.units.map((u) => (
+                      <option key={u} value={u}>
+                        {u}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => addValue(index)}
+                    disabled={!pendingText(option) || option.values.length >= MAX_VALUES_PER_OPTION}
+                    className="rounded-lg px-3 py-1.5 text-sm font-medium text-brand-600 ring-1 ring-inset ring-brand-200 hover:bg-brand-50 disabled:opacity-40 dark:text-brand-400 dark:ring-brand-800 dark:hover:bg-brand-900/20"
+                  >
+                    Add value
+                  </button>
+                </div>
+              ) : (
               <div className="mt-2 flex gap-2">
                 <input
                   type="text"
@@ -318,6 +430,7 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
                   Add value
                 </button>
               </div>
+              )}
             </div>
           </div>
         ))}
@@ -326,7 +439,9 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
       <button
         type="button"
         disabled={options.length >= MAX_OPTIONS}
-        onClick={() => change([...options, { key: newKey(), name: "", values: [], pending: "" }])}
+        onClick={() =>
+          change([...options, { key: newKey(), name: "", field_key: null, values: [], pending: "", pendingUnit: "" }])
+        }
         className="mt-3 inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium text-brand-600 ring-1 ring-inset ring-brand-200 hover:bg-brand-50 disabled:opacity-40 dark:text-brand-400 dark:ring-brand-800 dark:hover:bg-brand-900/20"
       >
         + Add option ({options.length}/{MAX_OPTIONS})

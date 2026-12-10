@@ -63,6 +63,7 @@ export const ROUTES = {
   SETTINGS_ADMIN_ACCESS: "/settings/admin-access",
   SETTINGS_TAX: "/settings/tax",
   SETTINGS_INVENTORY: "/settings/inventory",
+  SETTINGS_PRODUCT_SPECS: "/settings/product-specs",
 
   // Authentication
   SIGN_IN: "/signin",

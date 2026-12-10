@@ -137,6 +137,7 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
       },
       { name: "Tax", path: ROUTES.SETTINGS_TAX, permission: "settings.view" },
       { name: "Inventory", path: ROUTES.SETTINGS_INVENTORY, permission: "settings.view" },
+      { name: "Product specifications", path: ROUTES.SETTINGS_PRODUCT_SPECS, permission: "settings.view" },
     ],
   },
 ];
