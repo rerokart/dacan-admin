@@ -31,7 +31,7 @@ export const SPEC_GROUPS = ["Material and finish", "Type", "Dimensions"] as cons
 
 export const AMOUNT_MAX = 100000;
 export const COUNT_MAX = 10000;
-export const LIST_VALUE_MAX = 60;
+export const LIST_VALUE_MAX = 50; // option values are at most 50 characters
 
 const AMOUNT_RE = /^\d+(\.\d+)?$/;
 
@@ -39,7 +39,10 @@ const AMOUNT_RE = /^\d+(\.\d+)?$/;
 export const formatAmount = (raw: string): string => {
   const text = raw.trim();
   if (!AMOUNT_RE.test(text)) return text;
-  return text.includes(".") ? text.replace(/0+$/, "").replace(/\.$/, "") : text.replace(/^0+(?=\d)/, "");
+  const [whole, fraction = ""] = text.split(".");
+  const intPart = whole.replace(/^0+(?=\d)/, "");
+  const frac = fraction.replace(/0+$/, "");
+  return frac ? `${intPart}.${frac}` : intPart;
 };
 
 /** Problem with a measurement amount, or null. */

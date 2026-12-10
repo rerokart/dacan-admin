@@ -181,6 +181,15 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
   const hasPending = options.some((o) => o.pending.trim());
 
   const handleSave = () => {
+    // A measurement typed but not valid would otherwise be dropped silently.
+    for (const o of options) {
+      const field = fieldOf(o);
+      if (field?.kind === "measure" && o.pending.trim() && !pendingText(o)) {
+        setShowProblem(true);
+        setServerError(amountProblem(o.pending, field.label));
+        return;
+      }
+    }
     const final = withPending(options);
     setOptions(final);
     setShowProblem(true);
@@ -252,6 +261,8 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
                   className={inputClass}
                 >
                   <option value="">Custom (type a name)</option>
+                  {/* While the fields load, keep showing the option's own field */}
+                  {option.field_key && !fieldOf(option) && <option value={option.field_key}>{option.name}</option>}
                   {(specFields ?? [])
                     .filter((f) => f.kind !== "count")
                     .filter((f) => f.key === option.field_key || !options.some((o) => o.field_key === f.key))
@@ -353,7 +364,9 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
                   </span>
                 ))}
               </div>
-              {fieldOf(option)?.kind === "list" ? (
+              {option.field_key && !fieldOf(option) ? (
+                <p className="mt-2 text-sm text-gray-500">Loading the field&apos;s values...</p>
+              ) : fieldOf(option)?.kind === "list" ? (
                 <div className="mt-2 max-w-xs">
                   <SpecValuePicker
                     field={fieldOf(option) as SpecField}
