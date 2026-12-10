@@ -7,7 +7,7 @@ import { useToast } from "@/components/ui/toast";
 import { usePermissions } from "@/context/AuthContext";
 import { useCategories } from "@/hooks/useCategories";
 import { useCreateProduct, useUpdateProduct } from "@/hooks/useProducts";
-import { useHsnLookup } from "@/hooks/useTaxSettings";
+import { useHsnLookup, useTaxSettings } from "@/hooks/useTaxSettings";
 import { flattenCategoryOptions } from "@/utils/categoryOptions";
 import { num } from "@/utils/productFormat";
 import { PRICE_CHANGE_FIELDS } from "@/utils/productRules";
@@ -94,6 +94,16 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
     } else {
       setRateHint(null);
     }
+  }
+
+  // New product: start with the store's default GST rate (Settings → Tax) selected. An HSN
+  // code typed later still replaces it (the fill above), and a rate picked by hand wins.
+  const { data: taxSettings } = useTaxSettings({ enabled: canReadTax && mode === "create" });
+  const [defaultRateApplied, setDefaultRateApplied] = useState(false);
+  if (mode === "create" && !defaultRateApplied && taxSettings && !gstTouched) {
+    setDefaultRateApplied(true);
+    const rate = String(Number(taxSettings.default_gst_rate));
+    setForm((prev) => (prev.gst_rate === "" ? { ...prev, gst_rate: rate } : prev));
   }
 
   // The edit page keeps this form mounted across refetches (keyed on the product id only).
