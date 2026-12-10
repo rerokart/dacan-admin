@@ -75,29 +75,33 @@ export default function HardwareSpecs({ hardware, onChange, errors, optionFields
     }
     return (
       <div className="flex gap-2">
-        <input
-          id={id}
-          type="text"
-          inputMode="decimal"
-          value={current.value}
-          placeholder="12.5"
-          onChange={(e) =>
-            update(field.key, { value: e.target.value, unit: current.unit || field.units[0] })
-          }
-          className={inputClass}
-        />
-        <select
-          aria-label={`${field.label} unit`}
-          value={current.unit || field.units[0]}
-          onChange={(e) => update(field.key, { value: current.value, unit: e.target.value })}
-          className={`${inputClass} w-28 shrink-0`}
-        >
-          {field.units.map((u) => (
-            <option key={u} value={u}>
-              {u}
-            </option>
-          ))}
-        </select>
+        <div className="min-w-0 flex-1">
+          <input
+            id={id}
+            type="text"
+            inputMode="decimal"
+            value={current.value}
+            placeholder="Amount"
+            onChange={(e) =>
+              update(field.key, { value: e.target.value, unit: current.unit || field.units[0] })
+            }
+            className={inputClass}
+          />
+        </div>
+        <div className="w-24 shrink-0">
+          <select
+            aria-label={`${field.label} unit`}
+            value={current.unit || field.units[0]}
+            onChange={(e) => update(field.key, { value: current.value, unit: e.target.value })}
+            className={inputClass}
+          >
+            {field.units.map((u) => (
+              <option key={u} value={u}>
+                {u}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
     );
   };
