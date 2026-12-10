@@ -1,6 +1,6 @@
 # dacan-admin — State
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-10_
 
 ## Done
 - Next.js 16 + React 19 initialized from admin-dashboard template
@@ -17,6 +17,12 @@ _Last updated: 2026-12-09_
 - **Stage A bug sprint (merged into `main` 2026-10-04 @ `c690661`)**: POS posts to `pos/orders/offline` with cash/card/upi, receipt shows variant, amount paid and change, totals rounded to paise (B02); Inventory page and Dashboard low-stock widget wired to the real inventory list/overview and stock `adjustment` (B04, B05, B26); product delete shows the 409 "has orders" message (B08); banner move up/down reorder + link-format hint (B11); Cancel order sends a status update, "Refunded" removed, Cash/Card/UPI payment filters (B13, B16, B15); dashboard demo data replaced by `analytics/dashboard` + `analytics/sales` (B57); `pnpm build` now passes (B29, reviews rating filter typing). Needs backend `fix/stage-a`. Detail: `docs/BUGS.md`, `docs/SEQUENCE.md`.
 
 ## In Progress
+- **Hardware specifications, built 2026-12-10 on `feature/hardware-specs` (off `main` 26fbd77). NOT merged, NOT pushed. Needs the backend `feature/hardware-specs` and Phase 16, then QA in a browser.** (decisions D-790 to D-805)
+  - **What changed:**
+    - **Specifications tab:** a "Hardware specifications" block (`components/products/spec-fields/`): pick lists with "+ Add new…" (products.create/edit or settings.edit), number + unit fields, Number of holes. Free rows stay under "Other specifications".
+    - **Options editor:** each option is Custom or a hardware field (list values or number + unit); fields used by options show "Varies by option".
+    - **Settings → Product specifications** (`settings/product-specs`): add, rename, hide/show, reorder. Read-only without settings.edit.
+  - **Checks:** tsc 0; lint baseline (7 errors / 12 warnings); `pnpm build` OK; headless browser run against the in-memory backend.
 - **Pricing fields, built 2026-12-08 on `feature/pricing-fields` (off `main` 4ae07d3). NOT merged, NOT pushed. Needs the backend `feature/pricing-fields` and Phase 15, then QA in a browser.** (decisions D-770 to D-784)
   - **What changed:** labels "Selling price B2C", "Selling price B2B" (B2B also on Add Product), "Purchase price". "N% off MRP" under both selling prices and "With GST ₹X" under every amount (product form and variant window). Company / CD / Quarterly discount (%) fields for roles with `products.view_cost`, with "Net purchase price ₹X · with GST ₹Y"; the margin readout and the variant grid use the net cost. Price history labels for the new fields and the purchase GST rate. New: `utils/margin.ts` `netCost` / `discountOnMrp`, `product-form/fields/WithGstLine.tsx`.
   - **Checks:** tsc 0; lint at baseline (7 errors / 12 warnings, none in touched files); `pnpm build` OK; headless Chromium run of the product form, Add Product, variant grid and variant window against the backend on its in-memory test database (Super Admin and Store Manager).
