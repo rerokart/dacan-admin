@@ -11,6 +11,7 @@ import { percent, rupees } from "@/utils/productFormat";
 import { formatCurrency } from "@/utils/helpers/helperfn";
 import type { Product, ProductVariant } from "@/services/product.service";
 import { VariantModal, combinationKey } from "./VariantModal";
+import BarcodeView from "./barcode/BarcodeView";
 
 interface VariantGridProps {
   /** A product with options (no default variant) */
@@ -31,6 +32,8 @@ type ModalState = { variant: ProductVariant | null } | null;
 
 export default function VariantGrid({ product, readOnly = false }: VariantGridProps) {
   const [modal, setModal] = useState<ModalState>(null);
+  // The variant whose barcode picture is open under its row
+  const [barcodeOpen, setBarcodeOpen] = useState<string | null>(null);
   const { confirm } = useConfirm();
   const { mutate: generate, isPending: isGenerating } = useGenerateVariants();
   const { mutate: updateVariant, isPending: isToggling, variables: toggling } = useUpdateVariant();
@@ -49,6 +52,9 @@ export default function VariantGrid({ product, readOnly = false }: VariantGridPr
   const totalCombinations = options.length ? options.reduce((n, o) => n * o.values.length, 1) : 0;
   const missing = Math.max(totalCombinations - taken.size, 0);
   const overLimit = variants.length + missing > MAX_VARIANTS;
+
+  // Options, SKU, Barcode, GTIN, Price, MRP, Min, B2B, [Cost], Stock, Reorder level, Active, [Actions]
+  const columnCount = options.length + 10 + (canViewCost ? 1 : 0) + (readOnly ? 0 : 1);
 
   const valueOf = (variant: ProductVariant, optionId: string) =>
     variant.option_values?.find((ov) => ov.option_id === optionId)?.value ?? "-";
@@ -149,8 +155,10 @@ export default function VariantGrid({ product, readOnly = false }: VariantGridPr
             <tbody>
               {variants.map((variant) => {
                 const busy = isToggling && toggling?.variantId === variant.id;
+                const showBarcode = barcodeOpen === variant.id && !!variant.barcode;
                 return (
-                  <tr key={variant.id} className="border-b border-gray-100 dark:border-gray-800">
+                  <React.Fragment key={variant.id}>
+                  <tr className="border-b border-gray-100 dark:border-gray-800">
                     {options.map((o) => (
                       <td key={o.id} className={`${td} font-medium text-gray-800 dark:text-white/90`}>
                         {valueOf(variant, o.id)}
@@ -179,7 +187,21 @@ export default function VariantGrid({ product, readOnly = false }: VariantGridPr
                         )}
                       </span>
                     </td>
-                    <td className={`${td} font-mono text-xs`}>{variant.barcode || "-"}</td>
+                    <td className={`${td} font-mono text-xs`}>
+                      {variant.barcode ? (
+                        <button
+                          type="button"
+                          onClick={() => setBarcodeOpen(showBarcode ? null : variant.id)}
+                          aria-expanded={showBarcode}
+                          title={showBarcode ? "Hide the barcode picture" : "Show the barcode picture"}
+                          className="text-brand-600 hover:underline dark:text-brand-400"
+                        >
+                          {variant.barcode}
+                        </button>
+                      ) : (
+                        "-"
+                      )}
+                    </td>
                     <td className={`${td} font-mono text-xs`}>{variant.gtin || "-"}</td>
                     <td className={`${td} text-right`}>{money(variant.price)}</td>
                     <td className={`${td} text-right text-gray-500`}>{money(variant.original_price)}</td>
@@ -289,6 +311,19 @@ export default function VariantGrid({ product, readOnly = false }: VariantGridPr
                       </td>
                     )}
                   </tr>
+                  {showBarcode && (
+                    <tr className="border-b border-gray-100 bg-gray-50/60 dark:border-gray-800 dark:bg-white/[0.02]">
+                      <td colSpan={columnCount} className="px-3 py-3">
+                        {/* The code exists from creation; the file can be downloaded once the product is Active. */}
+                        <BarcodeView
+                          value={variant.barcode as string}
+                          showDownload={product.status === "active"}
+                          fileName={variant.sku}
+                        />
+                      </td>
+                    </tr>
+                  )}
+                  </React.Fragment>
                 );
               })}
             </tbody>
