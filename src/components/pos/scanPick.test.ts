@@ -1,11 +1,12 @@
-// Run: node --test src/components/pos/ (Node 22.18+ strips the types)
+// Run: pnpm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { scanPick } from "./scanPick.ts";
+import { scanPick } from "./scanPick";
+import type { POSScanItem } from "@/services/pos.service";
 
-const variant = (id, stock = 5) => ({ id, variant_name: id, variant_type: "", sku: id, price: 10, stock_quantity: stock });
-const simple = { id: "p1", name: "Hinge", sku: "RK-1", price: 10, stock_quantity: 4, has_variants: false, variants: [] };
-const withOptions = {
+const variant = (id: string, stock = 5) => ({ id, variant_name: id, variant_type: "", sku: id, price: 10, stock_quantity: stock });
+const simple: POSScanItem = { id: "p1", name: "Hinge", sku: "RK-1", price: 10, stock_quantity: 4, has_variants: false, variants: [] };
+const withOptions: POSScanItem = {
   id: "p2",
   name: "Lock",
   sku: "RK-2",

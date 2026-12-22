@@ -1,4 +1,4 @@
-// Run: node --test src/components/products/barcode/ (Node 22.18+ strips the types)
+// Run: pnpm test
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -7,7 +7,7 @@ import {
   barcodeSymbology,
   isScannableCode,
   barcodeFileName,
-} from "./barcodeText.ts";
+} from "./barcodeText";
 
 test("EAN-13 check digit of known codes", () => {
   assert.equal(ean13CheckDigit("200000000001"), 5);

@@ -1,4 +1,4 @@
-// Run: node --test src/components/products/labels/ (Node 22.18+ strips the types)
+// Run: pnpm test
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -11,9 +11,10 @@ import {
   MAX_COPIES,
   clampCopies,
   withLabelDefaults,
-} from "./labelLayout.ts";
+} from "./labelLayout";
+import type { LabelFields, LabelSize } from "@/services/labels.service";
 
-const money = (n) => `₹${n}`;
+const money = (n: number) => `₹${n}`;
 const base = {
   name: "Door Lock 4 Lever Brass Finish",
   shortName: null,
@@ -31,7 +32,7 @@ test("sizes: two rolls and an A4 sheet of 24", () => {
   const a4 = LABEL_SIZES.a4_24;
   assert.equal(a4.widthMm, 70);
   assert.equal(a4.heightMm, 37);
-  assert.equal(a4.sheet.columns * a4.sheet.rows, 24);
+  assert.equal((a4.sheet?.columns ?? 0) * (a4.sheet?.rows ?? 0), 24);
 });
 
 test("defaults match the API contract", () => {
@@ -108,10 +109,10 @@ test("page CSS: label size for rolls, A4 for the sheet", () => {
 
 test("withLabelDefaults fills what is missing", () => {
   assert.deepEqual(withLabelDefaults(null), DEFAULT_LABEL_SETTINGS);
-  const s = withLabelDefaults({ label_size: "a4_24", label_fields: { sku: true }, label_store_name: "Rerokart" });
+  const s = withLabelDefaults({ label_size: "a4_24", label_fields: { sku: true } as unknown as LabelFields, label_store_name: "Rerokart" });
   assert.equal(s.label_size, "a4_24");
   assert.equal(s.label_fields.sku, true);
   assert.equal(s.label_fields.mrp, true);
   assert.equal(s.label_store_name, "Rerokart");
-  assert.equal(withLabelDefaults({ label_size: "bogus" }).label_size, "50x25");
+  assert.equal(withLabelDefaults({ label_size: "bogus" as LabelSize }).label_size, "50x25");
 });
