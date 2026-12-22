@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Product } from "@/services/product.service";
 import { PRICING_KEYS, toFormState, toPayload } from "./formState";
+import { validate } from "./validate";
 
 const HIDDEN_KEYS = [
   "pack_size",
@@ -61,4 +62,24 @@ test("the form no longer holds the hidden fields", () => {
   const state = toFormState(product) as unknown as Record<string, unknown>;
   for (const key of HIDDEN_KEYS) assert.equal(key in state, false, `${key} in form state`);
   for (const key of HIDDEN_KEYS) assert.equal((PRICING_KEYS as readonly string[]).includes(key), false);
+});
+
+test("story video: sent as the clean YouTube link, blank as null", () => {
+  const base = toFormState(undefined);
+  assert.equal(toPayload({ ...base, story_video_url: "" }, true, false).story_video_url, null);
+  assert.equal(
+    toPayload({ ...base, story_video_url: " youtu.be/dQw4w9WgXcQ?si=x " }, true, false).story_video_url,
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+  );
+  const saved = toFormState({ ...product, story_video_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" });
+  assert.equal(saved.story_video_url, "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+});
+
+test("story video: a link that isn't YouTube is a Content tab error", () => {
+  const base = toFormState(undefined);
+  assert.deepEqual(validate({ ...base, name: "X", category_id: "c", story_video_url: "https://vimeo.com/1" }, true, true).story_video_url, {
+    tab: "content",
+    message: "Paste a YouTube link",
+  });
+  assert.equal(validate({ ...base, name: "X", category_id: "c", story_video_url: "" }, true, true).story_video_url, undefined);
 });

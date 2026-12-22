@@ -2,6 +2,7 @@ import { num, numText, toText } from "@/utils/productFormat";
 import { DISCOUNT_KEYS, MAX_TAGS, TAG_MAX, TAG_MIN } from "@/utils/productRules";
 import type { Product, UpdateProductRequest, WritableProductStatus } from "@/services/product.service";
 import { SPEC_FIELD_ORDER, formatAmount } from "@/utils/specFields";
+import { cleanYoutubeUrl } from "../story/storyRules";
 
 // ---------------------------------------------------------------------------
 // Form state
@@ -88,6 +89,8 @@ export type FormState = {
   warranty_provider: string;
   warranty_type: string;
   warranty_conditions: string;
+  /** Product story video: a YouTube link */
+  story_video_url: string;
   // Specifications: hardware fields by key, then the free rows
   hardware: Record<string, HardwareEntry>;
   specifications: SpecRow[];
@@ -150,6 +153,7 @@ export const toFormState = (product?: Product): FormState => {
     warranty_provider: product?.warranty_provider ?? "",
     warranty_type: product?.warranty_type ?? "",
     warranty_conditions: product?.warranty_conditions ?? "",
+    story_video_url: product?.story_video_url ?? "",
     // A field that varies by option is not kept here: the next save of the
     // specifications drops its product-level row (the option shows it).
     hardware: Object.fromEntries(
@@ -269,6 +273,8 @@ export const toPayload = (
     warranty_provider: warrantyOn ? toText(state.warranty_provider) : null,
     warranty_type: warrantyOn ? toText(state.warranty_type) : null,
     warranty_conditions: warrantyOn ? toText(state.warranty_conditions) : null,
+    // The clean link the server stores; a bad link is caught by validate (the server re-checks).
+    story_video_url: cleanYoutubeUrl(state.story_video_url) ?? toText(state.story_video_url),
     specifications: [...hardwareRows(state), ...state.specifications
       .filter((s) => s.name.trim() || s.value.trim())
       .map((s) => ({

@@ -56,3 +56,18 @@ export const youtubeThumbnail = (id: string): string => `https://img.youtube.com
 /** Field error for the story video box; blank is fine (the video is optional). */
 export const storyVideoProblem = (text: string): string | null =>
   !text.trim() || youtubeId(text) ? null : "Paste a YouTube link";
+
+/** "3 of 5" */
+export const storyCountText = (count: number): string => `${count} of ${MAX_STORY_IMAGES}`;
+
+/** One picture alone blocks publishing (the server's publish check); null otherwise. */
+export const storyPublishHint = (count: number): string | null =>
+  count === 1 ? "Add one more picture, or delete this one, before publishing." : null;
+
+/** The ids with the one at `from` moved to `to`. */
+export const moveId = (ids: string[], from: number, to: number): string[] => {
+  const next = [...ids];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+};

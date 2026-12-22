@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanYoutubeUrl, youtubeId, youtubeThumbnail, storyVideoProblem } from "./storyRules";
+import {
+  cleanYoutubeUrl,
+  moveId,
+  storyCountText,
+  storyPublishHint,
+  storyVideoProblem,
+  youtubeId,
+  youtubeThumbnail,
+} from "./storyRules";
 
 const ID = "dQw4w9WgXcQ";
 const CLEAN = `https://www.youtube.com/watch?v=${ID}`;
@@ -51,4 +59,13 @@ test("problem text: blank is fine, a bad link asks for YouTube", () => {
 
 test("thumbnail address", () => {
   assert.equal(youtubeThumbnail(ID), `https://img.youtube.com/vi/${ID}/hqdefault.jpg`);
+});
+
+test("moving a picture and the counter text", () => {
+  assert.deepEqual(moveId(["a", "b", "c"], 0, 2), ["b", "c", "a"]);
+  assert.deepEqual(moveId(["a", "b", "c"], 2, 1), ["a", "c", "b"]);
+  assert.equal(storyCountText(3), "3 of 5");
+  assert.equal(storyPublishHint(1), "Add one more picture, or delete this one, before publishing.");
+  assert.equal(storyPublishHint(0), null);
+  assert.equal(storyPublishHint(2), null);
 });

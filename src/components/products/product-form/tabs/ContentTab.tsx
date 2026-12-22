@@ -17,6 +17,9 @@ import {
   WHATS_INCLUDED_MAX_ITEMS,
   WHATS_INCLUDED_MAX_LENGTH,
 } from "@/utils/productRules";
+import type { Product } from "@/services/product.service";
+import StorySection from "../../story/StorySection";
+import StoryVideoField from "../../story/StoryVideoField";
 import { TEXT_BLOCKS } from "../formState";
 import FieldError from "../fields/FieldError";
 import ListEditor from "../fields/ListEditor";
@@ -28,7 +31,18 @@ const PROVIDER_OPTIONS = [
   ...WARRANTY_PROVIDERS.map((p) => ({ value: p, label: p[0].toUpperCase() + p.slice(1) })),
 ];
 
-export default function ContentTab({ form, set, errors }: TabProps) {
+export default function ContentTab({
+  form,
+  set,
+  errors,
+  baseline,
+  storyReadOnly,
+}: TabProps & {
+  /** The saved product (edit page); undefined on Add Product */
+  baseline?: Product;
+  /** Archived product or no products.edit: story pictures can't be changed */
+  storyReadOnly: boolean;
+}) {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <div className="lg:col-span-2">
@@ -50,6 +64,21 @@ export default function ContentTab({ form, set, errors }: TabProps) {
           onChange={(v) => set("description", v)}
         />
         <p className="text-xs text-gray-500">Plain text. Lines starting with &quot;- &quot; show as bullets.</p>
+      </div>
+      <div className="space-y-4 lg:col-span-2">
+        <h3 className="text-base font-medium text-gray-800 dark:text-white/90">Product story</h3>
+        {baseline ? (
+          <StorySection productId={baseline.id} readOnly={storyReadOnly} />
+        ) : (
+          <p className="rounded-lg border border-dashed border-gray-300 px-4 py-3 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+            Save the product first to add story pictures (0, or 2 to 5, cropped 4:3).
+          </p>
+        )}
+        <StoryVideoField
+          value={form.story_video_url}
+          onChange={(v) => set("story_video_url", v)}
+          error={errors.story_video_url}
+        />
       </div>
       <ListEditor
         id="highlights"

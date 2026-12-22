@@ -17,6 +17,7 @@ import {
 import { num } from "@/utils/productFormat";
 import { amountProblem, countProblem } from "@/utils/specFields";
 import { type FormState, type TabKey, normaliseTag, tagProblem } from "./formState";
+import { storyVideoProblem } from "../story/storyRules";
 
 // ---------------------------------------------------------------------------
 // Client checks (the server re-checks everything)
@@ -123,6 +124,9 @@ export const validate = (
       add("warranty_months", "content", `Warranty months: ${WARRANTY_MONTHS_MIN}-${WARRANTY_MONTHS_MAX}`);
     }
   }
+
+  const videoProblem = storyVideoProblem(state.story_video_url);
+  if (videoProblem) add("story_video_url", "content", videoProblem);
 
   // Hardware fields: a measurement has a unit; Number of holes is a count.
   for (const [key, entry] of Object.entries(state.hardware)) {

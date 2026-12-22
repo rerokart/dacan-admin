@@ -337,7 +337,13 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
               <IdentityTab form={form} set={set} errors={shownErrors} rateHint={rateHint} />
             </TabPanel>
             <TabPanel value="content" className="pt-6">
-              <ContentTab form={form} set={set} errors={shownErrors} />
+              <ContentTab
+                form={form}
+                set={set}
+                errors={shownErrors}
+                baseline={isCreate ? undefined : baseline}
+                storyReadOnly={readOnly || isArchived || !can("products.edit")}
+              />
             </TabPanel>
             <TabPanel value="specs" className="pt-6">
               <SpecsTab form={form} set={set} errors={shownErrors} optionFields={optionFields} />
