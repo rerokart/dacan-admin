@@ -22,6 +22,7 @@ import MarginReadout from "./product-form/fields/MarginReadout";
 import WithGstLine, { NetPurchaseLine, OffMrpLine } from "./product-form/fields/WithGstLine";
 import { TAX_READ_PERMISSIONS } from "./product-form/tabs/PricingTab";
 import PriceReasonModal from "./PriceReasonModal";
+import BarcodeView from "./barcode/BarcodeView";
 
 // VariantGrid imports combinationKey from here.
 export { combinationKey } from "./variant-modal/variantForm";
@@ -38,6 +39,8 @@ interface VariantModalProps {
   variant: ProductVariant | null;
   /** The product's GST rate (variants inherit it), for the margin readout */
   gstRate?: number | null;
+  /** The saved product is Active: the barcode picture offers "Download PNG" */
+  productActive?: boolean;
 }
 
 const sameValue = (a: unknown, b: unknown) => (a ?? null) === (b ?? null);
@@ -57,6 +60,7 @@ export const VariantModal: React.FC<VariantModalProps> = ({
   takenCombinations,
   variant,
   gstRate = null,
+  productActive = false,
 }) => {
   const isEdit = !!variant;
   const [form, setForm] = useState<FormState>(() => toFormState(variant));
@@ -88,6 +92,8 @@ export const VariantModal: React.FC<VariantModalProps> = ({
   const { mutate: updateVariant, isPending: isUpdating } = useUpdateVariant({ silentError: true });
   const isPending = isAdding || isUpdating;
   const skuLocked = !!variant?.sku_locked;
+  // The picture always shows the saved barcode, so a download matches what is stored.
+  const savedBarcode = variant?.barcode?.trim() ?? "";
 
   const errors = validate(form, options, isEdit, takenCombinations, variant?.sku ?? "", isEdit ? toFormState(variant) : undefined);
   const shown: Errors = showErrors ? errors : {};
@@ -204,6 +210,7 @@ export const VariantModal: React.FC<VariantModalProps> = ({
                   value={form.barcode}
                   error={!!shown.barcode}
                   onChange={(e) => set("barcode", e.target.value.toUpperCase())}
+                  placeholder={isEdit ? "" : "Leave empty to get one"}
                 />
                 <FieldError message={shown.barcode} />
               </div>
@@ -219,6 +226,14 @@ export const VariantModal: React.FC<VariantModalProps> = ({
                 <FieldError message={shown.gtin} />
               </div>
             </div>
+            {savedBarcode && (
+              <div>
+                <BarcodeView value={savedBarcode} showDownload={productActive} fileName={variant?.sku} />
+                {form.barcode.trim().toUpperCase() !== savedBarcode.toUpperCase() && (
+                  <p className="mt-1 text-xs text-gray-500">The picture shows the saved barcode until you save.</p>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>

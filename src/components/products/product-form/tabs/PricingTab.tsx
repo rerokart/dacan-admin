@@ -11,6 +11,7 @@ import { priceLabels } from "@/utils/priceLabels";
 import { DISCOUNT_KEYS } from "@/utils/productRules";
 import { buildCostRateOptions, numText, percent, rupees } from "@/utils/productFormat";
 import type { Product, ProductVariant } from "@/services/product.service";
+import BarcodeView from "../../barcode/BarcodeView";
 import FieldError from "../fields/FieldError";
 import MarginReadout from "../fields/MarginReadout";
 import WithGstLine, { NetPurchaseLine, OffMrpLine } from "../fields/WithGstLine";
@@ -70,14 +71,15 @@ export default function PricingTab({
   const purchaseRate = form.cost_gst_rate || effectiveRate;
   const discounts = DISCOUNT_KEYS.map((key) => form[key]) as [string, string, string];
   const discountLabels = { company_discount: labels.company, cd_discount: labels.cd, quarterly_discount: labels.quarterly };
+  // The picture always shows the saved barcode, so a download matches what is stored.
+  const savedBarcode = defaultVariant?.barcode?.trim() ?? "";
   const gst = settings && form.price.trim() !== "" && !errors.price ? gstOnPrice(form.price, effectiveRate, includeGst) : null;
 
   return (
     <>
       {!hasPricing && (
         <p className="mb-6 rounded-lg bg-blue-50 p-3 text-sm text-blue-700 dark:bg-blue-900/20 dark:text-blue-300">
-          This product has options. Price, stock, barcode, GTIN, pack size and weights are set on each
-          variant below.
+          This product has options. Price, stock, barcode and GTIN are set on each variant below.
         </p>
       )}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -287,9 +289,29 @@ export default function PricingTab({
                 value={form.barcode}
                 error={!!errors.barcode}
                 onChange={(e) => set("barcode", e.target.value.toUpperCase())}
-                placeholder="Store barcode"
+                placeholder={isCreate ? "Leave empty to get one" : "Store barcode"}
               />
               <FieldError error={errors.barcode} />
+              {isCreate ? (
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  Leave empty and a barcode is made when you save.
+                </p>
+              ) : (
+                savedBarcode && (
+                  <div className="mt-2">
+                    <BarcodeView
+                      value={savedBarcode}
+                      showDownload={baseline?.status === "active"}
+                      fileName={defaultVariant?.sku}
+                    />
+                    {form.barcode.trim().toUpperCase() !== savedBarcode.toUpperCase() && (
+                      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        The picture shows the saved barcode until you save.
+                      </p>
+                    )}
+                  </div>
+                )
+              )}
             </div>
             <div>
               <Label htmlFor="gtin">GTIN / EAN / UPC</Label>

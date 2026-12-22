@@ -341,6 +341,7 @@ export default function VariantGrid({ product, readOnly = false }: VariantGridPr
           takenCombinations={taken}
           variant={modal.variant}
           gstRate={product.gst_rate ?? null}
+          productActive={product.status === "active"}
         />
       )}
     </div>
