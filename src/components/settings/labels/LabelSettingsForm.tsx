@@ -53,7 +53,8 @@ function Form({ settings }: { settings: LabelSettings }) {
   const [fields, setFields] = useState<LabelFields>(settings.label_fields);
   const [storeName, setStoreName] = useState(settings.label_store_name ?? "");
 
-  const storeTrim = storeName.trim();
+  // Spaces collapsed like the server does, so the length check and "changed" match what it stores.
+  const storeTrim = storeName.trim().replace(/\s+/g, " ");
   const storeError =
     storeTrim.length > STORE_NAME_MAX
       ? `At most ${STORE_NAME_MAX} characters`
