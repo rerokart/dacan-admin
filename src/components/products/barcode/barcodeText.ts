@@ -33,11 +33,14 @@ export function barcodeSymbology(value: string | null | undefined): BarcodeSymbo
 }
 
 /**
- * True when POS search text looks like a scanned barcode or GTIN: 8 to 14 digits
- * after trimming (EAN-8, UPC-A, EAN-13, GTIN-14). Anything else is a normal search.
+ * True when POS search text looks like a scanned barcode or GTIN, after trimming:
+ * 8 to 14 digits (EAN-8, UPC-A, EAN-13, GTIN-14), or a typed barcode (4 to 48 of
+ * A-Z, 0-9 and '-', any case; printed as Code 128) with at least one digit, so
+ * plain words stay a search. The POS falls back to the search when nothing matches.
  */
 export function isScannableCode(text: string): boolean {
-  return /^\d{8,14}$/.test(text.trim());
+  const code = text.trim();
+  return /^\d{8,14}$/.test(code) || (/^[A-Za-z0-9-]{4,48}$/.test(code) && /\d/.test(code));
 }
 
 /** File name for a downloaded barcode picture: the given name (e.g. the SKU) or "barcode-<value>". */

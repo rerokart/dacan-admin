@@ -36,7 +36,7 @@ function POSPageContent() {
   const [variantProduct, setVariantProduct] = useState<POSProduct | null>(null);
   // Result of the last barcode scan, shown under the search box until the text changes.
   const [scanNote, setScanNote] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  const { mutate: scanCode, isPending: scanning } = usePOSScan();
+  const { mutateAsync: scanCode, isPending: scanning } = usePOSScan();
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -98,19 +98,25 @@ function POSPageContent() {
     }
   }, [variantProduct, selectedVariant, addToCart]);
 
-  // A USB scanner types the code and Enter. Codes of 8 to 14 digits are looked up
-  // exactly (barcode, then GTIN); anything else, or no match, stays a normal search.
+  // A USB scanner types the code and Enter. Codes of 8 to 14 digits, or typed barcodes
+  // (isScannableCode), are looked up exactly (barcode, then GTIN); no match stays a normal search.
   const handleSearchKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (e.key !== "Enter") return;
       // Read the box itself: a fast scanner can press Enter right after the last digit.
       const code = e.currentTarget.value.trim();
-      if (!isScannableCode(code) || scanning) return;
+      if (!isScannableCode(code)) return;
       e.preventDefault();
-      scanCode(code, {
-        onSuccess: (item) => {
+      // Clear the box now, not when the answer comes: the next scan may be typed while
+      // this one is still being looked up. Each scan has its own promise, so none is lost.
+      setProductSearch("");
+      setScanNote(null);
+      scanCode(code)
+        .then((item) => {
           if (!item) {
-            setScanNote({ tone: "error", text: "No product with this barcode" });
+            // Give the text back as a search, unless the next code is already being typed.
+            setProductSearch((current) => (current === "" ? code : current));
+            setScanNote({ tone: "error", text: `No product with the barcode ${code}` });
             return;
           }
           const pick = scanPick(item);
@@ -125,16 +131,14 @@ function POSPageContent() {
           }
           addToCart(item, pick.variantId);
           const variantName = pick.variantId ? item.variants?.find((v) => v.id === pick.variantId)?.variant_name : null;
-          setProductSearch("");
           setScanNote({ tone: "ok", text: `Added ${item.name}${variantName ? ` (${variantName})` : ""}` });
           searchInputRef.current?.focus();
-        },
-        onError: (error: Error) => {
-          setScanNote({ tone: "error", text: error?.message || "Couldn't look up this barcode" });
-        },
-      });
+        })
+        .catch((error: Error) => {
+          setScanNote({ tone: "error", text: error?.message || `Couldn't look up the barcode ${code}` });
+        });
     },
-    [scanning, scanCode, addToCart, handleAddProduct]
+    [scanCode, addToCart, handleAddProduct]
   );
 
   const handleSelectCustomer = useCallback((customer: POSCustomer) => {

@@ -39,16 +39,30 @@ test("symbology: EAN-13 when valid, Code 128 for other printable text, none when
   assert.equal(barcodeSymbology(null), null);
 });
 
-test("scan text: 8 to 14 digits after trimming", () => {
+test("scan text: 8 to 14 digits, or a typed barcode with a digit, after trimming", () => {
   assert.equal(isScannableCode("2000000000015"), true);
   assert.equal(isScannableCode(" 2000000000015\n"), true);
   assert.equal(isScannableCode("12345678"), true);
   assert.equal(isScannableCode("12345678901234"), true);
-  assert.equal(isScannableCode("1234567"), false);
-  assert.equal(isScannableCode("123456789012345"), false);
+  // Other digit lengths are still valid typed barcodes (4 to 48 characters).
+  assert.equal(isScannableCode("1234567"), true);
+  assert.equal(isScannableCode("123456789012345"), true);
+  assert.equal(isScannableCode("123"), false);
+  assert.equal(isScannableCode("1".repeat(49)), false);
   assert.equal(isScannableCode("door lock"), false);
-  assert.equal(isScannableCode("SKU-00012"), false);
   assert.equal(isScannableCode(""), false);
+  // Typed barcodes (4 to 48 of A-Z, 0-9, '-', any case) print as Code 128: a scan must reach pos/scan.
+  assert.equal(isScannableCode("LOCK-01"), true);
+  assert.equal(isScannableCode("lock-01\n"), true);
+  assert.equal(isScannableCode("SKU-00012"), true);
+  assert.equal(isScannableCode("A1B2"), true);
+  // Plain words stay a normal search; too short, too long or other characters too.
+  assert.equal(isScannableCode("lock"), false);
+  assert.equal(isScannableCode("hinge-set"), false);
+  assert.equal(isScannableCode("A12"), false);
+  assert.equal(isScannableCode("A".repeat(48) + "1"), false);
+  assert.equal(isScannableCode("LOCK 01"), false);
+  assert.equal(isScannableCode("LOCK_01"), false);
 });
 
 test("download file name is safe", () => {
