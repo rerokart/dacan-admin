@@ -36,7 +36,7 @@ export default function ImageManager({ product, readOnly = false }: ImageManager
     [product.variants]
   );
   const remaining = MAX_IMAGES - images.length;
-  const { uploading, replacingId, problems, replaceInput, handleUpload, startReplace, handleReplace } =
+  const { uploading, replacingId, problems, replaceInput, handleUpload, startReplace, handleReplace, cropModal, savings } =
     useImageUpload(product, remaining);
 
   const update = (image: ProductImage, data: UpdateImageRequest) =>
@@ -70,9 +70,9 @@ export default function ImageManager({ product, readOnly = false }: ImageManager
     <div>
       {!readOnly && (
         <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
-          Up to {MAX_IMAGES} images, PNG, JPEG, WebP or GIF, at most 2 MB, at least {MIN_IMAGE_SIDE} × {MIN_IMAGE_SIDE}{" "}
-          px and at most {MAX_IMAGE_PIXELS / 1_000_000} megapixels. Drag to reorder (or use the arrows). The starred
-          image is shown first in lists.
+          Up to {MAX_IMAGES} images, PNG, JPEG, WebP or GIF, at least {MIN_IMAGE_SIDE} × {MIN_IMAGE_SIDE} px and at
+          most {MAX_IMAGE_PIXELS / 1_000_000} megapixels. Each picture is cropped square, then shrunk and optimised
+          automatically. Drag to reorder (or use the arrows). The starred image is shown first in lists.
         </p>
       )}
       {readOnly && images.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">No images.</p>}
@@ -99,6 +99,7 @@ export default function ImageManager({ product, readOnly = false }: ImageManager
               onAltChange={(value) => setAltDrafts((prev) => ({ ...prev, [image.id]: value }))}
               onAltSave={saveAlt}
               readOnly={readOnly}
+              savings={savings[image.id]}
             />
           ))}
         </ul>
@@ -116,6 +117,7 @@ export default function ImageManager({ product, readOnly = false }: ImageManager
         <>
           <ImageUploadZone remaining={remaining} uploading={uploading} count={images.length} onUpload={handleUpload} />
           <input ref={replaceInput} type="file" className="hidden" accept={IMAGE_ACCEPT} onChange={handleReplace} />
+          {cropModal}
         </>
       )}
     </div>

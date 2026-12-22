@@ -186,6 +186,31 @@ export interface Product {
   has_orders?: boolean;
   /** Create / update responses only */
   warnings?: string[];
+  /** Product story video: https://www.youtube.com/watch?v=ID, or null */
+  story_video_url?: string | null;
+  /** Admin detail: number of product story pictures */
+  story_image_count?: number;
+}
+
+/** A product story picture (4:3, shown in the app from 2 pictures). */
+export interface StoryImage {
+  id: string;
+  product_id: string;
+  url: string;
+  card_url?: string | null;
+  width?: number | null;
+  height?: number | null;
+  alt_text?: string | null;
+  sort_order: number;
+  created_at?: string;
+}
+
+export interface AddStoryImageRequest {
+  url: string;
+  card_url?: string | null;
+  width?: number | null;
+  height?: number | null;
+  alt_text?: string | null;
 }
 
 export interface ProductFilters {
@@ -306,6 +331,8 @@ export interface CreateProductRequest extends VariantDetailFields, PriceFields {
   stock_quantity?: number;
   low_stock_threshold?: number;
   is_featured?: boolean;
+  /** YouTube link; blank / null clears it. Anything else is refused (400 "Paste a YouTube link") */
+  story_video_url?: string | null;
   /** Product with options (create only; later use saveOptions + variants) */
   options?: CreateProductOptionInput[];
   variants?: CreateProductVariantInput[];
@@ -386,12 +413,24 @@ export interface UpdateImageRequest {
   height?: number | null;
 }
 
+/** What an upload is for: gallery (default, ≤1600 px + card + thumb) or story (≤1200 px + card, no thumb). */
+export type UploadKind = "gallery" | "story";
+
 export interface UploadedImage {
   image_url: string;
-  thumb_url: string;
+  /** null for story pictures */
+  thumb_url: string | null;
   card_url: string;
   width: number;
   height: number;
+}
+
+/** Upload answer: the stored picture plus the size before and after optimising. */
+export interface UploadResult extends UploadedImage {
+  /** Size of the uploaded file in bytes */
+  original_bytes?: number;
+  /** Size of the stored picture (image_url) in bytes */
+  stored_bytes?: number;
 }
 
 export interface AddImageRequest {
@@ -406,6 +445,13 @@ export interface AddImageRequest {
   is_primary?: boolean;
   display_order?: number;
 }
+
+// Story picture routes (kept here rather than in apiEndPoint.ts: only this service uses them)
+const STORY_ROUTES = {
+  LIST: (productId: string) => `products/${productId}/story-images`,
+  ONE: (productId: string, imageId: string) => `products/${productId}/story-images/${imageId}`,
+  REORDER: (productId: string) => `products/${productId}/story-images/reorder`,
+};
 
 // Service
 export const productService = {
@@ -521,17 +567,20 @@ export const productService = {
 
   // Images
   // Upload image file and get URL back
-  uploadImage: async (file: FormData): Promise<UploadedImage> => {
-    const response: UploadedImage & { status: number } = await defaultAxios.post(
+  // Multipart: `image`, optional `kind` (gallery | story)
+  uploadImage: async (file: FormData): Promise<UploadResult> => {
+    const response: UploadResult & { status: number } = await defaultAxios.post(
       API_ROUTES.PRODUCTS.UPLOAD_IMAGE,
       file
     );
     return {
       image_url: response.image_url,
-      thumb_url: response.thumb_url,
+      thumb_url: response.thumb_url ?? null,
       card_url: response.card_url,
       width: response.width,
       height: response.height,
+      original_bytes: response.original_bytes,
+      stored_bytes: response.stored_bytes,
     };
   },
 
@@ -591,6 +640,45 @@ export const productService = {
     imageId: string | number
   ): Promise<void> => {
     return defaultAxios.delete(API_ROUTES.PRODUCTS.IMAGE(productId, imageId));
+  },
+
+  // Product story pictures (read: products.view, write: products.edit)
+  getStoryImages: async (productId: string): Promise<StoryImage[]> => {
+    const response: { story_images: StoryImage[]; status: number } = await defaultAxios.get(
+      STORY_ROUTES.LIST(productId)
+    );
+    return response.story_images || [];
+  },
+
+  /** 409 when the product already has 5; 400 on an archived product */
+  addStoryImage: async (productId: string, data: AddStoryImageRequest): Promise<StoryImage> => {
+    const response: { story_image: StoryImage; status: number } = await defaultAxios.post(
+      STORY_ROUTES.LIST(productId),
+      data
+    );
+    return response.story_image;
+  },
+
+  /** Alt text up to 150 characters; blank clears it */
+  updateStoryImage: async (productId: string, imageId: string, altText: string | null): Promise<StoryImage> => {
+    const response: { story_image: StoryImage; status: number } = await defaultAxios.patch(
+      STORY_ROUTES.ONE(productId, imageId),
+      { alt_text: altText }
+    );
+    return response.story_image;
+  },
+
+  deleteStoryImage: async (productId: string, imageId: string): Promise<void> => {
+    return defaultAxios.delete(STORY_ROUTES.ONE(productId, imageId));
+  },
+
+  /** imageIds must list every story picture of the product, once each */
+  reorderStoryImages: async (productId: string, imageIds: string[]): Promise<StoryImage[]> => {
+    const response: { story_images: StoryImage[]; status: number } = await defaultAxios.put(
+      STORY_ROUTES.REORDER(productId),
+      { image_ids: imageIds }
+    );
+    return response.story_images || [];
   },
 
   // Search
