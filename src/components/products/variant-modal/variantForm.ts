@@ -85,7 +85,10 @@ export const validate = (
   const skuBefore = baselineSku.trim().toUpperCase();
   if (isEdit && !sku && skuBefore) errors.sku = "SKU can't be empty";
   else if (sku && sku !== skuBefore && !SKU_PATTERN.test(sku)) errors.sku = "3-50 characters: A-Z, 0-9 and hyphens";
-  if (state.barcode.trim() && !BARCODE_PATTERN.test(state.barcode.trim().toUpperCase())) {
+  // Like the server: a saved barcode can be changed but not cleared.
+  if (isEdit && !state.barcode.trim() && saved?.barcode.trim()) {
+    errors.barcode = "Every variant needs a barcode";
+  } else if (state.barcode.trim() && !BARCODE_PATTERN.test(state.barcode.trim().toUpperCase())) {
     errors.barcode = "4-48 characters: A-Z, 0-9 and hyphens";
   }
   if (state.gtin.trim() && !isValidGtin(state.gtin.trim())) {

@@ -43,3 +43,10 @@ test("variant form state has no hidden fields and no errors for them", () => {
   const errors = validate(toFormState(variant), [], true, new Set(), variant.sku);
   assert.deepEqual(Object.keys(errors), []);
 });
+
+test("variant barcode: clearing a saved barcode is refused; a new variant may leave it blank", () => {
+  const saved = toFormState(variant);
+  const errors = validate({ ...saved, barcode: "" }, [], true, new Set(), variant.sku, saved);
+  assert.equal(errors.barcode, "Every variant needs a barcode");
+  assert.equal(validate({ ...toFormState(null), price: "10" }, [], false, new Set()).barcode, undefined);
+});

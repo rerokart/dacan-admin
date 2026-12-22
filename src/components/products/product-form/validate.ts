@@ -25,8 +25,9 @@ import { storyVideoProblem } from "../story/storyRules";
 
 export type FieldErrors = Partial<Record<string, { tab: TabKey; message: string }>>;
 
-/** The saved selling price, MRP and minimum price (as form text) an edit is compared with. */
-export type SavedPrices = Pick<FormState, "price" | "original_price" | "min_selling_price" | "b2b_price">;
+/** The saved prices and barcode (as form text) an edit is compared with. */
+export type SavedPrices = Pick<FormState, "price" | "original_price" | "min_selling_price" | "b2b_price"> &
+  Partial<Pick<FormState, "barcode">>;
 
 const isWholeNumber = (value: string, min: number) =>
   value.trim() === "" || (Number.isInteger(Number(value)) && Number(value) >= min);
@@ -89,7 +90,10 @@ export const validate = (
       const problem = discountProblem(state[key]);
       if (problem) add(key, "pricing", problem);
     }
-    if (state.barcode.trim() && !BARCODE_PATTERN.test(state.barcode.trim())) {
+    // Like the server: a saved barcode can be changed but not cleared (a new one is made only on create).
+    if (!isCreate && !state.barcode.trim() && savedPrices?.barcode?.trim()) {
+      add("barcode", "pricing", "Every variant needs a barcode");
+    } else if (state.barcode.trim() && !BARCODE_PATTERN.test(state.barcode.trim())) {
       add("barcode", "pricing", "4-48 characters: A-Z, 0-9 and hyphens");
     }
     if (state.gtin.trim() && !isValidGtin(state.gtin.trim())) {

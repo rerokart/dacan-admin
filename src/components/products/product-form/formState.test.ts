@@ -83,3 +83,15 @@ test("story video: a link that isn't YouTube is a Content tab error", () => {
   });
   assert.equal(validate({ ...base, name: "X", category_id: "c", story_video_url: "" }, true, true).story_video_url, undefined);
 });
+
+test("barcode: clearing a saved barcode on edit is a Pricing tab error; blank on create is fine", () => {
+  const saved = toFormState({ ...product, variants: [{ ...product.variants![0], barcode: "2000000000015" }] } as Product);
+  assert.equal(saved.barcode, "2000000000015");
+  assert.deepEqual(validate({ ...saved, barcode: "  " }, true, false, product.sku, saved).barcode, {
+    tab: "pricing",
+    message: "Every variant needs a barcode",
+  });
+  assert.equal(validate(saved, true, false, product.sku, saved).barcode, undefined);
+  const base = toFormState(undefined);
+  assert.equal(validate({ ...base, name: "X", category_id: "c" }, true, true).barcode, undefined);
+});
