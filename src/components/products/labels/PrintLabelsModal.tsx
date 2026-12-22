@@ -2,6 +2,7 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
+import { ROUTES } from "@/utils/constants/NavigationRoutes";
 import { Modal } from "@/components/ui/modal";
 import { usePermissions } from "@/context/AuthContext";
 import { useTaxSettings } from "@/hooks/useTaxSettings";
@@ -120,7 +121,7 @@ export default function PrintLabelsModal({ product, onClose }: PrintLabelsModalP
       <p className="mb-5 text-sm text-gray-500 dark:text-gray-400">
         {LABEL_SIZES[size].name}.{" "}
         {can("settings.view") ? (
-          <Link href="/settings/labels" className="text-brand-600 hover:underline dark:text-brand-400">
+          <Link href={ROUTES.SETTINGS_LABELS} className="text-brand-600 hover:underline dark:text-brand-400">
             Change the label size and fields
           </Link>
         ) : (
