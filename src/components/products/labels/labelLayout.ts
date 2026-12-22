@@ -41,6 +41,9 @@ export const LABEL_FIELD_NAMES: { key: keyof LabelFields; name: string }[] = [
   { key: "sku", name: "SKU" },
 ];
 
+/** Who may read GET settings/labels: the server also accepts products.view, so the Print labels window works for stock staff. */
+export const LABEL_READ_PERMISSIONS = ["settings.view", "products.view"];
+
 export const STORE_NAME_MAX = 40;
 
 /** Fills anything the server left out with the defaults. */

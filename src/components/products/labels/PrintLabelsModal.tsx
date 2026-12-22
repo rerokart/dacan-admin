@@ -16,6 +16,7 @@ import LabelView, { labelBarcodeSrc } from "./LabelView";
 import LabelPrintSheet, { type PrintLabel } from "./LabelPrintSheet";
 import {
   DEFAULT_LABEL_SETTINGS,
+  LABEL_READ_PERMISSIONS,
   LABEL_SIZES,
   MAX_COPIES,
   clampCopies,
@@ -50,7 +51,7 @@ const cell = "px-3 py-2 text-sm text-gray-700 dark:text-gray-300";
 
 export default function PrintLabelsModal({ product, onClose }: PrintLabelsModalProps) {
   const { can } = usePermissions();
-  const canReadLabels = can("settings.view");
+  const canReadLabels = can(LABEL_READ_PERMISSIONS);
   const { data: savedSettings, isLoading: loadingSettings } = useLabelSettings({ enabled: canReadLabels });
   const { data: tax } = useTaxSettings({ enabled: can(TAX_READ_PERMISSIONS) });
   const settings = canReadLabels ? savedSettings : DEFAULT_LABEL_SETTINGS;
@@ -125,7 +126,7 @@ export default function PrintLabelsModal({ product, onClose }: PrintLabelsModalP
             Change the label size and fields
           </Link>
         ) : (
-          "Using the default label layout."
+          canReadLabels ? "Label size and fields are set in Settings → Labels." : "Using the default label layout."
         )}
       </p>
 

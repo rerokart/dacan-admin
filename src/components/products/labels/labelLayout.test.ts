@@ -116,3 +116,11 @@ test("withLabelDefaults fills what is missing", () => {
   assert.equal(s.label_store_name, "Rerokart");
   assert.equal(withLabelDefaults({ label_size: "bogus" as LabelSize }).label_size, "50x25");
 });
+
+test("label settings are readable with products.view (Print labels), like the server's GET settings/labels", async () => {
+  const { LABEL_READ_PERMISSIONS } = await import("./labelLayout");
+  const canWith = (perms: string[]) => (keys: string[]) => keys.some((k) => perms.includes(k));
+  assert.equal(canWith(["products.view"])(LABEL_READ_PERMISSIONS), true);
+  assert.equal(canWith(["settings.view"])(LABEL_READ_PERMISSIONS), true);
+  assert.equal(canWith(["orders.view"])(LABEL_READ_PERMISSIONS), false);
+});
