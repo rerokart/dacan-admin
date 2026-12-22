@@ -1,4 +1,4 @@
-// Module hooks for `pnpm test` (node:test): resolve the "@/..." path alias to src/,
+// Synchronous module hooks for `pnpm test` (node:test): resolve the "@/..." path alias to src/,
 // extensionless relative imports to .ts / .tsx / index.ts, and load .ts files as ES modules
 // (Node strips the TypeScript types itself).
 import { existsSync } from "node:fs";
@@ -16,7 +16,7 @@ const withExtension = (file) => {
   return null;
 };
 
-export async function resolve(specifier, context, nextResolve) {
+export function resolve(specifier, context, nextResolve) {
   let file = null;
   if (specifier.startsWith("@/")) {
     file = withExtension(path.join(SRC, specifier.slice(2)));
@@ -27,7 +27,7 @@ export async function resolve(specifier, context, nextResolve) {
   return nextResolve(specifier, context);
 }
 
-export async function load(url, context, nextLoad) {
+export function load(url, context, nextLoad) {
   if (url.endsWith(".ts")) return nextLoad(url, { ...context, format: "module-typescript" });
   return nextLoad(url, context);
 }

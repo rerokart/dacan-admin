@@ -1,4 +1,5 @@
 // `node --import ./scripts/test/register.mjs --test ...`: installs alias-hooks.mjs.
-import { register } from "node:module";
+import { registerHooks } from "node:module";
+import { load, resolve } from "./alias-hooks.mjs";
 
-register("./alias-hooks.mjs", import.meta.url);
+registerHooks({ resolve, load });
