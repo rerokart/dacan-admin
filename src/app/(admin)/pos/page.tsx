@@ -103,7 +103,8 @@ function POSPageContent() {
   const handleSearchKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (e.key !== "Enter") return;
-      const code = productSearch.trim();
+      // Read the box itself: a fast scanner can press Enter right after the last digit.
+      const code = e.currentTarget.value.trim();
       if (!isScannableCode(code) || scanning) return;
       e.preventDefault();
       scanCode(code, {
@@ -133,7 +134,7 @@ function POSPageContent() {
         },
       });
     },
-    [productSearch, scanning, scanCode, addToCart, handleAddProduct]
+    [scanning, scanCode, addToCart, handleAddProduct]
   );
 
   const handleSelectCustomer = useCallback((customer: POSCustomer) => {
