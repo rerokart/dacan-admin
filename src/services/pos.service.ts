@@ -23,6 +23,18 @@ export interface POSProduct {
   }[];
 }
 
+/**
+ * GET pos/scan answer: one POS search item with the scanned variant selected.
+ * The selected variant's id is read from `selected_variant_id` (or `variant_id`).
+ */
+export type POSScanItem = POSProduct & {
+  selected_variant_id?: string | null;
+  variant_id?: string | null;
+};
+
+/** Exact barcode / GTIN lookup for a scanner (same permission as the product search). */
+export const POS_SCAN_ROUTE = "pos/scan";
+
 export interface POSCustomer {
   id: string;
   full_name: string;
@@ -192,6 +204,22 @@ export const posService = {
     if (limit) params.append("limit", String(limit));
     const response: ProductsApiResponse = await defaultAxios.get(`${API_ROUTES.POS.PRODUCTS}?${params.toString()}`);
     return { products: response.products || [], prices_include_gst: response.prices_include_gst };
+  },
+
+  /**
+   * Looks up a scanned barcode or GTIN (exact, case-insensitive on the server).
+   * null when no sellable product has it (404); other errors are thrown.
+   */
+  scan: async (code: string): Promise<POSScanItem | null> => {
+    try {
+      const response: { product?: POSScanItem; item?: POSScanItem; status: number } = await defaultAxios.get(
+        `${POS_SCAN_ROUTE}?code=${encodeURIComponent(code.trim())}`
+      );
+      return response.product ?? response.item ?? null;
+    } catch (error) {
+      if ((error as { status?: number })?.status === 404) return null;
+      throw error;
+    }
   },
 
   searchCustomers: async (phone: string): Promise<POSCustomer[]> => {

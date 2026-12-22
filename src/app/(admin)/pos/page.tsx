@@ -7,6 +7,7 @@ import {
   usePOSCart,
   useCreatePOSCustomer,
   useCreatePOSOrder,
+  usePOSScan,
 } from "@/hooks/usePOS";
 import type { POSProduct, POSCartItem, OfflineOrderResponse, POSCustomer } from "@/services/pos.service";
 import { formatReceiptDate } from "@/services/pos.service";
@@ -17,6 +18,8 @@ import { usePermissions } from "@/context/AuthContext";
 import { TAX_READ_PERMISSIONS } from "@/components/products/product-form/tabs/PricingTab";
 import PermissionGuard from "@/components/auth/PermissionGuard";
 import Can from "@/components/auth/Can";
+import { isScannableCode } from "@/components/products/barcode/barcodeText";
+import { scanPick } from "@/components/pos/scanPick";
 
 type PaymentMethod = "cash" | "card" | "upi";
 
@@ -31,6 +34,9 @@ function POSPageContent() {
   const [completedOrder, setCompletedOrder] = useState<OfflineOrderResponse | null>(null);
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
   const [variantProduct, setVariantProduct] = useState<POSProduct | null>(null);
+  // Result of the last barcode scan, shown under the search box until the text changes.
+  const [scanNote, setScanNote] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const { mutate: scanCode, isPending: scanning } = usePOSScan();
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -91,6 +97,44 @@ function POSPageContent() {
       setProductSearch("");
     }
   }, [variantProduct, selectedVariant, addToCart]);
+
+  // A USB scanner types the code and Enter. Codes of 8 to 14 digits are looked up
+  // exactly (barcode, then GTIN); anything else, or no match, stays a normal search.
+  const handleSearchKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key !== "Enter") return;
+      const code = productSearch.trim();
+      if (!isScannableCode(code) || scanning) return;
+      e.preventDefault();
+      scanCode(code, {
+        onSuccess: (item) => {
+          if (!item) {
+            setScanNote({ tone: "error", text: "No product with this barcode" });
+            return;
+          }
+          const pick = scanPick(item);
+          if (pick.kind === "out_of_stock") {
+            setScanNote({ tone: "error", text: `${item.name} is out of stock` });
+            return;
+          }
+          if (pick.kind === "choose") {
+            setScanNote(null);
+            handleAddProduct(item);
+            return;
+          }
+          addToCart(item, pick.variantId);
+          const variantName = pick.variantId ? item.variants?.find((v) => v.id === pick.variantId)?.variant_name : null;
+          setProductSearch("");
+          setScanNote({ tone: "ok", text: `Added ${item.name}${variantName ? ` (${variantName})` : ""}` });
+          searchInputRef.current?.focus();
+        },
+        onError: (error: Error) => {
+          setScanNote({ tone: "error", text: error?.message || "Couldn't look up this barcode" });
+        },
+      });
+    },
+    [productSearch, scanning, scanCode, addToCart, handleAddProduct]
+  );
 
   const handleSelectCustomer = useCallback((customer: POSCustomer) => {
     setSelectedCustomer(customer);
@@ -174,12 +218,30 @@ function POSPageContent() {
             <input
               ref={searchInputRef}
               type="text"
-              placeholder="Search products by name or SKU..."
+              placeholder="Search products by name or SKU, or scan a barcode..."
               value={productSearch}
-              onChange={(e) => setProductSearch(e.target.value)}
+              onChange={(e) => {
+                setProductSearch(e.target.value);
+                setScanNote(null);
+              }}
+              onKeyDown={handleSearchKeyDown}
+              aria-describedby={scanNote ? "pos-scan-note" : undefined}
               className="w-full rounded-xl border border-gray-300 bg-white py-3 pl-12 pr-4 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             />
           </div>
+          {scanning ? (
+            <p className="mt-2 text-sm text-gray-500" aria-live="polite">Looking up barcode...</p>
+          ) : (
+            scanNote && (
+              <p
+                id="pos-scan-note"
+                aria-live="polite"
+                className={`mt-2 text-sm ${scanNote.tone === "ok" ? "text-green-600" : "text-error-500"}`}
+              >
+                {scanNote.text}
+              </p>
+            )
+          )}
         </div>
 
         {/* Search Results */}

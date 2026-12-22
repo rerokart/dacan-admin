@@ -30,6 +30,13 @@ export const usePOSProductSearch = (query: string, enabled = true) => {
   });
 };
 
+// Look up a scanned barcode / GTIN. Resolves to null when nothing matches (404).
+// No toast here: the POS page shows the message next to the search box.
+export const usePOSScan = () =>
+  useMutation({
+    mutationFn: (code: string) => posService.scan(code),
+  });
+
 // Search Customers
 export const usePOSCustomerSearch = (phone: string, enabled = true) => {
   return useQuery({
