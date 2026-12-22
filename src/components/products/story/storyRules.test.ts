@@ -27,6 +27,11 @@ test("accepted YouTube forms give the video id", () => {
     // Pasted without the scheme: the form sends the clean https link.
     `youtu.be/${ID}`,
     `www.youtube.com/watch?v=${ID}`,
+    // Trailing or doubled slashes: the server drops empty path parts.
+    `https://youtu.be/${ID}/`,
+    `https://www.youtube.com/shorts/${ID}/`,
+    `https://youtube.com//embed/${ID}`,
+    `https://www.youtube.com/watch/?v=${ID}`,
   ]) {
     assert.equal(youtubeId(url), ID, url);
     assert.equal(cleanYoutubeUrl(url), CLEAN, url);
@@ -43,6 +48,11 @@ test("other links are refused", () => {
     `https://www.youtube.com/channel/${ID}`,
     `javascript:alert(1)//youtu.be/${ID}`,
     `ftp://youtu.be/${ID}`,
+    // Same refusals as the server: two v values, extra path parts, a user name.
+    `https://www.youtube.com/watch?v=${ID}&v=${ID}`,
+    `https://youtu.be/${ID}/extra`,
+    `https://www.youtube.com/shorts/${ID}/extra`,
+    `https://user@youtu.be/${ID}`,
     "not a link",
   ]) {
     assert.equal(youtubeId(url), null, url);

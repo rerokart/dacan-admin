@@ -31,15 +31,19 @@ const parse = (text: string): URL | null => {
 export const youtubeId = (text: string): string | null => {
   const url = parse(text);
   if (!url || (url.protocol !== "https:" && url.protocol !== "http:")) return null;
+  if (url.username || url.password) return null;
   const host = url.hostname.toLowerCase();
+  // Empty path parts are dropped, as on the server ("youtu.be/ID/" is fine).
+  const segments = url.pathname.split("/").filter(Boolean);
   let id: string | null = null;
   if (host === "youtu.be") {
-    id = url.pathname.slice(1);
+    if (segments.length === 1) id = segments[0];
   } else if (YOUTUBE_HOSTS.has(host)) {
-    if (url.pathname === "/watch") id = url.searchParams.get("v");
-    else {
-      const match = /^\/(?:shorts|embed)\/([^/]+)$/.exec(url.pathname);
-      id = match ? match[1] : null;
+    if (segments.length === 1 && segments[0] === "watch") {
+      const values = url.searchParams.getAll("v");
+      id = values.length === 1 ? values[0] : null;
+    } else if (segments.length === 2 && (segments[0] === "shorts" || segments[0] === "embed")) {
+      id = segments[1];
     }
   }
   return id && VIDEO_ID.test(id) ? id : null;
