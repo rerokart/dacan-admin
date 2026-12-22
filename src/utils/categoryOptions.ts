@@ -104,3 +104,57 @@ export const parentCategoryOptions = (
     onlyMainCategories: true,
   }),
 ];
+
+// ---------------------------------------------------------------------------
+// Two-step picker on the product form: Category, then Subcategory
+// ---------------------------------------------------------------------------
+
+const optionOf = (node: Category): CategoryOption => ({
+  value: node.id,
+  label: node.name + (STATUS_SUFFIX[node.status] ?? ""),
+});
+
+/** Finds a category anywhere in the tree, with its main (top-level) category. */
+const findWithMain = (
+  tree: Category[] | undefined,
+  id: string
+): { node: Category; main: Category } | null => {
+  if (!id) return null;
+  for (const main of tree ?? []) {
+    if (main.id === id) return { node: main, main };
+    const stack = [...(main.children ?? [])];
+    while (stack.length) {
+      const node = stack.shift() as Category;
+      if (node.id === id) return { node, main };
+      stack.push(...(node.children ?? []));
+    }
+  }
+  return null;
+};
+
+/** Main categories for the Category dropdown (names only, status suffix, no archived). */
+export const mainCategoryOptions = (tree: Category[] | undefined): CategoryOption[] =>
+  (tree ?? []).filter((node) => !node.parent_id && node.status !== "archived").map(optionOf);
+
+/** Subcategories of one main category for the Subcategory dropdown (no archived). */
+export const subcategoryOptions = (tree: Category[] | undefined, mainId: string): CategoryOption[] => {
+  const main = mainId ? (tree ?? []).find((node) => node.id === mainId) : undefined;
+  return (main?.children ?? []).filter((node) => node.status !== "archived").map(optionOf);
+};
+
+/** The main category a category sits under (itself for a main category); "" when unknown. */
+export const mainCategoryIdOf = (tree: Category[] | undefined, id: string): string =>
+  findWithMain(tree, id)?.main.id ?? "";
+
+const hiddenFromCustomers = (node: Category) => node.status !== "active" || !node.show_on_app;
+
+/**
+ * Warning when the product's subcategory, or the category above it, is not Active or not
+ * shown in the app: customers can't see the product, whatever its own status.
+ */
+export const hiddenCategoryWarning = (tree: Category[] | undefined, id: string): string | null => {
+  const found = findWithMain(tree, id);
+  if (!found) return null;
+  const hidden = [found.main, found.node].find(hiddenFromCustomers);
+  return hidden ? `Customers won't see this product: the category ${hidden.name} is hidden.` : null;
+};

@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "test": "node --import ./scripts/test/register.mjs --test \"src/**/*.test.ts\"",
     "vc": "pnpm dlx vercel@65.16.0 --global-config ./.vercel-cli",
     "vc:login": "pnpm run vc login",
     "vc:whoami": "pnpm run vc whoami",
