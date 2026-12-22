@@ -1,5 +1,6 @@
 import { defaultAxios } from "@/utils/axios/default.axios";
 import { API_ROUTES } from "@/utils/axios/apiEndPoint";
+import { scanResponseItem, type POSScanResponse } from "@/components/pos/scanPick";
 
 // Types
 export interface POSProduct {
@@ -24,8 +25,9 @@ export interface POSProduct {
 }
 
 /**
- * GET pos/scan answer: one POS search item with the scanned variant selected.
- * The selected variant's id is read from `selected_variant_id` (or `variant_id`).
+ * One POS search item with the scanned variant selected. The server sends the
+ * matched id as a top-level `variant_id`; `scanResponseItem` copies it into
+ * `selected_variant_id`.
  */
 export type POSScanItem = POSProduct & {
   selected_variant_id?: string | null;
@@ -212,10 +214,10 @@ export const posService = {
    */
   scan: async (code: string): Promise<POSScanItem | null> => {
     try {
-      const response: { product?: POSScanItem; item?: POSScanItem; status: number } = await defaultAxios.get(
+      const response: POSScanResponse = await defaultAxios.get(
         `${POS_SCAN_ROUTE}?code=${encodeURIComponent(code.trim())}`
       );
-      return response.product ?? response.item ?? null;
+      return scanResponseItem(response);
     } catch (error) {
       if ((error as { status?: number })?.status === 404) return null;
       throw error;

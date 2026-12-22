@@ -1,7 +1,7 @@
 // Run: pnpm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { scanPick } from "./scanPick";
+import { scanPick, scanResponseItem } from "./scanPick";
 import type { POSScanItem } from "@/services/pos.service";
 
 const variant = (id: string, stock = 5) => ({ id, variant_name: id, variant_type: "", sku: id, price: 10, stock_quantity: stock });
@@ -37,4 +37,19 @@ test("several variants and no selected id: let the cashier choose", () => {
 test("out of stock is refused", () => {
   assert.deepEqual(scanPick({ ...withOptions, selected_variant_id: "v2" }), { kind: "out_of_stock" });
   assert.deepEqual(scanPick({ ...simple, stock_quantity: 0 }), { kind: "out_of_stock" });
+});
+
+test("the real pos/scan answer (variant_id next to product) selects the scanned variant", () => {
+  const response = { status: 1, product: withOptions, variant_id: "v1", prices_include_gst: false };
+  const item = scanResponseItem(response);
+  assert.ok(item);
+  assert.equal(item.selected_variant_id, "v1");
+  assert.deepEqual(scanPick(item), { kind: "add", variantId: "v1" });
+});
+
+test("pos/scan answer for a product without options, or with no product", () => {
+  const item = scanResponseItem({ status: 1, product: simple, variant_id: null });
+  assert.ok(item);
+  assert.deepEqual(scanPick(item), { kind: "add", variantId: undefined });
+  assert.equal(scanResponseItem({ status: 1 }), null);
 });

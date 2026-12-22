@@ -19,3 +19,20 @@ export function scanPick(item: POSScanItem): ScanPick {
   if (!match) return { kind: "choose" };
   return match.stock_quantity > 0 ? { kind: "add", variantId: match.id } : { kind: "out_of_stock" };
 }
+
+/** The GET pos/scan body: `variant_id` sits next to `product`, not inside it. */
+export interface POSScanResponse {
+  product?: POSScanItem | null;
+  variant_id?: string | null;
+  prices_include_gst?: boolean;
+  status?: number;
+}
+
+/** One scan item with the matched variant copied in as `selected_variant_id`. */
+export function scanResponseItem(response: POSScanResponse): POSScanItem | null {
+  if (!response.product) return null;
+  return {
+    ...response.product,
+    selected_variant_id: response.variant_id ?? response.product.selected_variant_id ?? null,
+  };
+}
