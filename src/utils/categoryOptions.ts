@@ -1,4 +1,4 @@
-import type { Category } from "@/services/category.service";
+import type { Category, CreateCategoryRequest } from "@/services/category.service";
 
 export interface CategoryOption {
   value: string;
@@ -158,3 +158,34 @@ export const hiddenCategoryWarning = (tree: Category[] | undefined, id: string):
   const hidden = [found.main, found.node].find(hiddenFromCustomers);
   return hidden ? `Customers won't see this product: the category ${hidden.name} is hidden.` : null;
 };
+
+// ---------------------------------------------------------------------------
+// "+ Add new…" on the product form
+// ---------------------------------------------------------------------------
+
+const QUICK_NAME_MIN = 2;
+const QUICK_NAME_MAX = 255;
+
+/** Client check of a quick-added category name (the server re-checks). */
+export const quickAddNameProblem = (name: string): string | null => {
+  const trimmed = name.trim();
+  if (!trimmed) return "Enter a name";
+  if (trimmed.length < QUICK_NAME_MIN || trimmed.length > QUICK_NAME_MAX) {
+    return `Name must be ${QUICK_NAME_MIN}-${QUICK_NAME_MAX} characters`;
+  }
+  return null;
+};
+
+/**
+ * Request body for a category added from the product form: Active and shown in the app, on
+ * the website and in POS. Under a parent that isn't Active it starts as Draft, because the
+ * server refuses an Active subcategory there. The server picks the code and slug.
+ */
+export const quickAddCategoryRequest = (name: string, parent: Category | null): CreateCategoryRequest => ({
+  name: name.trim(),
+  parent_id: parent?.id ?? null,
+  status: parent && parent.status !== "active" ? "draft" : "active",
+  show_on_app: true,
+  show_on_web: true,
+  show_in_pos: true,
+});

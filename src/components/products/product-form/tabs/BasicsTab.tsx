@@ -3,10 +3,11 @@ import Input from "@/components/form/input/InputField";
 import Checkbox from "@/components/form/input/Checkbox";
 import Select from "@/components/form/Select";
 import BrandPicker from "@/components/brands/BrandPicker";
-import type { CategoryOption } from "@/utils/categoryOptions";
+import type { Category } from "@/services/category.service";
 import { SHORT_NAME_MAX } from "@/utils/productRules";
 import type { Product, WritableProductStatus } from "@/services/product.service";
 import FieldError from "../fields/FieldError";
+import CategoryPicker from "../fields/CategoryPicker";
 import type { TabProps } from "./types";
 
 const STATUS_OPTIONS = [
@@ -15,13 +16,33 @@ const STATUS_OPTIONS = [
   { value: "inactive", label: "Inactive (temporarily hidden)" },
 ];
 
-export default function BasicsTab({ form, set, errors, isCreate, isArchived, skuLocked, baseline, categoryOptions, loadingCategories }: TabProps & {
+export default function BasicsTab({
+  form,
+  set,
+  errors,
+  isCreate,
+  isArchived,
+  skuLocked,
+  baseline,
+  categories,
+  loadingCategories,
+  pickedMain,
+  onPickMain,
+  canAddCategory,
+}: TabProps & {
   isCreate: boolean;
   isArchived: boolean;
   skuLocked: boolean;
   baseline?: Product;
-  categoryOptions: CategoryOption[];
+  /** The category tree (main categories with their subcategories) */
+  categories: Category[] | undefined;
   loadingCategories: boolean;
+  /** Category chosen while no subcategory is picked yet */
+  pickedMain: string;
+  /** Choosing a Category clears the Subcategory */
+  onPickMain: (mainId: string) => void;
+  /** categories.create: show "+ Add new…" */
+  canAddCategory: boolean;
 }) {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -78,28 +99,16 @@ export default function BasicsTab({ form, set, errors, isCreate, isArchived, sku
         </div>
       )}
 
-      <div>
-        <Label htmlFor="category">Category *</Label>
-        {loadingCategories ? (
-          <div className="flex h-11 items-center justify-center rounded-lg border border-gray-300 bg-gray-50 dark:border-gray-700 dark:bg-gray-800">
-            <span className="text-sm text-gray-500">Loading categories...</span>
-          </div>
-        ) : (
-          <Select
-            id="category"
-            options={categoryOptions}
-            placeholder="Select Category"
-            value={form.category_id}
-            onChange={(val) => set("category_id", val)}
-          />
-        )}
-        {!loadingCategories && categoryOptions.length === 0 && (
-          <p className="mt-1 text-xs text-gray-500">
-            Add a subcategory first: products go on subcategories.
-          </p>
-        )}
-        <FieldError error={errors.category_id} />
-      </div>
+      <CategoryPicker
+        tree={categories}
+        loading={loadingCategories}
+        categoryId={form.category_id}
+        pickedMain={pickedMain}
+        onPickMain={onPickMain}
+        onPickSub={(id) => set("category_id", id)}
+        canAdd={canAddCategory}
+        error={errors.category_id}
+      />
 
       <div>
         <Label htmlFor="brand">Brand</Label>

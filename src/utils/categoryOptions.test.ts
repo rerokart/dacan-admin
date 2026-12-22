@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import type { Category } from "@/services/category.service";
 import {
   hiddenCategoryWarning,
+  quickAddCategoryRequest,
+  quickAddNameProblem,
   mainCategoryIdOf,
   mainCategoryOptions,
   subcategoryOptions,
@@ -91,4 +93,26 @@ test("hidden-category warning names the hidden category", () => {
     hiddenCategoryWarning(tree, "drills"),
     "Customers won't see this product: the category Drills is hidden."
   );
+});
+
+test("quick add: Active and on every channel; Draft under a parent that isn't Active", () => {
+  assert.deepEqual(quickAddCategoryRequest("  Door Locks ", null), {
+    name: "Door Locks",
+    parent_id: null,
+    status: "active",
+    show_on_app: true,
+    show_on_web: true,
+    show_in_pos: true,
+  });
+  assert.equal(quickAddCategoryRequest("Mortise", tree[0]).parent_id, "hw");
+  assert.equal(quickAddCategoryRequest("Mortise", tree[0]).status, "active");
+  // The server refuses an Active subcategory under a parent that isn't Active.
+  assert.equal(quickAddCategoryRequest("Rollers", tree[1]).status, "draft");
+});
+
+test("quick add name check", () => {
+  assert.equal(quickAddNameProblem(""), "Enter a name");
+  assert.equal(quickAddNameProblem(" a "), "Name must be 2-255 characters");
+  assert.equal(quickAddNameProblem("x".repeat(256)), "Name must be 2-255 characters");
+  assert.equal(quickAddNameProblem("Locks"), null);
 });

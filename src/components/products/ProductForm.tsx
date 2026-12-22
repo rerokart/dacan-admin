@@ -149,6 +149,12 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
   }
 
   const { data: categories, isLoading: loadingCategories } = useCategories();
+  // Category picked in the first dropdown while no subcategory is chosen yet.
+  const [pickedMain, setPickedMain] = useState("");
+  const pickMain = (mainId: string) => {
+    setPickedMain(mainId);
+    set("category_id", "");
+  };
   const { mutate: createProduct, isPending: isCreating } = useCreateProduct();
   const { mutate: updateProduct, isPending: isUpdating } = useUpdateProduct();
 
@@ -308,8 +314,11 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
                 isArchived={isArchived}
                 skuLocked={skuLocked}
                 baseline={baseline}
-                categoryOptions={categoryOptions}
+                categories={categories}
                 loadingCategories={loadingCategories}
+                pickedMain={pickedMain}
+                onPickMain={pickMain}
+                canAddCategory={can("categories.create")}
               />
             </TabPanel>
             <TabPanel value="pricing" className="pt-6">
