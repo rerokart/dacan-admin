@@ -9,7 +9,7 @@ import Can from "@/components/auth/Can";
 import { usePermissions } from "@/context/AuthContext";
 import { useAddVariant, useUpdateVariant } from "@/hooks/useProducts";
 import { useGstRates, useTaxSettings } from "@/hooks/useTaxSettings";
-import { MEASURES, buildCostRateOptions, numText, percent } from "@/utils/productFormat";
+import { buildCostRateOptions, numText, percent } from "@/utils/productFormat";
 import { priceLabels } from "@/utils/priceLabels";
 import { DISCOUNT_KEYS, PRICE_CHANGE_FIELDS } from "@/utils/productRules";
 import type {
@@ -363,17 +363,6 @@ export const VariantModal: React.FC<VariantModalProps> = ({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <Label htmlFor="variant-pack-size">Pack size</Label>
-                <Input
-                  type="number"
-                  id="variant-pack-size"
-                  value={form.pack_size}
-                  error={!!shown.pack_size}
-                  onChange={(e) => set("pack_size", e.target.value)}
-                />
-                <FieldError message={shown.pack_size} />
-              </div>
-              <div>
                 <Label htmlFor="variant-reorder-level">Reorder level (blank uses the product&apos;s)</Label>
                 <Input
                   type="number"
@@ -389,19 +378,6 @@ export const VariantModal: React.FC<VariantModalProps> = ({
                   Customers see &quot;Only N left&quot; when stock is at or below this number.
                 </p>
               </div>
-              {MEASURES.map((m) => (
-                <div key={m.key}>
-                  <Label htmlFor={`variant-${m.key}`}>{m.label}</Label>
-                  <Input
-                    type="number"
-                    id={`variant-${m.key}`}
-                    value={form.measures[m.key]}
-                    error={!!shown[m.key]}
-                    onChange={(e) => set("measures", { ...form.measures, [m.key]: e.target.value })}
-                  />
-                  <FieldError message={shown[m.key]} />
-                </div>
-              ))}
             </div>
 
             <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">

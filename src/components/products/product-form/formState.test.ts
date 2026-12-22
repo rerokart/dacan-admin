@@ -1,0 +1,64 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type { Product } from "@/services/product.service";
+import { PRICING_KEYS, toFormState, toPayload } from "./formState";
+
+const HIDDEN_KEYS = [
+  "pack_size",
+  "weight_g",
+  "package_length_mm",
+  "package_width_mm",
+  "package_height_mm",
+  "package_weight_g",
+];
+
+const product = {
+  id: "p1",
+  sku: "PRD-000001",
+  name: "Door handle",
+  slug: "door-handle",
+  short_description: "",
+  description: "",
+  category_id: "locks",
+  status: "draft",
+  default_variant_id: "v1",
+  variants: [
+    {
+      id: "v1",
+      product_id: "p1",
+      sku: "PRD-000001",
+      price: 100,
+      stock_quantity: 3,
+      display_order: 0,
+      is_active: true,
+      is_default: true,
+      barcode: "2000000000015",
+      pack_size: 4,
+      weight_g: 250,
+      package_length_mm: 10,
+    },
+  ],
+  base_price: 100,
+  has_variants: false,
+  stock_quantity: 3,
+  low_stock_threshold: 10,
+  is_active: false,
+  average_rating: 0,
+  total_reviews: 0,
+  created_at: "",
+  updated_at: "",
+} as unknown as Product;
+
+test("pack size, weight and package fields are never sent (create or edit)", () => {
+  for (const state of [toFormState(undefined), toFormState(product)]) {
+    const payload = toPayload(state, true, true) as Record<string, unknown>;
+    for (const key of HIDDEN_KEYS) assert.equal(key in payload, false, `${key} sent`);
+    assert.equal(payload.barcode, state.barcode.trim() || null);
+  }
+});
+
+test("the form no longer holds the hidden fields", () => {
+  const state = toFormState(product) as unknown as Record<string, unknown>;
+  for (const key of HIDDEN_KEYS) assert.equal(key in state, false, `${key} in form state`);
+  for (const key of HIDDEN_KEYS) assert.equal((PRICING_KEYS as readonly string[]).includes(key), false);
+});

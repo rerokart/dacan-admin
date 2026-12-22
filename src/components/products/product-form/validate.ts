@@ -14,7 +14,7 @@ import {
   isValidGtin,
   priceProblems,
 } from "@/utils/productRules";
-import { MEASURES, num } from "@/utils/productFormat";
+import { num } from "@/utils/productFormat";
 import { amountProblem, countProblem } from "@/utils/specFields";
 import { type FormState, type TabKey, normaliseTag, tagProblem } from "./formState";
 
@@ -43,7 +43,7 @@ export const validate = (
   };
 
   if (!state.name.trim()) add("name", "basics", "Name is required");
-  if (!state.category_id) add("category_id", "basics", "Choose a category");
+  if (!state.category_id) add("category_id", "basics", "Choose a subcategory");
   // Create may leave the SKU blank (auto PRD-000123); an existing product always keeps one.
   // The format is only checked when the SKU changed, so a legacy SKU never blocks other edits.
   const skuNow = state.sku.trim().toUpperCase();
@@ -94,11 +94,7 @@ export const validate = (
     if (state.gtin.trim() && !isValidGtin(state.gtin.trim())) {
       add("gtin", "pricing", "8, 12, 13 or 14 digits with a valid check digit");
     }
-    if (!isWholeNumber(state.pack_size, 1)) add("pack_size", "pricing", "Whole number, 1 or more");
     if (!isWholeNumber(state.stock_quantity, 0)) add("stock_quantity", "pricing", "Whole number, 0 or more");
-    for (const m of MEASURES) {
-      if (!isWholeNumber(state[m.key], 0)) add(m.key, "pricing", "Whole number, 0 or more");
-    }
   }
   if (!isWholeNumber(state.low_stock_threshold, 0)) {
     add("low_stock_threshold", "pricing", "Reorder level must be a whole number, 0 or more");

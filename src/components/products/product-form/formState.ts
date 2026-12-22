@@ -1,4 +1,4 @@
-import { MEASURES, type MeasureKey, num, numText, toText } from "@/utils/productFormat";
+import { num, numText, toText } from "@/utils/productFormat";
 import { DISCOUNT_KEYS, MAX_TAGS, TAG_MAX, TAG_MIN } from "@/utils/productRules";
 import type { Product, UpdateProductRequest, WritableProductStatus } from "@/services/product.service";
 import { SPEC_FIELD_ORDER, formatAmount } from "@/utils/specFields";
@@ -67,7 +67,6 @@ export type FormState = {
   low_stock_threshold: string;
   barcode: string;
   gtin: string;
-  pack_size: string;
   // Identity
   model_number: string;
   mpn: string;
@@ -96,8 +95,7 @@ export type FormState = {
   min_order_qty: string;
   max_order_qty: string;
   order_qty_step: string;
-} & Record<TextBlockKey, string> &
-  Record<MeasureKey, string>;
+} & Record<TextBlockKey, string>;
 
 export const defaultVariantOf = (product?: Product) =>
   product?.default_variant_id
@@ -129,12 +127,6 @@ export const toFormState = (product?: Product): FormState => {
     low_stock_threshold: numText(product?.low_stock_threshold ?? 10),
     barcode: variant?.barcode ?? "",
     gtin: variant?.gtin ?? "",
-    pack_size: numText(variant?.pack_size ?? 1),
-    weight_g: numText(variant?.weight_g),
-    package_length_mm: numText(variant?.package_length_mm),
-    package_width_mm: numText(variant?.package_width_mm),
-    package_height_mm: numText(variant?.package_height_mm),
-    package_weight_g: numText(variant?.package_weight_g),
     model_number: product?.model_number ?? "",
     mpn: product?.mpn ?? "",
     manufacturer: product?.manufacturer ?? "",
@@ -215,8 +207,6 @@ export const PRICING_KEYS = [
   "stock_quantity",
   "barcode",
   "gtin",
-  "pack_size",
-  ...MEASURES.map((m) => m.key),
 ] as const satisfies readonly (keyof FormState)[];
 
 /**
@@ -309,9 +299,8 @@ export const toPayload = (
     payload.b2b_price = num(state.b2b_price);
     payload.barcode = toText(state.barcode);
     payload.gtin = toText(state.gtin);
-    // pack_size may never be null
-    payload.pack_size = num(state.pack_size) ?? 1;
-    for (const m of MEASURES) payload[m.key] = num(state[m.key]);
+    // Pack size, weight and package sizes are no longer on the form and never sent, so saved
+    // values stay as they are (product size and weight go in Specifications).
   }
   return payload;
 };

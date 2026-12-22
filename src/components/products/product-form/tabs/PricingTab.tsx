@@ -9,7 +9,7 @@ import { useGstRates, useTaxSettings } from "@/hooks/useTaxSettings";
 import { gstOnPrice, priceWithGst } from "@/utils/margin";
 import { priceLabels } from "@/utils/priceLabels";
 import { DISCOUNT_KEYS } from "@/utils/productRules";
-import { MEASURES, buildCostRateOptions, numText, percent, rupees } from "@/utils/productFormat";
+import { buildCostRateOptions, numText, percent, rupees } from "@/utils/productFormat";
 import type { Product, ProductVariant } from "@/services/product.service";
 import FieldError from "../fields/FieldError";
 import MarginReadout from "../fields/MarginReadout";
@@ -303,33 +303,6 @@ export default function PricingTab({
               />
               <FieldError error={errors.gtin} />
             </div>
-            <div>
-              <Label htmlFor="pack_size">Pack Size</Label>
-              <Input
-                id="pack_size"
-                type="number"
-                min="1"
-                value={form.pack_size}
-                error={!!errors.pack_size}
-                onChange={(e) => set("pack_size", e.target.value)}
-                placeholder="1"
-              />
-              <FieldError error={errors.pack_size} />
-            </div>
-            {MEASURES.map((m) => (
-              <div key={m.key}>
-                <Label htmlFor={m.key}>{m.label}</Label>
-                <Input
-                  id={m.key}
-                  type="number"
-                  min="0"
-                  value={form[m.key]}
-                  error={!!errors[m.key]}
-                  onChange={(e) => set(m.key, e.target.value)}
-                />
-                <FieldError error={errors[m.key]} />
-              </div>
-            ))}
           </>
         )}
       </div>
