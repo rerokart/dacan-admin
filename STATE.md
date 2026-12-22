@@ -1,6 +1,6 @@
 # dacan-admin — State
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-23_
 
 ## Done
 - Next.js 16 + React 19 initialized from admin-dashboard template
@@ -17,13 +17,26 @@ _Last updated: 2026-12-10_
 - **Stage A bug sprint (merged into `main` 2026-10-04 @ `c690661`)**: POS posts to `pos/orders/offline` with cash/card/upi, receipt shows variant, amount paid and change, totals rounded to paise (B02); Inventory page and Dashboard low-stock widget wired to the real inventory list/overview and stock `adjustment` (B04, B05, B26); product delete shows the 409 "has orders" message (B08); banner move up/down reorder + link-format hint (B11); Cancel order sends a status update, "Refunded" removed, Cash/Card/UPI payment filters (B13, B16, B15); dashboard demo data replaced by `analytics/dashboard` + `analytics/sales` (B57); `pnpm build` now passes (B29, reviews rating filter typing). Needs backend `fix/stage-a`. Detail: `docs/BUGS.md`, `docs/SEQUENCE.md`.
 
 ## In Progress
-- **Hardware specifications, built 2026-12-10 on `feature/hardware-specs` (off `main` 26fbd77). NOT merged, NOT pushed. Needs the backend `feature/hardware-specs` and Phase 16, then QA in a browser.** (decisions D-790 to D-805)
+- **Product form changes, built 2026-12-22 on `feature/pos` (off `main`). NOT merged, NOT pushed. Needs the backend `feature/pos` and Phase 17, then QA in a browser.** (decisions D-812 to D-848)
+  - **What changed:**
+    - **Category picker:** Category and Subcategory dropdowns with "+ Add new…" (`categories.create`) and a hidden-category warning (`product-form/fields/CategoryPicker.tsx`, `CategoryQuickAddModal.tsx`, `utils/categoryOptions.ts`).
+    - **Stock tab:** Pack size, Weight and package fields removed from the form, the variant window and the payloads.
+    - **Crop:** `react-easy-crop` window (`images/CropModal.tsx`), square for gallery uploads and replacements; "2.1 MB → 148 KB" after upload.
+    - **Product story:** `components/products/story/` on the Content tab of the edit page (up to 5 pictures at 4:3, reorder, alt text, delete); YouTube link field with preview (add and edit).
+    - **Barcodes:** `bwip-js` `BarcodeView` (EAN-13, else Code 128) on the Stock tab, variant window and variant grid, Download PNG for Active products; a saved barcode can't be cleared.
+    - **Labels:** Print labels window (Active products, `products.view`) and Settings → Labels (`settings/labels`).
+    - **POS:** Enter on a scanned or typed barcode calls `pos/scan` and adds the variant (`components/pos/scanPick.ts`); no match falls back to search.
+    - **Tests:** new `pnpm test` (Node's built-in test runner, `scripts/test/`), 48 tests.
+  - **Checks:** tsc 0; lint baseline (7 errors / 12 warnings); `pnpm build` OK; `pnpm test` 48/48. Not run in a browser yet.
+  - **To check in QA:** crop on a trackpad and a mouse, print preview on a 50×25 roll and an A4 sheet (margins "None"), a USB scanner on the POS.
+  - **Open:** Warehouse Staff and Store Admin print labels without price and MRP (they can't read the tax settings). QR codes wait for the client's domain.
+- **Hardware specifications, built 2026-12-10 on `feature/hardware-specs` (off `main` 26fbd77). Merged into `main` and pushed 2026-12-10 (`e0dd4ad`). Needs Phase 16 on the database, then QA in a browser.** (decisions D-790 to D-805)
   - **What changed:**
     - **Specifications tab:** a "Hardware specifications" block (`components/products/spec-fields/`): pick lists with "+ Add new…" (products.create/edit or settings.edit), number + unit fields, Number of holes. Free rows stay under "Other specifications".
     - **Options editor:** each option is Custom or a hardware field (list values or number + unit); fields used by options show "Varies by option".
     - **Settings → Product specifications** (`settings/product-specs`): add, rename, hide/show, reorder. Read-only without settings.edit.
   - **Checks:** tsc 0; lint baseline (7 errors / 12 warnings); `pnpm build` OK; headless browser run against the in-memory backend.
-- **Pricing fields, built 2026-12-08 on `feature/pricing-fields` (off `main` 4ae07d3). NOT merged, NOT pushed. Needs the backend `feature/pricing-fields` and Phase 15, then QA in a browser.** (decisions D-770 to D-784)
+- **Pricing fields, built 2026-12-08 on `feature/pricing-fields` (off `main` 4ae07d3). Merged into `main` and pushed 2026-12-10 (`26fbd77`). Needs Phase 15 on the database, then QA in a browser.** (decisions D-770 to D-784)
   - **What changed:** labels "Selling price B2C", "Selling price B2B" (B2B also on Add Product), "Purchase price". "N% off MRP" under both selling prices and "With GST ₹X" under every amount (product form and variant window). Company / CD / Quarterly discount (%) fields for roles with `products.view_cost`, with "Net purchase price ₹X · with GST ₹Y"; the margin readout and the variant grid use the net cost. Price history labels for the new fields and the purchase GST rate. New: `utils/margin.ts` `netCost` / `discountOnMrp`, `product-form/fields/WithGstLine.tsx`.
   - **Checks:** tsc 0; lint at baseline (7 errors / 12 warnings, none in touched files); `pnpm build` OK; headless Chromium run of the product form, Add Product, variant grid and variant window against the backend on its in-memory test database (Super Admin and Store Manager).
 - **C4 Inventory built 2026-10-25 on `feature/c4-inventory` (off `feature/stage-r`, head `f964c0e`). NOT merged, NOT pushed. Needs the backend `feature/c4-inventory` and Phase 14, then QA in a browser.** (decisions D-740 to D-755)
