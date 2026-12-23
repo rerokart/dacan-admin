@@ -9,9 +9,8 @@ import { usePermissions } from "@/context/AuthContext";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useGstRates, useTaxSettings, useUpdateTaxSettings } from "@/hooks/useTaxSettings";
 import type { TaxSettings, UpdateTaxSettingsRequest } from "@/services/taxSettings.service";
+import { isGstin } from "@/utils/gstin";
 import { primaryBtn } from "./styles";
-
-const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
 function Toggle({
   id,
@@ -107,7 +106,7 @@ function GeneralForm({ settings }: { settings: TaxSettings }) {
   };
 
   const gstinTrim = gstin.trim();
-  const gstinError = gstinTrim && !GSTIN_RE.test(gstinTrim) ? "Enter a valid 15-character GSTIN" : undefined;
+  const gstinError = gstinTrim && !isGstin(gstinTrim) ? "Enter a valid 15-character GSTIN" : undefined;
   const stateTrim = storeState.trim();
   const stateError =
     stateTrim && (stateTrim.length < 2 || stateTrim.length > 100) ? "State must be 2-100 characters" : undefined;
