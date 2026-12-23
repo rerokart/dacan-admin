@@ -48,12 +48,45 @@ export type POSScanItem = POSProduct & {
 /** Exact barcode / GTIN lookup for a scanner (same permission as the product search). */
 export const POS_SCAN_ROUTE = "pos/scan";
 
+/** A POS customer as the search and create answers send it, with the saved billing details. */
 export interface POSCustomer {
   id: string;
   full_name: string;
   mobile: string;
-  email?: string;
+  /** May be the placeholder `…@pos.rerokart.com` address: never prefill that one (prefillEmail) */
+  email?: string | null;
   total_orders?: number;
+  gstin?: string | null;
+  business_name?: string | null;
+  /** Up to 3 lines */
+  billing_address?: string | null;
+  /** Two-digit GST state code ("29") */
+  billing_state_code?: string | null;
+  /** The state's name from the server's list ("Karnataka") */
+  billing_state?: string | null;
+}
+
+/** Body of POST pos/customers: name and phone required, the rest optional. */
+export interface CreatePOSCustomerRequest {
+  full_name: string;
+  mobile: string;
+  email?: string;
+  gstin?: string;
+  business_name?: string;
+  billing_address?: string;
+  billing_state_code?: string;
+}
+
+/**
+ * The buyer details shown on the POS screen for this bill (text as typed, "" for blank).
+ * Prefilled from a saved customer; a walk-in types them. `state_code` is the two-digit code.
+ */
+export interface BuyerDraft {
+  name: string;
+  gstin: string;
+  business_name: string;
+  address: string;
+  state_code: string;
 }
 
 export interface POSCartItem {
@@ -89,6 +122,12 @@ export interface CreateOfflineOrderRequest {
   amount_paid?: number;
   coupon_code?: string;
   notes?: string;
+  /** The bill's buyer copy: what the screen shows, a blank field as null (see saleBuyerFields) */
+  buyer_name?: string | null;
+  buyer_gstin?: string | null;
+  buyer_business_name?: string | null;
+  buyer_address?: string | null;
+  buyer_state_code?: string | null;
 }
 
 /** Body of POST pos/quote: the same items (and coupon / customer) as the sale. */
@@ -250,11 +289,7 @@ export const posService = {
     return response.customers || [];
   },
 
-  createCustomer: async (data: {
-    full_name: string;
-    mobile: string;
-    email?: string;
-  }): Promise<POSCustomer> => {
+  createCustomer: async (data: CreatePOSCustomerRequest): Promise<POSCustomer> => {
     const response: CustomerApiResponse = await defaultAxios.post(API_ROUTES.POS.CREATE_CUSTOMER, data);
     return response.customer;
   },

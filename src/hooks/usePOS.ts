@@ -8,6 +8,7 @@ import {
   type POSCustomer,
   type POSCartItem,
   type CreateOfflineOrderRequest,
+  type CreatePOSCustomerRequest,
   type POSQuoteRequest,
 } from "@/services/pos.service";
 import { useToast } from "@/components/ui/toast";
@@ -43,29 +44,28 @@ export const usePOSScan = () =>
     mutationFn: (code: string) => posService.scan(code),
   });
 
+/** Customer search starts at this many digits (the server refuses fewer). */
+export const CUSTOMER_SEARCH_MIN_DIGITS = 4;
+
 // Search Customers
 export const usePOSCustomerSearch = (phone: string, enabled = true) => {
   return useQuery({
     queryKey: posKeys.customers(phone),
     queryFn: () => posService.searchCustomers(phone),
-    enabled: enabled && phone.length >= 3,
+    enabled: enabled && phone.length >= CUSTOMER_SEARCH_MIN_DIGITS,
   });
 };
 
-// Create Customer
+// Create Customer. No error toast: the new-customer window shows the server's message inline.
 export const useCreatePOSCustomer = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: (data: { full_name: string; mobile: string; email?: string }) =>
-      posService.createCustomer(data),
+    mutationFn: (data: CreatePOSCustomerRequest) => posService.createCustomer(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: posKeys.all });
+      queryClient.invalidateQueries({ queryKey: [...posKeys.all, "customers"] });
       toast.success("Customer created successfully!");
-    },
-    onError: (error: Error) => {
-      toast.error(error?.message || "Failed to create customer");
     },
   });
 };
@@ -241,6 +241,9 @@ export const usePOSCart = () => {
     discount: quote?.summary.discount_amount ?? 0,
     tax: quote?.summary.tax_amount ?? null,
     total: quote?.summary.total_amount ?? null,
+    // The last total the server priced for this cart, also while a newer quote is on its way
+    // (the buyer box uses it for the ₹50,000 rule, so it doesn't close and reopen on each change).
+    lastKnownTotal: hasCart ? quoteData?.summary.total_amount ?? null : null,
     // Lines, not units: 2.5 m and 3 hinges are 2 items
     itemCount: cart.length,
     quote,

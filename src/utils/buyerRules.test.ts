@@ -77,3 +77,9 @@ test("prefillEmail skips the placeholder address", () => {
   assert.equal(prefillEmail({ email: null }), "");
   assert.equal(prefillEmail(null), "");
 });
+
+test("a retired GSTIN code is accepted for its current state", () => {
+  assert.equal(firstBuyerProblem({ ...full, gstin: "25ABCDE1234F1Z5", state_code: "26" }, 100), null);
+  assert.equal(firstBuyerProblem({ ...full, gstin: "28ABCDE1234F1Z5", state_code: "37" }, 100), null);
+  assert.equal(firstBuyerProblem({ ...full, gstin: "28ABCDE1234F1Z5", state_code: "36" }, 100), "GSTIN and state don't match");
+});

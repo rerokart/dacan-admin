@@ -49,3 +49,10 @@ test("GSTIN and state match on the first two digits (Review Focus 5)", () => {
   assert.equal(gstinMatchesState("09ABCDE1234F1Z5", "09"), true);
   assert.equal(gstinMatchesState("09ABCDE1234F1Z5", "9"), false);
 });
+
+test("retired GSTIN codes match their current state (user decision 2026-12-23)", () => {
+  assert.equal(gstinMatchesState("25ABCDE1234F1Z5", "26"), true);
+  assert.equal(gstinMatchesState("25ABCDE1234F1Z5", "25"), false);
+  assert.equal(gstinMatchesState("28ABCDE1234F1Z5", "37"), true);
+  assert.equal(gstinMatchesState("28ABCDE1234F1Z5", "36"), false);
+});

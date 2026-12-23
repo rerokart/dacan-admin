@@ -1,14 +1,8 @@
 "use client";
 
 import React, { useState, useCallback, useRef, useEffect } from "react";
-import {
-  usePOSProductSearch,
-  usePOSCustomerSearch,
-  usePOSCart,
-  useCreatePOSCustomer,
-  useCreatePOSOrder,
-} from "@/hooks/usePOS";
-import type { OfflineOrderResponse, POSCustomer } from "@/services/pos.service";
+import { usePOSProductSearch, usePOSCart, useCreatePOSOrder } from "@/hooks/usePOS";
+import type { BuyerDraft, OfflineOrderResponse } from "@/services/pos.service";
 import { formatReceiptDate } from "@/services/pos.service";
 import { formatCurrency } from "@/utils/helpers/helperfn";
 import { priceWithGst } from "@/utils/margin";
@@ -20,14 +14,16 @@ import Can from "@/components/auth/Can";
 import ProductSearchPanel from "@/components/pos/cart/ProductSearchPanel";
 import CartPanel from "@/components/pos/cart/CartPanel";
 import { formatQuantity } from "@/utils/quantity";
+import CustomerBox from "@/components/pos/customer/CustomerBox";
+import { EMPTY_BUYER, saleBuyerFields } from "@/components/pos/customer/buyerDraft";
+import { firstBuyerProblem } from "@/utils/buyerRules";
 
 type PaymentMethod = "cash" | "card" | "upi";
 
 function POSPageContent() {
   const [productSearch, setProductSearch] = useState("");
-  const [customerSearch, setCustomerSearch] = useState("");
-  const [showNewCustomerForm, setShowNewCustomerForm] = useState(false);
-  const [newCustomer, setNewCustomer] = useState({ full_name: "", mobile: "", email: "" });
+  // The bill's buyer details (the customer itself lives in usePOSCart, which the quote reads).
+  const [buyer, setBuyer] = useState<BuyerDraft>(EMPTY_BUYER);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [amountPaid, setAmountPaid] = useState<number>(0);
   const [showReceipt, setShowReceipt] = useState(false);
@@ -69,8 +65,6 @@ function POSPageContent() {
     return formatCurrency(priceWithGst(price, rate, false) ?? price);
   };
 
-  const { data: customers, isLoading: loadingCustomers } = usePOSCustomerSearch(customerSearch);
-  const { mutate: createCustomer, isPending: creatingCustomer } = useCreatePOSCustomer();
   const { mutate: createOrder, isPending: creatingOrder } = useCreatePOSOrder();
 
   // Focus search input on mount
@@ -78,25 +72,15 @@ function POSPageContent() {
     searchInputRef.current?.focus();
   }, []);
 
-  const handleSelectCustomer = useCallback((customer: POSCustomer) => {
-    setSelectedCustomer(customer);
-    setCustomerSearch("");
-  }, [setSelectedCustomer]);
-
-  const handleCreateCustomer = useCallback(() => {
-    if (!newCustomer.full_name || !newCustomer.mobile) return;
-
-    createCustomer(newCustomer, {
-      onSuccess: (customer) => {
-        setSelectedCustomer(customer);
-        setNewCustomer({ full_name: "", mobile: "", email: "" });
-        setShowNewCustomerForm(false);
-      },
-    });
-  }, [newCustomer, createCustomer, setSelectedCustomer]);
+  // Clearing the cart also clears the customer (usePOSCart), so the buyer goes with it.
+  const handleClearCart = useCallback(() => {
+    clearCart();
+    setBuyer(EMPTY_BUYER);
+  }, [clearCart]);
 
   const handleCompleteSale = useCallback(() => {
     if (cart.length === 0 || !totals.canCharge) return;
+    if (firstBuyerProblem(buyer, totals.quote?.summary.total_amount ?? 0) !== null) return;
 
     createOrder(
       {
@@ -110,6 +94,8 @@ function POSPageContent() {
         ...(totals.quote?.summary.coupon_code
           ? { coupon_code: totals.quote.summary.coupon_code }
           : {}),
+        // The buyer details as the screen shows them (blank as null)
+        ...saleBuyerFields(buyer),
         payment_method: paymentMethod,
         // Card/UPI: omit amount_paid so the server defaults it to its own total.
         ...(paymentMethod === "cash" ? { amount_paid: amountPaid } : {}),
@@ -121,10 +107,11 @@ function POSPageContent() {
         },
       }
     );
-  }, [cart, selectedCustomer, paymentMethod, amountPaid, createOrder, totals.canCharge, totals.quote]);
+  }, [cart, selectedCustomer, buyer, paymentMethod, amountPaid, createOrder, totals.canCharge, totals.quote]);
 
   const handleNewSale = useCallback(() => {
     clearCart();
+    setBuyer(EMPTY_BUYER);
     setCompletedOrder(null);
     setShowReceipt(false);
     setPaymentMethod("cash");
@@ -141,6 +128,8 @@ function POSPageContent() {
   const cashShort =
     paymentMethod === "cash" && quotedTotal !== null && amountPaid < quotedTotal;
   const summary = totals.quote?.summary;
+  // The buyer details must pass the bill's rules (GSTIN, ₹50,000) before the sale can complete.
+  const buyerProblem = firstBuyerProblem(buyer, quotedTotal ?? 0);
 
   return (
     <div className="flex h-[calc(100vh-80px)] gap-6">
@@ -163,120 +152,20 @@ function POSPageContent() {
         focusLineId={focusLineId}
         focusSeq={focusSeq}
         priceText={priceText}
-        onClear={clearCart}
+        onClear={handleClearCart}
         onStep={(item, qty) => updateQuantity(item.product_id, item.variant_id, qty)}
         onQuantityText={setQuantityText}
         onQuantityDone={() => searchInputRef.current?.focus()}
         onRemove={(item) => removeFromCart(item.product_id, item.variant_id)}
         customer={
-          <>
-            {selectedCustomer ? (
-              <div className="flex items-center justify-between rounded-lg bg-gray-50 p-3 dark:bg-gray-800">
-                <div>
-                  <p className="font-medium text-gray-900 dark:text-white">
-                    {selectedCustomer.full_name}
-                  </p>
-                  <p className="text-sm text-gray-500">{selectedCustomer.mobile}</p>
-                </div>
-                <button
-                  onClick={() => setSelectedCustomer(null)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-            ) : showNewCustomerForm ? (
-              <div className="space-y-3">
-                <input
-                  type="text"
-                  placeholder="Full Name *"
-                  value={newCustomer.full_name}
-                  onChange={(e) => setNewCustomer((prev) => ({ ...prev, full_name: e.target.value }))}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                />
-                <input
-                  type="tel"
-                  placeholder="Mobile Number *"
-                  value={newCustomer.mobile}
-                  onChange={(e) => setNewCustomer((prev) => ({ ...prev, mobile: e.target.value }))}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                />
-                <input
-                  type="email"
-                  placeholder="Email (optional)"
-                  value={newCustomer.email}
-                  onChange={(e) => setNewCustomer((prev) => ({ ...prev, email: e.target.value }))}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                />
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setShowNewCustomerForm(false)}
-                    className="flex-1 rounded-lg border border-gray-300 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300"
-                  >
-                    Cancel
-                  </button>
-                  <Can permission="pos.create">
-                    <button
-                      onClick={handleCreateCustomer}
-                      disabled={creatingCustomer || !newCustomer.full_name || !newCustomer.mobile}
-                      className="flex-1 rounded-lg bg-brand-500 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
-                    >
-                      {creatingCustomer ? "..." : "Add"}
-                    </button>
-                  </Can>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <div className="relative">
-                  <input
-                    type="tel"
-                    placeholder="Search customer by phone..."
-                    value={customerSearch}
-                    onChange={(e) => setCustomerSearch(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                  />
-                  {loadingCustomers && (
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent"></div>
-                    </div>
-                  )}
-                </div>
-                {customers && customers.length > 0 && customerSearch && (
-                  <div className="rounded-lg border border-gray-200 dark:border-gray-700">
-                    {customers.map((customer) => (
-                      <button
-                        key={customer.id}
-                        onClick={() => handleSelectCustomer(customer)}
-                        className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-800"
-                      >
-                        <p className="font-medium text-gray-900 dark:text-white">{customer.full_name}</p>
-                        <p className="text-gray-500">{customer.mobile}</p>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <div className="flex gap-2">
-                  <Can permission="pos.create">
-                    <button
-                      onClick={() => setShowNewCustomerForm(true)}
-                      className="flex-1 rounded-lg border border-gray-300 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300"
-                    >
-                      + New Customer
-                    </button>
-                  </Can>
-                  <button
-                    onClick={() => setSelectedCustomer({ id: "", full_name: "Walk-in Customer", mobile: "" })}
-                    className="flex-1 rounded-lg border border-gray-300 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300"
-                  >
-                    Walk-in
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
+          <CustomerBox
+            value={{ customer: selectedCustomer, buyer }}
+            onChange={(next) => {
+              setSelectedCustomer(next.customer);
+              setBuyer(next.buyer);
+            }}
+            total={totals.lastKnownTotal ?? 0}
+          />
         }
         footer={
           <>
@@ -417,7 +306,8 @@ function POSPageContent() {
                   creatingOrder ||
                   totals.isQuoting ||
                   !totals.canCharge ||
-                  cashShort
+                  cashShort ||
+                  buyerProblem !== null
                 }
                 className="mt-4 w-full rounded-xl bg-green-600 py-3 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
               >

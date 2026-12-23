@@ -1,6 +1,7 @@
 // Indian states and union territories with their 2-digit GST state codes.
 // Same list and order as the backend `app/utils/india_states.py` STATES: keep the two in step.
-// 25 and 28 are retired codes and are not listed (so they are refused). Pure: no React.
+// 25 and 28 are retired codes and are not listed (so they can't be picked as a state). A GSTIN that
+// still starts with one of them matches its current state (user decision 2026-12-23). Pure: no React.
 
 export interface IndiaState {
   code: string;
@@ -55,7 +56,18 @@ export function stateName(code: string | null | undefined): string | null {
   return BY_CODE.get(code) ?? null;
 }
 
-/** The GSTIN's first two digits equal a listed state code ("09" matches 09…, "9" never does). */
+/** Retired GSTIN prefixes and the listed state each now belongs to (backend `RETIRED_GSTIN_CODES`). */
+export const RETIRED_GSTIN_CODES: Readonly<Record<string, string>> = {
+  "25": "26", // old Daman and Diu → Dadra and Nagar Haveli and Daman and Diu
+  "28": "37", // old Andhra Pradesh → Andhra Pradesh
+};
+
+/**
+ * The GSTIN's first two digits equal a listed state code ("09" matches 09…, "9" never does), or are the
+ * retired code of that state (25… for 26, 28… for 37).
+ */
 export function gstinMatchesState(gstin: string, code: string): boolean {
-  return stateName(code) !== null && gstin.slice(0, 2) === code;
+  if (stateName(code) === null) return false;
+  const prefix = gstin.slice(0, 2);
+  return prefix === code || RETIRED_GSTIN_CODES[prefix] === code;
 }
