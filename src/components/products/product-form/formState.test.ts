@@ -95,3 +95,51 @@ test("barcode: clearing a saved barcode on edit is a Pricing tab error; blank on
   const base = toFormState(undefined);
   assert.equal(validate({ ...base, name: "X", category_id: "c" }, true, true).barcode, undefined);
 });
+
+// Decimal stock (POS billing, Task 27): loose units take up to 3 decimals.
+const ready = (overrides: Partial<ReturnType<typeof toFormState>>) => ({
+  ...toFormState(undefined),
+  name: "Copper wire",
+  category_id: "c",
+  ...overrides,
+});
+
+test("initial stock and reorder level follow the unit", () => {
+  const metre = validate(ready({ unit_of_measure: "metre", stock_quantity: "12.5", low_stock_threshold: "2.25" }), true, true);
+  assert.equal(metre.stock_quantity, undefined);
+  assert.equal(metre.low_stock_threshold, undefined);
+
+  const piece = validate(ready({ unit_of_measure: "piece", stock_quantity: "12.5", low_stock_threshold: "2.25" }), true, true);
+  assert.deepEqual(piece.stock_quantity, { tab: "pricing", message: "This product is sold in whole units" });
+  assert.deepEqual(piece.low_stock_threshold, { tab: "pricing", message: "This product is sold in whole units" });
+
+  const tooFine = validate(ready({ unit_of_measure: "metre", stock_quantity: "1.2345" }), true, true);
+  assert.deepEqual(tooFine.stock_quantity, { tab: "pricing", message: "Enter up to 3 decimal places" });
+
+  // Blank and 0 are still fine (0 stock, level 0).
+  const blank = validate(ready({ unit_of_measure: "metre", stock_quantity: "", low_stock_threshold: "0" }), true, true);
+  assert.equal(blank.stock_quantity, undefined);
+  assert.equal(blank.low_stock_threshold, undefined);
+});
+
+test("min, max and step stay whole", () => {
+  const errors = validate(ready({ unit_of_measure: "metre", order_qty_step: "1.5" }), true, true);
+  assert.deepEqual(errors.quantity, { tab: "limits", message: "Quantities must be whole numbers, 1 or more" });
+});
+
+test("server floats show clean", () => {
+  const floaty = {
+    ...product,
+    unit_of_measure: "metre",
+    low_stock_threshold: 2.675000000000001,
+    variants: [{ ...product.variants![0], stock_quantity: 0.30000000000000004 }],
+  } as Product;
+  const state = toFormState(floaty);
+  assert.equal(state.stock_quantity, "0.3");
+  assert.equal(state.low_stock_threshold, "2.675");
+});
+
+test("payload sends decimals as numbers", () => {
+  const payload = toPayload(ready({ unit_of_measure: "metre", low_stock_threshold: "2.5" }), true, false);
+  assert.equal(payload.low_stock_threshold, 2.5);
+});

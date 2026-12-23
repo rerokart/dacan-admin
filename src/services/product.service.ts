@@ -74,6 +74,7 @@ export interface ProductVariant {
   margin_amount?: number | null;
   margin_percent?: number | null;
   markup_percent?: number | null;
+  /** Up to 3 decimals when the product's unit is loose (metre, feet, kg, g, litre) */
   stock_quantity: number;
   display_order: number;
   is_active: boolean;
@@ -81,7 +82,7 @@ export interface ProductVariant {
   barcode?: string | null;
   gtin?: string | null;
   pack_size?: number;
-  /** Variant's own reorder level; null = the product's level is used */
+  /** Variant's own reorder level (decimals for a loose unit); null = the product's level is used */
   reorder_level?: number | null;
   /** The level in force: the variant's, else the product's, else 10 */
   effective_reorder_level?: number;
@@ -141,6 +142,7 @@ export interface Product {
   hsn_code?: string | null;
   /** GST percentage (18, not 0.18) */
   gst_rate?: number;
+  /** piece, metre, kg, ...; metre, feet, kg, g and litre are loose (decimal stock) */
   unit_of_measure?: string;
   tags?: string[];
   highlights?: string[];
@@ -163,6 +165,7 @@ export interface Product {
   base_price: number;
   original_price?: number | null;
   has_variants: boolean;
+  /** Stock and reorder level take up to 3 decimals when unit_of_measure is loose */
   stock_quantity: number;
   low_stock_threshold: number;
   /** Always equals status === "active" */

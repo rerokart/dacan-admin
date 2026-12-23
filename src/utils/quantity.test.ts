@@ -8,6 +8,7 @@ import {
   formatQuantity,
   fromThousandths,
   isLooseUnit,
+  quantityField,
   shortUnit,
   signedQuantity,
   toThousandths,
@@ -108,4 +109,12 @@ test("exact maths", () => {
   assert.equal(toThousandths(-2.675), -2675);
   assert.equal(fromThousandths(12125), 12.125);
   assert.equal(addQuantities(12.5, -2.5), 10);
+});
+
+test("form text for a saved quantity has no unit and no float noise", () => {
+  assert.equal(quantityField(null), "");
+  assert.equal(quantityField(undefined), "");
+  assert.equal(quantityField(0), "0");
+  assert.equal(quantityField(0.30000000000000004), "0.3");
+  assert.equal(quantityField(12.125), "12.125");
 });

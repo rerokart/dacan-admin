@@ -9,7 +9,7 @@ import Can from "@/components/auth/Can";
 import { usePermissions } from "@/context/AuthContext";
 import { useAddVariant, useUpdateVariant } from "@/hooks/useProducts";
 import { useGstRates, useTaxSettings } from "@/hooks/useTaxSettings";
-import { buildCostRateOptions, numText, percent } from "@/utils/productFormat";
+import { buildCostRateOptions, percent } from "@/utils/productFormat";
 import { priceLabels } from "@/utils/priceLabels";
 import { DISCOUNT_KEYS, PRICE_CHANGE_FIELDS } from "@/utils/productRules";
 import type {
@@ -23,6 +23,8 @@ import WithGstLine, { NetPurchaseLine, OffMrpLine } from "./product-form/fields/
 import { TAX_READ_PERMISSIONS } from "./product-form/tabs/PricingTab";
 import PriceReasonModal from "./PriceReasonModal";
 import BarcodeView from "./barcode/BarcodeView";
+import UnitSuffix from "./product-form/fields/UnitSuffix";
+import { formatQuantity, isLooseUnit, shortUnit } from "@/utils/quantity";
 
 // VariantGrid imports combinationKey from here.
 export { combinationKey } from "./variant-modal/variantForm";
@@ -41,6 +43,8 @@ interface VariantModalProps {
   gstRate?: number | null;
   /** The saved product is Active: the barcode picture offers "Download PNG" */
   productActive?: boolean;
+  /** The product's unit of measure: loose units (metre, kg, ...) take up to 3 decimals */
+  unit?: string;
 }
 
 const sameValue = (a: unknown, b: unknown) => (a ?? null) === (b ?? null);
@@ -61,6 +65,7 @@ export const VariantModal: React.FC<VariantModalProps> = ({
   variant,
   gstRate = null,
   productActive = false,
+  unit = "piece",
 }) => {
   const isEdit = !!variant;
   const [form, setForm] = useState<FormState>(() => toFormState(variant));
@@ -95,7 +100,9 @@ export const VariantModal: React.FC<VariantModalProps> = ({
   // The picture always shows the saved barcode, so a download matches what is stored.
   const savedBarcode = variant?.barcode?.trim() ?? "";
 
-  const errors = validate(form, options, isEdit, takenCombinations, variant?.sku ?? "", isEdit ? toFormState(variant) : undefined);
+  const errors = validate(form, options, isEdit, takenCombinations, variant?.sku ?? "", isEdit ? toFormState(variant) : undefined, unit);
+  const loose = isLooseUnit(unit);
+  const unitShort = shortUnit(unit);
   const shown: Errors = showErrors ? errors : {};
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
@@ -357,19 +364,22 @@ export const VariantModal: React.FC<VariantModalProps> = ({
                 <Label htmlFor="variant-stock">{isEdit ? "Stock" : "Initial stock"}</Label>
                 {isEdit ? (
                   <>
-                    <Input id="variant-stock" value={numText(variant?.stock_quantity)} disabled />
+                    <Input id="variant-stock" value={formatQuantity(variant?.stock_quantity ?? 0, unit)} disabled />
                     <p className="mt-1 text-xs text-gray-500">Change stock from Inventory</p>
                   </>
                 ) : (
                   <>
-                    <Input
-                      type="number"
-                      id="variant-stock"
-                      value={form.stock_quantity}
-                      error={!!shown.stock_quantity}
-                      onChange={(e) => set("stock_quantity", e.target.value)}
-                      placeholder="0"
-                    />
+                    <UnitSuffix unit={unitShort}>
+                      <Input
+                        type={loose ? "text" : "number"}
+                        inputMode={loose ? "decimal" : undefined}
+                        id="variant-stock"
+                        value={form.stock_quantity}
+                        error={!!shown.stock_quantity}
+                        onChange={(e) => set("stock_quantity", e.target.value)}
+                        placeholder="0"
+                      />
+                    </UnitSuffix>
                     <FieldError message={shown.stock_quantity} />
                   </>
                 )}
@@ -379,15 +389,18 @@ export const VariantModal: React.FC<VariantModalProps> = ({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <Label htmlFor="variant-reorder-level">Reorder level (blank uses the product&apos;s)</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  id="variant-reorder-level"
-                  value={form.reorder_level}
-                  error={!!shown.reorder_level}
-                  onChange={(e) => set("reorder_level", e.target.value)}
-                  placeholder="Product's level"
-                />
+                <UnitSuffix unit={unitShort}>
+                  <Input
+                    type={loose ? "text" : "number"}
+                    inputMode={loose ? "decimal" : undefined}
+                    min={loose ? undefined : "0"}
+                    id="variant-reorder-level"
+                    value={form.reorder_level}
+                    error={!!shown.reorder_level}
+                    onChange={(e) => set("reorder_level", e.target.value)}
+                    placeholder="Product's level"
+                  />
+                </UnitSuffix>
                 <FieldError message={shown.reorder_level} />
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                   Customers see &quot;Only N left&quot; when stock is at or below this number.

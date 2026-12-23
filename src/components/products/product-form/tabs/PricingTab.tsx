@@ -9,10 +9,12 @@ import { useGstRates, useTaxSettings } from "@/hooks/useTaxSettings";
 import { gstOnPrice, priceWithGst } from "@/utils/margin";
 import { priceLabels } from "@/utils/priceLabels";
 import { DISCOUNT_KEYS } from "@/utils/productRules";
-import { buildCostRateOptions, numText, percent, rupees } from "@/utils/productFormat";
+import { buildCostRateOptions, percent, rupees } from "@/utils/productFormat";
 import type { Product, ProductVariant } from "@/services/product.service";
 import BarcodeView from "../../barcode/BarcodeView";
+import { formatQuantity, isLooseUnit, shortUnit } from "@/utils/quantity";
 import FieldError from "../fields/FieldError";
+import UnitSuffix from "../fields/UnitSuffix";
 import MarginReadout from "../fields/MarginReadout";
 import WithGstLine, { NetPurchaseLine, OffMrpLine } from "../fields/WithGstLine";
 import type { TabProps } from "./types";
@@ -38,6 +40,9 @@ export default function PricingTab({
   rateHint?: string | null;
 }) {
   const { can } = usePermissions();
+  // Loose units (metre, kg, ...) take up to 3 decimals in stock and reorder level.
+  const loose = isLooseUnit(form.unit_of_measure);
+  const unitShort = shortUnit(form.unit_of_measure);
   const canReadTax = can(TAX_READ_PERMISSIONS);
   const { data: settings } = useTaxSettings({ enabled: canReadTax });
   const { data: rates } = useGstRates({ enabled: canReadTax });
@@ -165,21 +170,28 @@ export default function PricingTab({
               <Label htmlFor="stock_quantity">{isCreate ? "Initial Stock" : "Current Stock"}</Label>
               {isCreate ? (
                 <>
-                  <Input
-                    id="stock_quantity"
-                    type="number"
-                    min="0"
-                    value={form.stock_quantity}
-                    error={!!errors.stock_quantity}
-                    onChange={(e) => set("stock_quantity", e.target.value)}
-                    placeholder="0"
-                  />
+                  <UnitSuffix unit={unitShort}>
+                    <Input
+                      id="stock_quantity"
+                      type={loose ? "text" : "number"}
+                      inputMode={loose ? "decimal" : undefined}
+                      min={loose ? undefined : "0"}
+                      value={form.stock_quantity}
+                      error={!!errors.stock_quantity}
+                      onChange={(e) => set("stock_quantity", e.target.value)}
+                      placeholder="0"
+                    />
+                  </UnitSuffix>
                   <FieldError error={errors.stock_quantity} />
                   <p className="mt-1 text-xs text-gray-500">Recorded in stock history as &quot;Initial stock&quot;.</p>
                 </>
               ) : (
                 <>
-                  <Input id="stock_quantity" value={numText(defaultVariant?.stock_quantity ?? baseline?.stock_quantity)} disabled />
+                  <Input
+                    id="stock_quantity"
+                    value={formatQuantity(defaultVariant?.stock_quantity ?? baseline?.stock_quantity ?? 0, baseline?.unit_of_measure)}
+                    disabled
+                  />
                   <Link href="/inventory" className="mt-1 inline-block text-xs text-brand-500 hover:underline">
                     Change in Inventory
                   </Link>
@@ -266,15 +278,18 @@ export default function PricingTab({
         )}
         <div>
           <Label htmlFor="low_stock_threshold">Low stock level (reorder level)</Label>
-          <Input
-            id="low_stock_threshold"
-            type="number"
-            min="0"
-            value={form.low_stock_threshold}
-            error={!!errors.low_stock_threshold}
-            onChange={(e) => set("low_stock_threshold", e.target.value)}
-            placeholder="10"
-          />
+          <UnitSuffix unit={unitShort}>
+            <Input
+              id="low_stock_threshold"
+              type={loose ? "text" : "number"}
+              inputMode={loose ? "decimal" : undefined}
+              min={loose ? undefined : "0"}
+              value={form.low_stock_threshold}
+              error={!!errors.low_stock_threshold}
+              onChange={(e) => set("low_stock_threshold", e.target.value)}
+              placeholder="10"
+            />
+          </UnitSuffix>
           <FieldError error={errors.low_stock_threshold} />
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
             Customers see &quot;Only N left&quot; when stock is at or below this number.

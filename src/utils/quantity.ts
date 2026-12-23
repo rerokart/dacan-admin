@@ -80,6 +80,11 @@ export function formatQuantity(value: number, unit?: Unit): string {
   return short ? `${text} ${short}` : text;
 }
 
+/** A saved quantity as form text, without the unit: null / undefined become "",
+ *  a server float like 0.30000000000000004 becomes "0.3". */
+export const quantityField = (value?: number | null): string =>
+  value === null || value === undefined ? "" : formatQuantity(value);
+
 /** A stock change with its sign: "+2.5 m", "−2.5 m" (a real minus sign), "0". */
 export function signedQuantity(value: number, unit?: Unit): string {
   const n = toThousandths(Number(value) || 0);

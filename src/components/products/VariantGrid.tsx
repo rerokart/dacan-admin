@@ -9,6 +9,7 @@ import { useDeleteVariant, useGenerateVariants, useUpdateVariant } from "@/hooks
 import { MAX_VARIANTS } from "@/utils/productRules";
 import { percent, rupees } from "@/utils/productFormat";
 import { formatCurrency } from "@/utils/helpers/helperfn";
+import { formatQuantity } from "@/utils/quantity";
 import type { Product, ProductVariant } from "@/services/product.service";
 import { VariantModal, combinationKey } from "./VariantModal";
 import BarcodeView from "./barcode/BarcodeView";
@@ -244,11 +245,14 @@ export default function VariantGrid({ product, readOnly = false }: VariantGridPr
                         title="Change stock from Inventory"
                         className="text-brand-600 hover:underline dark:text-brand-400"
                       >
-                        {variant.stock_quantity}
+                        {formatQuantity(variant.stock_quantity, product.unit_of_measure)}
                       </Link>
                     </td>
                     <td className={`${td} text-right text-gray-500`}>
-                      {variant.reorder_level ?? variant.effective_reorder_level ?? "-"}
+                      {(() => {
+                        const level = variant.reorder_level ?? variant.effective_reorder_level;
+                        return level == null ? "-" : formatQuantity(level, product.unit_of_measure);
+                      })()}
                       {variant.reorder_level == null && variant.effective_reorder_level != null && (
                         <span className="block text-xs">product&apos;s</span>
                       )}
@@ -342,6 +346,7 @@ export default function VariantGrid({ product, readOnly = false }: VariantGridPr
           variant={modal.variant}
           gstRate={product.gst_rate ?? null}
           productActive={product.status === "active"}
+          unit={product.unit_of_measure ?? "piece"}
         />
       )}
     </div>

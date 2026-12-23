@@ -15,6 +15,7 @@ import {
   priceProblems,
 } from "@/utils/productRules";
 import { num } from "@/utils/productFormat";
+import { checkQuantity } from "@/utils/quantity";
 import { amountProblem, countProblem } from "@/utils/specFields";
 import { type FormState, type TabKey, normaliseTag, tagProblem } from "./formState";
 import { storyVideoProblem } from "../story/storyRules";
@@ -31,6 +32,13 @@ export type SavedPrices = Pick<FormState, "price" | "original_price" | "min_sell
 
 const isWholeNumber = (value: string, min: number) =>
   value.trim() === "" || (Number.isInteger(Number(value)) && Number(value) >= min);
+
+/** Stock and reorder level: blank or 0 are fine; up to 3 decimals for a loose unit, whole otherwise. */
+const stockProblem = (value: string, unit: string): string | null => {
+  if (value.trim() === "") return null;
+  const checked = checkQuantity(value, unit, { allowZero: true });
+  return "error" in checked ? checked.error : null;
+};
 
 export const validate = (
   state: FormState,
@@ -99,11 +107,12 @@ export const validate = (
     if (state.gtin.trim() && !isValidGtin(state.gtin.trim())) {
       add("gtin", "pricing", "8, 12, 13 or 14 digits with a valid check digit");
     }
-    if (!isWholeNumber(state.stock_quantity, 0)) add("stock_quantity", "pricing", "Whole number, 0 or more");
+    // Stock is typed (and sent) only on create; on edit it changes from Inventory.
+    const stock = isCreate ? stockProblem(state.stock_quantity, state.unit_of_measure) : null;
+    if (stock) add("stock_quantity", "pricing", stock);
   }
-  if (!isWholeNumber(state.low_stock_threshold, 0)) {
-    add("low_stock_threshold", "pricing", "Reorder level must be a whole number, 0 or more");
-  }
+  const threshold = stockProblem(state.low_stock_threshold, state.unit_of_measure);
+  if (threshold) add("low_stock_threshold", "pricing", threshold);
 
   if (state.hsn_code.trim() && !HSN_PATTERN.test(state.hsn_code.trim())) {
     add("hsn_code", "identity", "4, 6 or 8 digits");

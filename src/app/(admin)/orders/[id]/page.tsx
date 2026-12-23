@@ -22,6 +22,7 @@ import { formatCurrency } from "@/utils/helpers/helperfn";
 import Select from "@/components/form/Select";
 import PermissionGuard from "@/components/auth/PermissionGuard";
 import Can from "@/components/auth/Can";
+import { formatQuantity } from "@/utils/quantity";
 
 const formatDate = (dateStr: string | undefined) => {
   if (!dateStr) return "—";
@@ -218,7 +219,7 @@ function OrderDetailPageContent() {
                     </div>
                     <div className="text-right">
                       <p className="font-medium text-gray-900 dark:text-white">
-                        {formatCurrency(item.unit_price)} x {item.quantity}
+                        {formatCurrency(item.unit_price)} x {formatQuantity(item.quantity, item.unit_of_measure)}
                       </p>
                       <p className="text-sm text-gray-500">
                         {formatCurrency(item.subtotal)}

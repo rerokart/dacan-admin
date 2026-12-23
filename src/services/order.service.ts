@@ -15,7 +15,10 @@ export interface OrderItem {
     variant_name: string;
     variant_type: string;
   };
+  /** Up to 3 decimals for a loose unit (2.5 m on a counter bill) */
   quantity: number;
+  /** The product's unit, for "2.5 m"; absent on older answers (plain number then) */
+  unit_of_measure?: string | null;
   unit_price: number;
   subtotal: number;
   /** C3 tax breakup: absent or null on legacy orders */

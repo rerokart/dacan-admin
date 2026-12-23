@@ -2,6 +2,7 @@ import { num, numText, toText } from "@/utils/productFormat";
 import { DISCOUNT_KEYS, MAX_TAGS, TAG_MAX, TAG_MIN } from "@/utils/productRules";
 import type { Product, UpdateProductRequest, WritableProductStatus } from "@/services/product.service";
 import { SPEC_FIELD_ORDER, formatAmount } from "@/utils/specFields";
+import { quantityField } from "@/utils/quantity";
 import { cleanYoutubeUrl } from "../story/storyRules";
 
 // ---------------------------------------------------------------------------
@@ -126,8 +127,9 @@ export const toFormState = (product?: Product): FormState => {
     quarterly_discount: numText(variant?.quarterly_discount),
     // String(Number()) so "18.00" and 18 match the rate list's values.
     gst_rate: product?.gst_rate == null ? "" : String(Number(product.gst_rate)),
-    stock_quantity: numText(variant?.stock_quantity ?? product?.stock_quantity),
-    low_stock_threshold: numText(product?.low_stock_threshold ?? 10),
+    // Through thousandths, so a server float like 0.30000000000000004 reads "0.3".
+    stock_quantity: quantityField(variant?.stock_quantity ?? product?.stock_quantity),
+    low_stock_threshold: quantityField(product?.low_stock_threshold ?? 10),
     barcode: variant?.barcode ?? "",
     gtin: variant?.gtin ?? "",
     model_number: product?.model_number ?? "",

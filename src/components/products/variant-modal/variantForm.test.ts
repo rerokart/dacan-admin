@@ -50,3 +50,31 @@ test("variant barcode: clearing a saved barcode is refused; a new variant may le
   assert.equal(errors.barcode, "Every variant needs a barcode");
   assert.equal(validate({ ...toFormState(null), price: "10" }, [], false, new Set()).barcode, undefined);
 });
+
+// Decimal stock (POS billing, Task 27): the product's unit decides.
+test("reorder level follows the product unit", () => {
+  const state = { ...toFormState(variant), reorder_level: "0.5" };
+  assert.equal(validate(state, [], true, new Set(), variant.sku, undefined, "metre").reorder_level, undefined);
+  assert.equal(
+    validate(state, [], true, new Set(), variant.sku, undefined, "piece").reorder_level,
+    "This product is sold in whole units"
+  );
+  // No unit given: piece.
+  assert.equal(validate(state, [], true, new Set(), variant.sku).reorder_level, "This product is sold in whole units");
+  assert.equal(
+    validate({ ...state, reorder_level: "0.1234" }, [], true, new Set(), variant.sku, undefined, "metre").reorder_level,
+    "Enter up to 3 decimal places"
+  );
+});
+
+test("stock on add follows the unit", () => {
+  const state = { ...toFormState(null), price: "10", stock_quantity: "2.5" };
+  assert.equal(validate(state, [], false, new Set(), "", undefined, "metre").stock_quantity, undefined);
+  assert.equal(validate(state, [], false, new Set(), "", undefined, "piece").stock_quantity, "This product is sold in whole units");
+  assert.equal(toRequest(state, [], false).stock_quantity, 2.5);
+});
+
+test("a saved fractional reorder level shows clean", () => {
+  const state = toFormState({ ...variant, reorder_level: 0.30000000000000004 } as ProductVariant);
+  assert.equal(state.reorder_level, "0.3");
+});
