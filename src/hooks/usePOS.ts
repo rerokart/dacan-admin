@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   posService,
@@ -11,6 +11,12 @@ import {
   type POSQuoteRequest,
 } from "@/services/pos.service";
 import { useToast } from "@/components/ui/toast";
+import {
+  addToCart as addToCartOp,
+  lineIdOf,
+  removeLine,
+  setLineQuantity,
+} from "@/components/pos/cart/cartOps";
 import { orderKeys } from "./useOrders";
 
 // Query keys
@@ -94,100 +100,97 @@ export const useCreatePOSOrder = () => {
 };
 
 // POS Cart Hook
+// Every cart change goes through the pure cartOps helpers (new arrays, the old
+// state is never changed). The latest cart is also kept in a ref, so two scans
+// answered before the next render both count.
 export const usePOSCart = () => {
   const [cart, setCart] = useState<POSCartItem[]>([]);
+  const cartRef = useRef<POSCartItem[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<POSCustomer | null>(
     null
   );
   const [couponCode, setCouponCode] = useState("");
+  // The loose line whose quantity box should take the cursor; `focusSeq` changes on
+  // every request, so a second scan of the same product focuses the box again.
+  const [focus, setFocus] = useState<{ lineId: string | null; seq: number }>({ lineId: null, seq: 0 });
+  // Messages under the quantity boxes (the cart keeps the last good quantity meanwhile).
+  const [quantityErrors, setQuantityErrors] = useState<Record<string, string>>({});
 
+  const commit = useCallback((next: POSCartItem[]) => {
+    cartRef.current = next;
+    setCart(next);
+  }, []);
+
+  const dropErrors = useCallback((keep: (lineId: string) => boolean) => {
+    setQuantityErrors((prev) => {
+      const kept = Object.fromEntries(Object.entries(prev).filter(([id]) => keep(id)));
+      return Object.keys(kept).length === Object.keys(prev).length ? prev : kept;
+    });
+  }, []);
+
+  /** Adds a product or one of its variants; answers which quantity box got the cursor. */
   const addToCart = useCallback(
-    (product: POSProduct, variantId?: string) => {
-      setCart((prev) => {
-        const variant = variantId
-          ? product.variants?.find((v) => v.id === variantId)
-          : null;
-
-        const itemKey = variantId
-          ? `${product.id}-${variantId}`
-          : product.id;
-
-        const existingIndex = prev.findIndex(
-          (item) =>
-            item.product_id === product.id &&
-            item.variant_id === variantId
-        );
-
-        if (existingIndex >= 0) {
-          // Update quantity
-          const newCart = [...prev];
-          const maxStock = variant
-            ? variant.stock_quantity
-            : product.stock_quantity;
-          if (newCart[existingIndex].quantity < maxStock) {
-            newCart[existingIndex].quantity += 1;
-          }
-          return newCart;
-        }
-
-        // Add new item
-        const newItem: POSCartItem = {
-          product_id: product.id,
-          variant_id: variantId,
-          name: product.name,
-          variant_name: variant?.variant_name,
-          sku: variant?.sku || product.sku,
-          price: variant?.price || product.price,
-          gst_rate: product.gst_rate ?? null,
-          quantity: 1,
-          stock_quantity: variant?.stock_quantity || product.stock_quantity,
-          image: product.image,
-        };
-
-        return [...prev, newItem];
-      });
+    (product: POSProduct, variantId?: string): { focusLineId: string | null } => {
+      const variant = variantId ? product.variants?.find((v) => v.id === variantId) ?? null : null;
+      // A variant id the answer doesn't list is never sold as the product itself.
+      if (variantId && !variant) return { focusLineId: null };
+      const result = addToCartOp(cartRef.current, product, variant);
+      if (result.cart !== cartRef.current) commit(result.cart);
+      if (result.focusLineId) {
+        const lineId = result.focusLineId;
+        setFocus((prev) => ({ lineId, seq: prev.seq + 1 }));
+      }
+      return { focusLineId: result.focusLineId };
     },
-    []
+    [commit]
   );
 
+  /** − / + on a whole-unit line; 0 or less removes the line. */
   const updateQuantity = useCallback(
     (productId: string, variantId: string | undefined, quantity: number) => {
-      setCart((prev) =>
-        prev.map((item) => {
-          if (
-            item.product_id === productId &&
-            item.variant_id === variantId
-          ) {
-            const newQuantity = Math.max(
-              0,
-              Math.min(quantity, item.stock_quantity)
-            );
-            return { ...item, quantity: newQuantity };
-          }
-          return item;
-        }).filter((item) => item.quantity > 0)
-      );
+      const lineId = lineIdOf(productId, variantId);
+      if (quantity <= 0) {
+        commit(removeLine(cartRef.current, lineId));
+        dropErrors((id) => id !== lineId);
+        return;
+      }
+      const result = setLineQuantity(cartRef.current, lineId, String(quantity));
+      if (!result.error) commit(result.cart);
     },
-    []
+    [commit, dropErrors]
+  );
+
+  /** Text typed in a loose line's quantity box ("2.5"). */
+  const setQuantityText = useCallback(
+    (lineId: string, text: string) => {
+      const result = setLineQuantity(cartRef.current, lineId, text);
+      if (result.error) {
+        const error = result.error;
+        setQuantityErrors((prev) => (prev[lineId] === error ? prev : { ...prev, [lineId]: error }));
+        return;
+      }
+      if (result.cart !== cartRef.current) commit(result.cart);
+      dropErrors((id) => id !== lineId);
+    },
+    [commit, dropErrors]
   );
 
   const removeFromCart = useCallback(
     (productId: string, variantId?: string) => {
-      setCart((prev) =>
-        prev.filter(
-          (item) =>
-            !(item.product_id === productId && item.variant_id === variantId)
-        )
-      );
+      const lineId = lineIdOf(productId, variantId);
+      commit(removeLine(cartRef.current, lineId));
+      dropErrors((id) => id !== lineId);
     },
-    []
+    [commit, dropErrors]
   );
 
   const clearCart = useCallback(() => {
-    setCart([]);
+    commit([]);
+    setQuantityErrors({});
+    setFocus((prev) => ({ lineId: null, seq: prev.seq }));
     setSelectedCustomer(null);
     setCouponCode("");
-  }, []);
+  }, [commit]);
 
   // Totals come from the server quote, never from a local GST calculation.
   // The request is debounced (300 ms); until the quote for the current cart,
@@ -232,19 +235,22 @@ export const usePOSCart = () => {
   const isQuoting = hasCart && !isError && (isStale || isFetching || isPlaceholderData);
   const lineErrors = (quote?.lines ?? []).filter((line) => line.error);
   const couponError = quote?.summary.coupon_error ?? null;
+  const hasQuantityError = Object.keys(quantityErrors).length > 0;
   const totals = {
     subtotal: quote?.summary.subtotal ?? null,
     discount: quote?.summary.discount_amount ?? 0,
     tax: quote?.summary.tax_amount ?? null,
     total: quote?.summary.total_amount ?? null,
-    itemCount: cart.reduce((acc, item) => acc + item.quantity, 0),
+    // Lines, not units: 2.5 m and 3 hinges are 2 items
+    itemCount: cart.length,
     quote,
     isQuoting,
     quoteError: hasCart && isError && !isStale,
     couponError,
     lineErrors,
-    // Only a fresh, error-free server quote may be charged.
-    canCharge: !!quote && lineErrors.length === 0 && !couponError,
+    // Only a fresh, error-free server quote may be charged, and no quantity box
+    // may hold text the cart didn't take.
+    canCharge: !!quote && lineErrors.length === 0 && !couponError && !hasQuantityError,
   };
 
   return {
@@ -255,6 +261,10 @@ export const usePOSCart = () => {
     setCouponCode,
     addToCart,
     updateQuantity,
+    setQuantityText,
+    quantityErrors,
+    focusLineId: focus.lineId,
+    focusSeq: focus.seq,
     removeFromCart,
     clearCart,
     totals,

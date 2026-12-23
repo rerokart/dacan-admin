@@ -53,3 +53,18 @@ test("pos/scan answer for a product without options, or with no product", () => 
   assert.deepEqual(scanPick(item), { kind: "add", variantId: undefined });
   assert.equal(scanResponseItem({ status: 1 }), null);
 });
+
+test("a loose product with 0.5 left is added", () => {
+  const loose: POSScanItem = { ...simple, id: "p5", unit_of_measure: "metre", stock_quantity: 0.5 };
+  assert.deepEqual(scanPick(loose), { kind: "add", variantId: undefined });
+});
+
+test("a scanned variant with 0 stock is out of stock even when the product has stock", () => {
+  // Product stock 9, the scanned variant has 0 (and no stock key at all): never borrowed.
+  assert.deepEqual(scanPick({ ...withOptions, variant_id: "v2" }), { kind: "out_of_stock" });
+  const noStockKey = { ...variant("v3"), stock_quantity: undefined as unknown as number };
+  assert.deepEqual(
+    scanPick({ ...withOptions, variants: [noStockKey], variant_id: "v3" }),
+    { kind: "out_of_stock" }
+  );
+});

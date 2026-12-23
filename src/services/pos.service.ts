@@ -3,6 +3,19 @@ import { API_ROUTES } from "@/utils/axios/apiEndPoint";
 import { scanResponseItem, type POSScanResponse } from "@/components/pos/scanPick";
 
 // Types
+/** One variant in a POS search or scan answer. It carries the product's unit and Returnable switch. */
+export interface POSVariant {
+  id: string;
+  variant_name: string;
+  variant_type: string;
+  sku: string;
+  price: number;
+  /** May have up to 3 decimals for a loose unit (12.5 m) */
+  stock_quantity: number;
+  unit_of_measure?: string | null;
+  is_returnable?: boolean;
+}
+
 export interface POSProduct {
   id: string;
   name: string;
@@ -11,17 +24,15 @@ export interface POSProduct {
   original_price?: number;
   /** The product's GST rate in percent, when the search sends it */
   gst_rate?: number | null;
+  /** May have up to 3 decimals for a loose unit (12.5 m) */
   stock_quantity: number;
+  /** "metre", "kg", "piece"...; blank reads as whole units */
+  unit_of_measure?: string | null;
+  /** false: the cart line and the bill show "No return" (missing reads as returnable) */
+  is_returnable?: boolean;
   image?: string | null;
   has_variants: boolean;
-  variants?: {
-    id: string;
-    variant_name: string;
-    variant_type: string;
-    sku: string;
-    price: number;
-    stock_quantity: number;
-  }[];
+  variants?: POSVariant[];
 }
 
 /**
@@ -46,6 +57,8 @@ export interface POSCustomer {
 }
 
 export interface POSCartItem {
+  /** The product id, plus ":" and the variant id for a variant line (see cartOps.lineIdOf) */
+  line_id: string;
   product_id: string;
   variant_id?: string;
   name: string;
@@ -54,8 +67,13 @@ export interface POSCartItem {
   price: number;
   /** The product's GST rate in percent, when known */
   gst_rate?: number | null;
+  /** Up to 3 decimals for a loose unit, whole otherwise */
   quantity: number;
+  /** What this line may sell: the variant's stock for a variant line, never the product's */
   stock_quantity: number;
+  unit_of_measure?: string | null;
+  /** false shows "No return" next to the line */
+  is_returnable: boolean;
   image?: string | null;
 }
 
@@ -112,6 +130,7 @@ export interface POSQuoteLine {
   product_name?: string;
   stock_quantity?: number;
   quantity?: number;
+  unit_of_measure?: string | null;
   unit_price?: number;
   gst_rate?: number;
   hsn_code?: string | null;
