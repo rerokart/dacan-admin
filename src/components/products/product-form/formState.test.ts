@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Product } from "@/services/product.service";
-import { PRICING_KEYS, toFormState, toPayload } from "./formState";
+import { PRICING_KEYS, sameValue, toFormState, toPayload } from "./formState";
 import { validate } from "./validate";
 
 const HIDDEN_KEYS = [
@@ -142,4 +142,32 @@ test("server floats show clean", () => {
 test("payload sends decimals as numbers", () => {
   const payload = toPayload(ready({ unit_of_measure: "metre", low_stock_threshold: "2.5" }), true, false);
   assert.equal(payload.low_stock_threshold, 2.5);
+});
+
+test("a new product is returnable", () => {
+  const payload = toPayload(toFormState(), true, false) as Record<string, unknown>;
+  assert.equal(payload.is_returnable, true);
+  assert.equal(toFormState().is_returnable, true);
+});
+
+test("the saved flag is read", () => {
+  assert.equal(toFormState({ ...product, is_returnable: false } as Product).is_returnable, false);
+  assert.equal(toFormState({ ...product, is_returnable: true } as Product).is_returnable, true);
+  // An answer without the key (older server) reads as returnable, like the column default.
+  assert.equal(toFormState(product).is_returnable, true);
+});
+
+test("edit sends the flag only when changed", () => {
+  // The same diff ProductForm makes: payload of the edited state against the saved one.
+  const diff = (saved: ReturnType<typeof toFormState>, edited: ReturnType<typeof toFormState>) => {
+    const before = toPayload(saved, true, false) as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.entries(toPayload(edited, true, false)).filter(([key, value]) => !sameValue(value, before[key]))
+    );
+  };
+  const saved = toFormState(product);
+  assert.equal("is_returnable" in diff(saved, { ...saved }), false);
+  assert.deepEqual(diff(saved, { ...saved, is_returnable: false }), { is_returnable: false });
+  const savedOff = toFormState({ ...product, is_returnable: false } as Product);
+  assert.deepEqual(diff(savedOff, { ...savedOff, is_returnable: true }), { is_returnable: true });
 });

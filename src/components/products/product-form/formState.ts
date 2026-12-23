@@ -76,6 +76,8 @@ export type FormState = {
   country_of_origin: string;
   hsn_code: string;
   unit_of_measure: string;
+  /** Can be taken back at the counter; untick for cut wire and the like */
+  is_returnable: boolean;
   tags: string[];
   /** A tag typed but not yet committed with Enter / comma / blur; committed on Save. */
   tag_draft: string;
@@ -138,6 +140,8 @@ export const toFormState = (product?: Product): FormState => {
     country_of_origin: product?.country_of_origin ?? "",
     hsn_code: product?.hsn_code ?? "",
     unit_of_measure: product?.unit_of_measure ?? "piece",
+    // A new product, or an answer without the key, is returnable (the column default).
+    is_returnable: product?.is_returnable ?? true,
     tags: product?.tags ?? [],
     tag_draft: "",
     short_description: product?.short_description ?? "",
@@ -259,6 +263,8 @@ export const toPayload = (
     country_of_origin: toText(state.country_of_origin),
     hsn_code: toText(state.hsn_code),
     unit_of_measure: state.unit_of_measure,
+    // Always in the payload: create sends it, the edit diff only when it changed.
+    is_returnable: state.is_returnable,
     tags: tagsWithDraft(state),
     short_description: state.short_description.trim(),
     description: state.description.trim(),

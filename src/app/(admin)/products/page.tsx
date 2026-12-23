@@ -460,6 +460,11 @@ function AllProductsContent() {
                             {PRODUCT_STATUS_BADGE[product.status]?.label ?? product.status}
                           </Badge>
                           {getStatusBadge(product.stock_quantity, product.low_stock_threshold)}
+                          {product.is_returnable === false && (
+                            <Badge variant="light" color="light">
+                              No return
+                            </Badge>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell className="px-6 py-4 text-right">

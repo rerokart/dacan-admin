@@ -144,6 +144,8 @@ export interface Product {
   gst_rate?: number;
   /** piece, metre, kg, ...; metre, feet, kg, g and litre are loose (decimal stock) */
   unit_of_measure?: string;
+  /** Can be taken back at the counter (default true); false shows "No return" */
+  is_returnable?: boolean;
   tags?: string[];
   highlights?: string[];
   key_features?: string[];
@@ -309,6 +311,8 @@ export interface CreateProductRequest extends VariantDetailFields, PriceFields {
   /** Must be an active rate from the GST rate list; omitted on create = HSN rate or store default */
   gst_rate?: number;
   unit_of_measure?: string;
+  /** Can be taken back at the counter (default true); false shows "No return" */
+  is_returnable?: boolean;
   tags?: string[];
   highlights?: string[];
   key_features?: string[];
