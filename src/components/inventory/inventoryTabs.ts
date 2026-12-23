@@ -20,6 +20,7 @@ export const MOVEMENT_REASON_LABELS: Record<string, string> = {
   cancel: "Order cancelled",
   pos_sale: "POS sale",
   return_good: "Return (good stock)",
+  return_damaged: "Returned damaged",
   arrival: "Stock arrival",
   correction: "Correction",
   initial_stock: "Initial stock",

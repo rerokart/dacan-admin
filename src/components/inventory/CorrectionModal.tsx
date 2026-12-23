@@ -8,6 +8,7 @@ import Select from "@/components/form/Select";
 import TextArea from "@/components/form/input/TextArea";
 import { useCorrectStock } from "@/hooks/useInventory";
 import type { CorrectionReason } from "@/services/inventory.service";
+import { addQuantities, checkQuantity, formatQuantity, isLooseUnit } from "@/utils/quantity";
 import { CORRECTION_REASONS } from "./inventoryTabs";
 
 export interface CorrectionTarget {
@@ -15,6 +16,8 @@ export interface CorrectionTarget {
   variant_id: string | null;
   name: string;
   current_stock: number;
+  /** The product's unit: loose units take up to 3 decimals. */
+  unit_of_measure?: string | null;
 }
 
 interface Props {
@@ -38,18 +41,22 @@ function Body({ target, onClose }: { target: CorrectionTarget; onClose: () => vo
   const [note, setNote] = useState("");
   const { mutate, isPending } = useCorrectStock();
 
+  const unit = target.unit_of_measure ?? null;
   const trimmedChange = change.trim();
-  const num = Number(trimmedChange);
-  const isWhole = /^-?\d+$/.test(trimmedChange);
+  // Negative takes stock out; 0 gets its own message below.
+  const check = trimmedChange === "" ? null : checkQuantity(trimmedChange, unit, { allowNegative: true, allowZero: true });
+  const num = check && "value" in check ? check.value : null;
+  // Exact thousandths maths, so 12.5 - 2.5 is 10 (never 9.999999).
+  const after = num === null ? null : addQuantities(target.current_stock, num);
   const changeError =
-    trimmedChange === ""
+    check === null
       ? undefined
-      : !isWhole
-      ? "Enter a whole number"
+      : "error" in check
+      ? check.error
       : num === 0
       ? "The change can't be 0"
-      : target.current_stock + num < 0
-      ? `Stock can't go below 0 (current stock is ${target.current_stock})`
+      : after !== null && after < 0
+      ? `Stock can't go below 0 (current stock is ${formatQuantity(target.current_stock, unit)})`
       : undefined;
 
   const trimmedNote = note.trim();
@@ -59,13 +66,12 @@ function Body({ target, onClose }: { target: CorrectionTarget; onClose: () => vo
       ? "Note must be 3 to 300 characters" + (noteRequired ? " (required for Other)" : "")
       : undefined;
 
-  const invalid =
-    !reason || trimmedChange === "" || !!changeError || !isWhole || num === 0 || !!noteError;
-  const result = isWhole && !changeError ? target.current_stock + num : null;
+  const invalid = !reason || num === null || !!changeError || !!noteError;
+  const result = num !== null && !changeError ? after : null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (invalid || !reason) return;
+    if (invalid || !reason || num === null) return;
     mutate(
       {
         product_id: target.product_id,
@@ -88,11 +94,11 @@ function Body({ target, onClose }: { target: CorrectionTarget; onClose: () => vo
       <div className="flex items-center gap-6">
         <div>
           <p className="text-sm text-gray-500">Current stock</p>
-          <p className="text-2xl font-semibold text-gray-900 dark:text-white">{target.current_stock}</p>
+          <p className="text-2xl font-semibold text-gray-900 dark:text-white">{formatQuantity(target.current_stock, unit)}</p>
         </div>
         <div>
           <p className="text-sm text-gray-500">After the change</p>
-          <p className="text-2xl font-semibold text-gray-900 dark:text-white">{result ?? "-"}</p>
+          <p className="text-2xl font-semibold text-gray-900 dark:text-white">{result === null ? "-" : formatQuantity(result, unit)}</p>
         </div>
       </div>
 
@@ -112,11 +118,11 @@ function Body({ target, onClose }: { target: CorrectionTarget; onClose: () => vo
         <Input
           id="corr-change"
           type="text"
-          inputMode="numeric"
+          inputMode={isLooseUnit(unit) ? "decimal" : "numeric"}
           value={change}
           onChange={(e) => setChange(e.target.value)}
           error={!!changeError}
-          placeholder="e.g. -3 to remove 3, 5 to add 5"
+          placeholder={isLooseUnit(unit) ? "e.g. -2.5 to remove 2.5, 5 to add 5" : "e.g. -3 to remove 3, 5 to add 5"}
         />
         {changeError ? (
           <p className="mt-1 text-xs text-error-500">{changeError}</p>

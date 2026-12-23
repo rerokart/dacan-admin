@@ -14,6 +14,7 @@ import Can from "@/components/auth/Can";
 import { useInventoryOverview, useStockLevels } from "@/hooks/useInventory";
 import type { StockFilters } from "@/services/inventory.service";
 import { formatCurrency } from "@/utils/helpers/helperfn";
+import { formatQuantity } from "@/utils/quantity";
 import CorrectionModal, { type CorrectionTarget } from "./CorrectionModal";
 import StockStatusBadge from "./StockStatusBadge";
 
@@ -136,11 +137,11 @@ export default function StockTab({ canViewHistory }: { canViewHistory: boolean }
                               : "text-gray-900 dark:text-white"
                           }`}
                         >
-                          {item.stock_quantity}
+                          {formatQuantity(item.stock_quantity, item.unit_of_measure)}
                         </span>
                       </TableCell>
                       <TableCell className="px-6 py-4 text-center text-gray-600 dark:text-gray-400">
-                        {item.reorder_level ?? item.low_stock_threshold}
+                        {formatQuantity(item.reorder_level ?? item.low_stock_threshold ?? 0, item.unit_of_measure)}
                       </TableCell>
                       <TableCell className="px-6 py-4 text-center">
                         <StockStatusBadge status={item.stock_status} />
@@ -163,6 +164,7 @@ export default function StockTab({ canViewHistory }: { canViewHistory: boolean }
                                   variant_id: item.variant_id,
                                   name: label,
                                   current_stock: item.stock_quantity,
+                                  unit_of_measure: item.unit_of_measure ?? null,
                                 })
                               }
                               className="rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600"

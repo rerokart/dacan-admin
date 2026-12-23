@@ -10,6 +10,8 @@ export interface PickedVariant {
   variant_id: string;
   label: string;
   sku: string;
+  /** The product's unit: loose units take decimals. */
+  unit_of_measure?: string | null;
 }
 
 interface Props {
@@ -25,6 +27,7 @@ export const toPicked = (item: StockItem): PickedVariant => ({
   variant_id: item.variant_id ?? item.id,
   label: `${item.name}${item.variant_info ? ` - ${item.variant_info}` : ""}`,
   sku: item.sku,
+  unit_of_measure: item.unit_of_measure ?? null,
 });
 
 /** Search box over the stock list; picks one product or variant row. */

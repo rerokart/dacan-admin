@@ -20,6 +20,19 @@ export const UNITS_OF_MEASURE = [
 ] as const;
 export type UnitOfMeasure = (typeof UNITS_OF_MEASURE)[number];
 
+// Loose units take up to 3 decimals in stock and on POS bills; every other
+// unit (ml and sq_ft too) stays whole. Mirror of the backend product_rules
+// LOOSE_UNITS / UNIT_SHORT; keep both in step.
+export const LOOSE_UNITS = ["metre", "feet", "kg", "g", "litre"] as const;
+export type LooseUnit = (typeof LOOSE_UNITS)[number];
+export const UNIT_SHORT: Record<LooseUnit, string> = {
+  metre: "m",
+  feet: "ft",
+  kg: "kg",
+  g: "g",
+  litre: "L",
+};
+
 export const MAX_TAGS = 20;
 export const TAG_MIN = 2;
 export const TAG_MAX = 30;

@@ -10,6 +10,7 @@ import { usePermissions } from "@/context/AuthContext";
 import { useAdmins } from "@/hooks/useAdminAccess";
 import { useMovements } from "@/hooks/useInventory";
 import { formatDate } from "@/utils/helpers/helperfn";
+import { formatQuantity, signedQuantity } from "@/utils/quantity";
 import Pager from "./Pager";
 import VariantPicker from "./VariantPicker";
 import { MOVEMENT_REASON_LABELS, SUB_REASON_LABELS } from "./inventoryTabs";
@@ -175,10 +176,14 @@ export default function HistoryTab() {
                         m.quantity_change < 0 ? "text-red-600" : "text-green-600"
                       }`}
                     >
-                      {m.quantity_change > 0 ? `+${m.quantity_change}` : m.quantity_change}
+                      {signedQuantity(m.quantity_change, m.unit_of_measure)}
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-center text-sm text-gray-600 dark:text-gray-400">{m.quantity_before}</TableCell>
-                    <TableCell className="px-4 py-3 text-center text-sm text-gray-900 dark:text-white">{m.quantity_after}</TableCell>
+                    <TableCell className="px-4 py-3 text-center text-sm text-gray-600 dark:text-gray-400">
+                      {formatQuantity(m.quantity_before, m.unit_of_measure)}
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-center text-sm text-gray-900 dark:text-white">
+                      {formatQuantity(m.quantity_after, m.unit_of_measure)}
+                    </TableCell>
                     <TableCell className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
                       {MOVEMENT_REASON_LABELS[m.reason_type] ?? m.reason_type}
                       {m.sub_reason ? ` (${SUB_REASON_LABELS[m.sub_reason] ?? m.sub_reason})` : ""}

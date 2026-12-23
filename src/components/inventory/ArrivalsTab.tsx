@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components
 import { usePermissions } from "@/context/AuthContext";
 import { useArrivals } from "@/hooks/useArrivals";
 import { formatCurrency, formatDate } from "@/utils/helpers/helperfn";
+import { formatQuantity } from "@/utils/quantity";
 import ArrivalFormModal from "./ArrivalFormModal";
 import Pager from "./Pager";
 
@@ -106,7 +107,9 @@ export default function ArrivalsTab() {
                         {a.sku}
                       </p>
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-center text-sm font-semibold text-gray-900 dark:text-white">{a.quantity}</TableCell>
+                    <TableCell className="px-4 py-3 text-center text-sm font-semibold text-gray-900 dark:text-white">
+                      {formatQuantity(a.quantity, a.unit_of_measure)}
+                    </TableCell>
                     {showCost && (
                       <>
                         <TableCell className={`${TD} text-right tabular-nums`}>
