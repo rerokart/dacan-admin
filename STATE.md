@@ -1,6 +1,6 @@
 # dacan-admin — State
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-23 (POS billing planned; Next Up rewritten)_
 
 ## Done
 - Next.js 16 + React 19 initialized from admin-dashboard template
@@ -17,6 +17,8 @@ _Last updated: 2026-12-23_
 - **Stage A bug sprint (merged into `main` 2026-10-04 @ `c690661`)**: POS posts to `pos/orders/offline` with cash/card/upi, receipt shows variant, amount paid and change, totals rounded to paise (B02); Inventory page and Dashboard low-stock widget wired to the real inventory list/overview and stock `adjustment` (B04, B05, B26); product delete shows the 409 "has orders" message (B08); banner move up/down reorder + link-format hint (B11); Cancel order sends a status update, "Refunded" removed, Cash/Card/UPI payment filters (B13, B16, B15); dashboard demo data replaced by `analytics/dashboard` + `analytics/sales` (B57); `pnpm build` now passes (B29, reviews rating filter typing). Needs backend `fix/stage-a`. Detail: `docs/BUGS.md`, `docs/SEQUENCE.md`.
 
 ## In Progress
+- **POS billing: design approved 2026-12-23, plan being written, build next on `feature/pos`.** Nothing built yet. Design `.claude/plan/2026-12-23-multi-pos-billing-design.md`; decisions D-849 to D-939; backlog step P.
+  - **Admin part:** POS with decimal quantities (m, ft, kg, g, L), coupons only (no manual discount, no PIN), retail price only, optional buyer GSTIN with business name, address and state, the ₹50,000 name-and-address rule, split payment (cash, UPI, card) with a change calculator; 80 mm and A4 print layouts picked after each sale (remembered per computer); email the bill; Sales list with reprint and same-day cancel; Returns screen (refund or exchange, credit note, Good / Damaged); settings for the invoice header, number prefixes and return window; Returnable tick on the product form; daily sales by payment method, returns and cancelled bills; decimal stock in Inventory.
 - **Product form changes, built 2026-12-22 on `feature/pos` (off `main`). NOT merged, NOT pushed. Needs the backend `feature/pos` and Phase 17, then QA in a browser.** (decisions D-812 to D-848)
   - **What changed:**
     - **Category picker:** Category and Subcategory dropdowns with "+ Add new…" (`categories.create`) and a hidden-category warning (`product-form/fields/CategoryPicker.tsx`, `CategoryQuickAddModal.tsx`, `utils/categoryOptions.ts`).
@@ -30,7 +32,7 @@ _Last updated: 2026-12-23_
   - **Checks:** tsc 0; lint baseline (7 errors / 12 warnings); `pnpm build` OK; `pnpm test` 48/48. Not run in a browser yet.
   - **To check in QA:** crop on a trackpad and a mouse, print preview on a 50×25 roll and an A4 sheet (margins "None"), a USB scanner on the POS.
   - **Open:** Warehouse Staff and Store Admin print labels without price and MRP (they can't read the tax settings). QR codes wait for the client's domain.
-- **Hardware specifications, built 2026-12-10 on `feature/hardware-specs` (off `main` 26fbd77). Merged into `main` and pushed 2026-12-10 (`e0dd4ad`). Needs Phase 16 on the database, then QA in a browser.** (decisions D-790 to D-805)
+- **Hardware specifications, built 2026-12-10 on `feature/hardware-specs` (off `main` 26fbd77). Merged into `main` and pushed 2026-12-10 (`e0dd4ad`). Phase 16 NOT yet on the test-deploy project. Needs Phase 16 on the database, then QA in a browser.** (decisions D-790 to D-805)
   - **What changed:**
     - **Specifications tab:** a "Hardware specifications" block (`components/products/spec-fields/`): pick lists with "+ Add new…" (products.create/edit or settings.edit), number + unit fields, Number of holes. Free rows stay under "Other specifications".
     - **Options editor:** each option is Custom or a hardware field (list values or number + unit); fields used by options show "Varies by option".
@@ -39,21 +41,21 @@ _Last updated: 2026-12-23_
 - **Pricing fields, built 2026-12-08 on `feature/pricing-fields` (off `main` 4ae07d3). Merged into `main` and pushed 2026-12-10 (`26fbd77`). Needs Phase 15 on the database, then QA in a browser.** (decisions D-770 to D-784)
   - **What changed:** labels "Selling price B2C", "Selling price B2B" (B2B also on Add Product), "Purchase price". "N% off MRP" under both selling prices and "With GST ₹X" under every amount (product form and variant window). Company / CD / Quarterly discount (%) fields for roles with `products.view_cost`, with "Net purchase price ₹X · with GST ₹Y"; the margin readout and the variant grid use the net cost. Price history labels for the new fields and the purchase GST rate. New: `utils/margin.ts` `netCost` / `discountOnMrp`, `product-form/fields/WithGstLine.tsx`.
   - **Checks:** tsc 0; lint at baseline (7 errors / 12 warnings, none in touched files); `pnpm build` OK; headless Chromium run of the product form, Add Product, variant grid and variant window against the backend on its in-memory test database (Super Admin and Store Manager).
-- **C4 Inventory built 2026-10-25 on `feature/c4-inventory` (off `feature/stage-r`, head `f964c0e`). NOT merged, NOT pushed. Needs the backend `feature/c4-inventory` and Phase 14, then QA in a browser.** (decisions D-740 to D-755)
+- **C4 Inventory built 2026-10-25 on `feature/c4-inventory` (off `feature/stage-r`, head `f964c0e`). Merged into `main` 2026-11-15 and pushed; browser QA on the test deploy 2026-11-16 (QA-C4-02 fixed, `main` @ `49354c6`; open Lows QA-C4-05 to QA-C4-10).** (decisions D-740 to D-755)
   - **What changed, in plain words:** the Inventory page has tabs: Stock, History, Arrivals, Expiring and Reports (tabs hidden by permission). Stock changes use corrections with a fixed reason. Arrival form (supplier, cost, purchase GST, batch, dates). History shows every change with before, after, reason and user. Reorder level on the product form and variant modal. Settings → Inventory (warning days, alert emails). Reports tab downloads Excel files with filters.
   - **Checks:** tsc 0; lint **7 errors / 12 warnings** (baseline); `pnpm build` OK. Not run in a browser yet.
   - **Known:** the History user filter needs `admin_access.view`; the Store Manager cannot record arrivals by default (no `products.view_cost`).
-- **Stage R rework built 2026-10-25 on `feature/stage-r` (off `main`, head `01d7e2b`). NOT merged, NOT pushed. Needs the backend `feature/stage-r` and Phase 13, then QA in a browser.** (decisions D-601 to D-720, D-721 to D-731)
+- **Stage R rework built 2026-10-25 on `feature/stage-r` (off `main`, head `01d7e2b`). Merged into `main` 2026-11-15 and pushed. Awaiting user QA.** (decisions D-601 to D-720, D-721 to D-731)
   - **What changed, in plain words:** price fields are labelled "(without GST)" (Selling price, MRP, Minimum selling price, B2B price, Cost price). New B2B price and Purchase GST rate fields, and the readout `Cost with GST ₹X · Profit ₹Y · Margin Z%` (only with `products.view_cost`). The tax switch reads "Prices are typed including GST" (off by default). POS tiles show the price with GST and never show a guessed price as exact. Store pickup is gone from the order types. Category pickers show two levels with a hint when nothing can be chosen (also in the archive dialog and for a product still on a main category).
   - **Checks:** tsc 0; lint **7 errors / 12 warnings**; `pnpm build` OK. Not run in a browser yet.
-- **C3 Pricing and Tax (Phase 1), built, reviewed and QA'd in a browser 2026-10-10 merged into `main` 2026-10-10 @ `cac8520` (branch head `4b93246`, off `main` fd0fca1). NOT pushed; needs the backend `feature/pricing-c3` and Phase 12 (applied on dev); awaiting user QA** (checklist `.claude/qa-report/2026-10-09-multi-pricing-c3-user-checklist.md`; QA report `.claude/qa-report/2026-10-09-multi-pricing-c3-qa.md`). Fixes B48 (admin side) and B52.
+- **C3 Pricing and Tax (Phase 1), built, reviewed and QA'd in a browser 2026-10-10 merged into `main` 2026-10-10 @ `cac8520` (branch head `4b93246`, off `main` fd0fca1). Pushed since; needs the backend `feature/pricing-c3` and Phase 12 (applied on dev); awaiting user QA** (checklist `.claude/qa-report/2026-10-09-multi-pricing-c3-user-checklist.md`; QA report `.claude/qa-report/2026-10-09-multi-pricing-c3-qa.md`). Fixes B48 (admin side) and B52.
   - **Settings → Tax** (`src/app/(admin)/settings/tax/page.tsx`, `src/components/settings/tax/`): General (GSTIN, state, "Prices include GST" with a warning when turned off, default and delivery GST rate, round to rupee), GST rates, HSN codes. "Tax" in the sidebar for `settings.view`; edits need `settings.edit`.
   - **Product form:** Selling price, MRP, Minimum selling price, GST rate (filled from the HSN list, 300 ms debounce), cost before GST with live "Margin ₹X (Y%) · Markup Z%" (only with `products.view_cost`; the key is never sent without it), "Customer pays" helper line; `PriceReasonModal` on price changes; Price history tab. Same fields in the variant modal and grid. Data layer: `src/services/taxSettings.service.ts`, `src/hooks/useTaxSettings.ts`, `src/utils/margin.ts`.
   - **Orders and POS:** the order page shows HSN, GST %, taxable value and tax per line, then taxable value, CGST, SGST, round off (older orders: one "GST" row; label "Coupon discount"). POS totals come from `POST /pos/quote` (Complete Sale disabled while a quote is stale or failed), with a coupon field; the receipt has GSTIN, HSN, rate, CGST/SGST, coupon and round off. The 18% constant is gone.
   - **Money format (QA-C3-01):** `formatCurrency` shows ₹500 for whole rupees and two decimals otherwise (₹839.99), never rounded to rupees.
   - **Checks:** tsc 0; lint **7 errors / 12 warnings**; `pnpm build` OK.
   - **Deferred Low QA findings:** POS totals squeeze the item list at 1280×720 (QA-C3-04), "None" for an empty old value in Price history (QA-C3-05), "View Cost" row label in Roles & Permissions (QA-C3-06), `PermissionGuard` hydration warning (QA-C3-09, older), `?tab=gst-rates` URL (QA-C3-12).
-- **C2.5 follow-up sweep, built 2026-10-09 on `fix/c2-5` @ `159139e` (off `main` 85827e9). NOT merged, NOT pushed; needs the backend `fix/c2-5` and its Phase 11 migration, then QA in a browser** (decisions `docs/decision/2026-10-09-c2-5-sweep.md`). Fixes B60, B61, B62, B74, B75, B76 (admin side), B93 (admin side), B94 to B98.
+- **C2.5 follow-up sweep, built 2026-10-09 on `fix/c2-5` @ `159139e` (off `main` 85827e9). Merged into `main` 2026-10-09 (`fd0fca1`) and pushed since; awaiting QA in a browser** (decisions `docs/decision/2026-10-09-c2-5-sweep.md`). Fixes B60, B61, B62, B74, B75, B76 (admin side), B93 (admin side), B94 to B98.
   - **Categories:** the parent list offers only parents the server accepts; new categories under a non-Active parent default to Draft; clearing the code in edit mode is blocked; archived categories show channel and featured fields read-only; Delete follows the category detail's direct product count and all children, with the delete dialog in its own file.
   - **Brands:** the brand picker and the product-list brand filter search on the server (no 100-brand stop); for roles without `brands.view` the list filter is hidden and the product-form picker shows a read-only box; Delete follows `product_count_all`; deleting a brand clears its detail cache.
   - **Products:** archived products open as a read-only view (no "Access denied"), with Restore still working and no Edit link on archived rows; unsaved form edits survive when a product gains or loses options; an image with no type shows "Not set"; first upload is typed "main", later ones send no type; reorder state clears after success; no duplicate error toasts; half-typed tags are kept; description cap 20,000; large-file warning before upload; category images have no minimum pixel size (50 MP ceiling).
@@ -76,17 +78,14 @@ _Last updated: 2026-12-23_
 - Stage A is merged and awaiting user QA (checklist: `.claude/qa-report/2026-10-04-multi-stage-a-user-checklist.md`)
 
 ## Next Up
-- **Stage R:** QA in a browser with the backend `feature/stage-r` (Phase 13 applied first), then merge `feature/stage-r` into `main` after the backend.
-- **C3:** user QA with the checklist (Tax settings, product pricing and history, order page, POS with a coupon), then merge `feature/pricing-c3` into `main` after the backend. Then C4.
-- **C2.5:** QA of `fix/c2-5` in a browser with the backend `fix/c2-5` (Phase 11 applied first), then merge into `main` and deploy after the backend. Then C3.
-- **C2:** merged; user QA still to do (see the C2 checklist).
-- Apply the backend migration `create_phase7_stage_a.sql` first (see `docs/MIGRATION.md`, "Phase 7"), then deploy backend, then this build, together with `feature/admin-rbac` work; existing admin sessions will be logged out once (expected — no `admin_sessions` row for pre-release tokens).
-- Manual QA by the user, then a gstack `qa` pass → `.claude/qa-report/` (not run as part of this task).
-- Template-derived components still need auditing — remove or replace demo/placeholder data (unrelated to RBAC).
+- **POS billing (step P):** build the admin screens on `feature/pos` once the backend shapes are fixed (helpers, print layouts and settings first; POS, Sales and Returns after each backend part).
+- **User QA in a browser:** product form changes on `feature/pos` (after Phase 17: crop on a trackpad and a mouse, print preview on a 50×25 roll and an A4 sheet with margins "None", a USB scanner on the POS); pricing fields and hardware specs (after Phases 15 and 16 on the test deploy); the older C3 checklist, Stage R, C2.5, C2, C1 and Stage A passes. Then merge `feature/pos` into `main` after the backend.
+- **Small fixes:** QA-C4-06 to QA-C4-09; QA-C3-04, 05, 06, 09, 12; labels with price and MRP for Warehouse Staff and Store Admin.
+- Template-derived components still need auditing: remove or replace demo / placeholder data.
 
 ## Blocked / Waiting on
-- None. (`pnpm build` passes on `fix/stage-a`; the old reviews-page TS2322 blocker is fixed. `pnpm lint` stays at the pre-existing baseline of 11 errors / 18 warnings.)
+- None. (`pnpm build` passes; lint baseline is 7 errors / 12 warnings.)
 
 ## Notes for next session
-- No automated test setup exists yet (Jest/RTL recommended) — this feature was verified via `pnpm lint` + `pnpm exec tsc --noEmit` only (no unit tests on the admin side).
+- `pnpm test` (Node's built-in test runner, `scripts/test/`, 48 tests) exists on `feature/pos`; no component tests yet.
 - Confirm auth cookie format still matches backend JWT expectations after the login response shape change (`admin.role` is now an object `{key, name, is_super}`, not a string; `status` replaces `is_active`).
