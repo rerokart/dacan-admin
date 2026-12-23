@@ -1,5 +1,5 @@
 import Cookies from "js-cookie";
-import { ACCESS_TOKEN_NAME } from "../constants/enums";
+import { ACCESS_TOKEN_NAME } from "../constants/authKeys";
 
 const USER_DATA_KEY = "admin_user";
 
@@ -66,10 +66,14 @@ export function clearCookies() {
   });
 }
 
+/**
+ * Logs out: removes only the login data (the cookies, the auth cookie among them, and the cached
+ * `admin_user`), so this computer's own choices such as the POS print size and the theme stay.
+ */
 export const handleLogout = () => {
   if (typeof window === "undefined") return;
 
-  localStorage.clear();
+  localStorage.removeItem(USER_DATA_KEY);
   clearCookies();
   window.location.href = "/signin";
 };
