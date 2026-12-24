@@ -168,11 +168,14 @@ function POSPageContent() {
               return;
             }
             setPayError(error?.message || "Couldn't save the sale. Try again.");
+            // The server refused (stock or price changed): ask for the quote again, so the bill
+            // shows the new line errors and total. The sale key rules stay as they are.
+            void refetchQuote();
           },
         }
       );
     },
-    [cart, quoteFresh, quotedTotal, paymentTotal, online, creatingOrder, signature, selectedCustomer, summary, buyer, createOrder, markNoAnswer]
+    [cart, quoteFresh, quotedTotal, paymentTotal, online, creatingOrder, signature, selectedCustomer, summary, buyer, createOrder, markNoAnswer, refetchQuote]
   );
 
   const handleNewSale = useCallback(() => {

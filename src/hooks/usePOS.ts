@@ -19,15 +19,11 @@ import {
   removeLine,
   setLineQuantity,
 } from "@/components/pos/cart/cartOps";
-import { orderKeys } from "./useOrders";
+import { posKeys } from "./queryKeys";
+import { invalidateAfterPosChange } from "./posInvalidation";
 
-// Query keys
-export const posKeys = {
-  all: ["pos"] as const,
-  products: (query: string) => [...posKeys.all, "products", query] as const,
-  customers: (phone: string) => [...posKeys.all, "customers", phone] as const,
-  quote: (request: POSQuoteRequest) => [...posKeys.all, "quote", request] as const,
-};
+// Query keys live in queryKeys.ts (re-exported so existing imports keep working).
+export { posKeys };
 
 // Search Products for POS
 export const usePOSProductSearch = (query: string, enabled = true) => {
@@ -72,11 +68,13 @@ export const useCreatePOSCustomer = () => {
 };
 
 // Server-priced totals for a cart (GST, coupon, round-off). Off for an empty cart.
+// staleTime 0: a remount or a refetch never reuses a cached answer (stock and prices move).
 export const usePOSQuote = (request: POSQuoteRequest, enabled = true) => {
   return useQuery({
     queryKey: posKeys.quote(request),
     queryFn: () => posService.quoteOrder(request),
     enabled: enabled && request.items.length > 0,
+    staleTime: 0,
     placeholderData: (previous) => previous,
   });
 };
@@ -90,7 +88,8 @@ export const useCreatePOSOrder = () => {
   return useMutation({
     mutationFn: (data: CreateOfflineOrderRequest) => posService.createOfflineOrder(data),
     onSuccess: ({ order, replay }) => {
-      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+      // Stock, the POS search, bills, daily sales and the dashboard all change with a sale.
+      invalidateAfterPosChange(queryClient, [order.id]);
       const number = order.invoice_number || order.order_number;
       toast.success(replay ? `Bill ${number} was already saved` : `Bill ${number} saved`);
     },

@@ -9,15 +9,10 @@ import {
 } from "@/services/order.service";
 import { downloadBillPdf } from "@/services/posBills.service";
 import { useToast } from "@/components/ui/toast";
+import { orderKeys } from "./queryKeys";
 
-// Query keys
-export const orderKeys = {
-  all: ["orders"] as const,
-  lists: () => [...orderKeys.all, "list"] as const,
-  list: (filters?: OrderFilters) => [...orderKeys.lists(), filters] as const,
-  details: () => [...orderKeys.all, "detail"] as const,
-  detail: (id: string | number) => [...orderKeys.details(), id] as const,
-};
+// Query keys live in queryKeys.ts (re-exported so existing imports keep working).
+export { orderKeys };
 
 // Get Orders
 export const useOrders = (filters?: OrderFilters) => {

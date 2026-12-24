@@ -10,9 +10,8 @@ import {
   type ReturnQuoteRequest,
 } from "@/services/posReturns.service";
 import { useToast } from "@/components/ui/toast";
-import { invalidateCatalog } from "./catalogInvalidation";
-import { posBillKeys, posReturnKeys } from "./queryKeys";
-import { orderKeys } from "./useOrders";
+import { invalidateAfterPosChange } from "./posInvalidation";
+import { posReturnKeys } from "./queryKeys";
 
 const QUOTE_DEBOUNCE_MS = 300;
 
@@ -87,13 +86,10 @@ export const useCreateReturn = () => {
   return useMutation({
     mutationFn: (body: CreateReturnRequest) => posReturnsService.createReturn(body),
     onSuccess: ({ credit_note, exchange_bill, replay }, body) => {
-      queryClient.invalidateQueries({ queryKey: posBillKeys.detail(body.order_id) });
-      queryClient.invalidateQueries({ queryKey: posBillKeys.lists() });
+      // Every return list, detail and quote (what is left to return has changed).
       queryClient.invalidateQueries({ queryKey: posReturnKeys.all });
-      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: orderKeys.detail(body.order_id) });
-      if (exchange_bill) queryClient.invalidateQueries({ queryKey: posBillKeys.detail(exchange_bill.id) });
-      invalidateCatalog(queryClient);
+      // The original bill and any exchange bill, stock, POS search, daily sales and the dashboard.
+      invalidateAfterPosChange(queryClient, [body.order_id, exchange_bill?.id]);
       const number = credit_note.credit_note_number;
       toast.success(replay ? `Credit note ${number} was already saved` : `Credit note ${number} saved`);
     },

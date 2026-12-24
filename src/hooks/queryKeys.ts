@@ -9,6 +9,8 @@ import type { HsnFilters } from "@/services/taxSettings.service";
 import type { CategoryFilters } from "@/services/category.service";
 import type { BillListParams } from "@/services/posBills.service";
 import type { ReturnQuoteRequest } from "@/services/posReturns.service";
+import type { OrderFilters } from "@/services/order.service";
+import type { POSQuoteRequest } from "@/services/pos.service";
 
 // Every TanStack Query key factory lives here so hooks (and catalogInvalidation)
 // can share them without importing each other.
@@ -112,4 +114,20 @@ export const posReportKeys = {
   all: ["pos-reports"] as const,
   dailySales: (range: { date_from: string; date_to: string }) =>
     [...posReportKeys.all, "daily-sales", range] as const,
+};
+
+export const orderKeys = {
+  all: ["orders"] as const,
+  lists: () => [...orderKeys.all, "list"] as const,
+  list: (filters?: OrderFilters) => [...orderKeys.lists(), filters] as const,
+  details: () => [...orderKeys.all, "detail"] as const,
+  detail: (id: string | number) => [...orderKeys.details(), id] as const,
+};
+
+export const posKeys = {
+  all: ["pos"] as const,
+  productSearches: () => [...posKeys.all, "products"] as const,
+  products: (query: string) => [...posKeys.productSearches(), query] as const,
+  customers: (phone: string) => [...posKeys.all, "customers", phone] as const,
+  quote: (request: POSQuoteRequest) => [...posKeys.all, "quote", request] as const,
 };

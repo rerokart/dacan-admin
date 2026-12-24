@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient, type Query } from "@tanstack/rea
 import { posBillsService, type BillListParams, type BillListResponse } from "@/services/posBills.service";
 import { useToast } from "@/components/ui/toast";
 import { posBillKeys } from "./queryKeys";
-import { orderKeys } from "./useOrders";
+import { invalidateAfterPosChange } from "./posInvalidation";
 
 // The Sales list, one bill, its PDF and the same-day cancel. Email bill keeps its hook in usePOS.ts
 // (the done screen's window uses it) and is re-exported here for the Sales page.
@@ -57,10 +57,8 @@ export const useCancelBill = () => {
     mutationFn: ({ id, reason }: { id: string; reason: string }) => posBillsService.cancelBill(id, reason),
     onSuccess: (bill, { id }) => {
       queryClient.setQueryData(posBillKeys.detail(id), bill);
-      queryClient.invalidateQueries({ queryKey: posBillKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: posBillKeys.detail(id) });
-      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: orderKeys.detail(id) });
+      // The bill's lists and details, stock (the goods are back), daily sales and the dashboard.
+      invalidateAfterPosChange(queryClient, [id]);
       toast.success(`Bill ${bill.invoice_number || bill.order_number} cancelled`);
     },
   });
