@@ -28,16 +28,18 @@ import type { ProductFilters, ProductStatus } from "@/services/product.service";
 import PermissionGuard from "@/components/auth/PermissionGuard";
 import Can from "@/components/auth/Can";
 import { formatCurrency } from "@/utils/helpers/helperfn";
+import { formatQuantity, toThousandths } from "@/utils/quantity";
 
+// Compared in thousandths, so a server float like 1e-17 counts as 0 and 2.5 vs 2.5 is "at" the level.
 const getStatusBadge = (stockQty: number, threshold: number) => {
-  if (stockQty === 0) {
+  if (toThousandths(Number(stockQty) || 0) <= 0) {
     return (
       <Badge variant="light" color="error">
         Out of Stock
       </Badge>
     );
   }
-  if (stockQty <= threshold) {
+  if (toThousandths(Number(stockQty) || 0) <= toThousandths(Number(threshold) || 0)) {
     return (
       <span title="At or below the reorder level">
         <Badge variant="light" color="warning">
@@ -450,7 +452,7 @@ function AllProductsContent() {
                         )}
                       </TableCell>
                       <TableCell className="px-6 py-4 text-center text-gray-600 dark:text-gray-400">
-                        {product.stock_quantity}
+                        {formatQuantity(product.stock_quantity, product.unit_of_measure)}
                       </TableCell>
                       <TableCell className="px-6 py-4 text-center">
                         <div className="flex flex-col items-center gap-1">
@@ -458,6 +460,11 @@ function AllProductsContent() {
                             {PRODUCT_STATUS_BADGE[product.status]?.label ?? product.status}
                           </Badge>
                           {getStatusBadge(product.stock_quantity, product.low_stock_threshold)}
+                          {product.is_returnable === false && (
+                            <Badge variant="light" color="light">
+                              No return
+                            </Badge>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell className="px-6 py-4 text-right">

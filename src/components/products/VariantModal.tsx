@@ -9,7 +9,7 @@ import Can from "@/components/auth/Can";
 import { usePermissions } from "@/context/AuthContext";
 import { useAddVariant, useUpdateVariant } from "@/hooks/useProducts";
 import { useGstRates, useTaxSettings } from "@/hooks/useTaxSettings";
-import { MEASURES, buildCostRateOptions, numText, percent } from "@/utils/productFormat";
+import { buildCostRateOptions, percent } from "@/utils/productFormat";
 import { priceLabels } from "@/utils/priceLabels";
 import { DISCOUNT_KEYS, PRICE_CHANGE_FIELDS } from "@/utils/productRules";
 import type {
@@ -22,6 +22,9 @@ import MarginReadout from "./product-form/fields/MarginReadout";
 import WithGstLine, { NetPurchaseLine, OffMrpLine } from "./product-form/fields/WithGstLine";
 import { TAX_READ_PERMISSIONS } from "./product-form/tabs/PricingTab";
 import PriceReasonModal from "./PriceReasonModal";
+import BarcodeView from "./barcode/BarcodeView";
+import UnitSuffix from "./product-form/fields/UnitSuffix";
+import { formatQuantity, isLooseUnit, shortUnit } from "@/utils/quantity";
 
 // VariantGrid imports combinationKey from here.
 export { combinationKey } from "./variant-modal/variantForm";
@@ -38,6 +41,10 @@ interface VariantModalProps {
   variant: ProductVariant | null;
   /** The product's GST rate (variants inherit it), for the margin readout */
   gstRate?: number | null;
+  /** The saved product is Active: the barcode picture offers "Download PNG" */
+  productActive?: boolean;
+  /** The product's unit of measure: loose units (metre, kg, ...) take up to 3 decimals */
+  unit?: string;
 }
 
 const sameValue = (a: unknown, b: unknown) => (a ?? null) === (b ?? null);
@@ -57,6 +64,8 @@ export const VariantModal: React.FC<VariantModalProps> = ({
   takenCombinations,
   variant,
   gstRate = null,
+  productActive = false,
+  unit = "piece",
 }) => {
   const isEdit = !!variant;
   const [form, setForm] = useState<FormState>(() => toFormState(variant));
@@ -88,8 +97,12 @@ export const VariantModal: React.FC<VariantModalProps> = ({
   const { mutate: updateVariant, isPending: isUpdating } = useUpdateVariant({ silentError: true });
   const isPending = isAdding || isUpdating;
   const skuLocked = !!variant?.sku_locked;
+  // The picture always shows the saved barcode, so a download matches what is stored.
+  const savedBarcode = variant?.barcode?.trim() ?? "";
 
-  const errors = validate(form, options, isEdit, takenCombinations, variant?.sku ?? "", isEdit ? toFormState(variant) : undefined);
+  const errors = validate(form, options, isEdit, takenCombinations, variant?.sku ?? "", isEdit ? toFormState(variant) : undefined, unit);
+  const loose = isLooseUnit(unit);
+  const unitShort = shortUnit(unit);
   const shown: Errors = showErrors ? errors : {};
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
@@ -204,6 +217,7 @@ export const VariantModal: React.FC<VariantModalProps> = ({
                   value={form.barcode}
                   error={!!shown.barcode}
                   onChange={(e) => set("barcode", e.target.value.toUpperCase())}
+                  placeholder={isEdit ? "" : "Leave empty to get one"}
                 />
                 <FieldError message={shown.barcode} />
               </div>
@@ -219,6 +233,14 @@ export const VariantModal: React.FC<VariantModalProps> = ({
                 <FieldError message={shown.gtin} />
               </div>
             </div>
+            {savedBarcode && (
+              <div>
+                <BarcodeView value={savedBarcode} showDownload={productActive} fileName={variant?.sku} />
+                {form.barcode.trim().toUpperCase() !== savedBarcode.toUpperCase() && (
+                  <p className="mt-1 text-xs text-gray-500">The picture shows the saved barcode until you save.</p>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
@@ -342,19 +364,22 @@ export const VariantModal: React.FC<VariantModalProps> = ({
                 <Label htmlFor="variant-stock">{isEdit ? "Stock" : "Initial stock"}</Label>
                 {isEdit ? (
                   <>
-                    <Input id="variant-stock" value={numText(variant?.stock_quantity)} disabled />
+                    <Input id="variant-stock" value={formatQuantity(variant?.stock_quantity ?? 0, unit)} disabled />
                     <p className="mt-1 text-xs text-gray-500">Change stock from Inventory</p>
                   </>
                 ) : (
                   <>
-                    <Input
-                      type="number"
-                      id="variant-stock"
-                      value={form.stock_quantity}
-                      error={!!shown.stock_quantity}
-                      onChange={(e) => set("stock_quantity", e.target.value)}
-                      placeholder="0"
-                    />
+                    <UnitSuffix unit={unitShort}>
+                      <Input
+                        type={loose ? "text" : "number"}
+                        inputMode={loose ? "decimal" : undefined}
+                        id="variant-stock"
+                        value={form.stock_quantity}
+                        error={!!shown.stock_quantity}
+                        onChange={(e) => set("stock_quantity", e.target.value)}
+                        placeholder="0"
+                      />
+                    </UnitSuffix>
                     <FieldError message={shown.stock_quantity} />
                   </>
                 )}
@@ -363,45 +388,24 @@ export const VariantModal: React.FC<VariantModalProps> = ({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <Label htmlFor="variant-pack-size">Pack size</Label>
-                <Input
-                  type="number"
-                  id="variant-pack-size"
-                  value={form.pack_size}
-                  error={!!shown.pack_size}
-                  onChange={(e) => set("pack_size", e.target.value)}
-                />
-                <FieldError message={shown.pack_size} />
-              </div>
-              <div>
                 <Label htmlFor="variant-reorder-level">Reorder level (blank uses the product&apos;s)</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  id="variant-reorder-level"
-                  value={form.reorder_level}
-                  error={!!shown.reorder_level}
-                  onChange={(e) => set("reorder_level", e.target.value)}
-                  placeholder="Product's level"
-                />
+                <UnitSuffix unit={unitShort}>
+                  <Input
+                    type={loose ? "text" : "number"}
+                    inputMode={loose ? "decimal" : undefined}
+                    min={loose ? undefined : "0"}
+                    id="variant-reorder-level"
+                    value={form.reorder_level}
+                    error={!!shown.reorder_level}
+                    onChange={(e) => set("reorder_level", e.target.value)}
+                    placeholder="Product's level"
+                  />
+                </UnitSuffix>
                 <FieldError message={shown.reorder_level} />
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                   Customers see &quot;Only N left&quot; when stock is at or below this number.
                 </p>
               </div>
-              {MEASURES.map((m) => (
-                <div key={m.key}>
-                  <Label htmlFor={`variant-${m.key}`}>{m.label}</Label>
-                  <Input
-                    type="number"
-                    id={`variant-${m.key}`}
-                    value={form.measures[m.key]}
-                    error={!!shown[m.key]}
-                    onChange={(e) => set("measures", { ...form.measures, [m.key]: e.target.value })}
-                  />
-                  <FieldError message={shown[m.key]} />
-                </div>
-              ))}
             </div>
 
             <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">

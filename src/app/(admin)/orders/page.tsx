@@ -17,8 +17,8 @@ import {
   ORDER_STATUS_OPTIONS,
   ORDER_STATUS_COLORS,
   PAYMENT_STATUS_COLORS,
-  getPaymentMethodLabel,
 } from "@/services/order.service";
+import { isCounterBill, ORDER_PAYMENT_METHOD_FILTERS, paymentMethodText } from "@/utils/orderActions";
 import { formatCurrency } from "@/utils/helpers/helperfn";
 import Select from "@/components/form/Select";
 import PermissionGuard from "@/components/auth/PermissionGuard";
@@ -28,15 +28,6 @@ const PAYMENT_STATUS_FILTER_OPTIONS = [
   { value: "pending", label: "Pending" },
   { value: "paid", label: "Paid" },
   { value: "failed", label: "Failed" },
-];
-
-const PAYMENT_METHOD_FILTER_OPTIONS = [
-  { value: "", label: "All Methods" },
-  { value: "cod", label: "COD" },
-  { value: "online", label: "Online" },
-  { value: "cash", label: "Cash" },
-  { value: "card", label: "Card" },
-  { value: "upi", label: "UPI" },
 ];
 
 const SOURCE_FILTER_OPTIONS = [
@@ -152,7 +143,7 @@ function OrdersPageContent() {
 
               {/* Payment Method Filter */}
               <Select
-                options={PAYMENT_METHOD_FILTER_OPTIONS}
+                options={ORDER_PAYMENT_METHOD_FILTERS}
                 value={filters.payment_method || ""}
                 onChange={(val) => handleFilterChange("payment_method", val)}
                 placeholder="All Methods"
@@ -248,6 +239,9 @@ function OrdersPageContent() {
                         <span className="font-medium text-gray-800 dark:text-white/90">
                           {order.order_number}
                         </span>
+                        {isCounterBill(order) && order.invoice_number && (
+                          <p className="text-xs text-gray-500">{order.invoice_number}</p>
+                        )}
                       </TableCell>
                       <TableCell className="px-6 py-4">
                         <div>
@@ -268,8 +262,8 @@ function OrdersPageContent() {
                       <TableCell className="px-6 py-4 text-center">
                         <div className="flex flex-col items-center gap-1">
                           {getStatusBadge(order.payment_status, PAYMENT_STATUS_COLORS)}
-                          <span className="text-xs text-gray-500 uppercase">
-                            {getPaymentMethodLabel(order.payment_method)}
+                          <span className="text-xs text-gray-500">
+                            {paymentMethodText(order.payment_method)}
                           </span>
                         </div>
                       </TableCell>

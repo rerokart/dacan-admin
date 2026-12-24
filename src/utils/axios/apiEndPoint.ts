@@ -86,6 +86,11 @@ export const API_ROUTES = {
   // Hardware specification fields and their pick lists (Phase 16)
   SPEC_FIELDS: {
     LIST: "spec-fields",
+    CREATE: "spec-fields",
+    /** PUT / DELETE one custom field */
+    FIELD: (fieldKey: string) => `spec-fields/${fieldKey}`,
+    FIELDS_ORDER: "spec-fields/order",
+    GROUP_RENAME: "spec-fields/groups/rename",
     ADD_VALUE: (fieldKey: string) => `spec-fields/${fieldKey}/values`,
     VALUE: (id: string) => `spec-fields/values/${id}`,
     ORDER: (fieldKey: string) => `spec-fields/${fieldKey}/values/order`,
@@ -172,6 +177,14 @@ export const API_ROUTES = {
     SALES: "analytics/sales",
   },
 
+  // POS reports (analytics.view): counter (POS) sales only, India days
+  POS_REPORTS: {
+    /** GET: daily sales by payment method as JSON; date_from, date_to (YYYY-MM-DD) */
+    DAILY_SALES: "reports/pos/daily-sales",
+    /** GET: one report as .xlsx (daily-sales, returns, cancelled-bills); both dates required */
+    FILE: (key: string) => `reports/pos/${encodeURIComponent(key)}.xlsx`,
+  },
+
   // POS
   POS: {
     PRODUCTS: "pos/products",
@@ -179,6 +192,27 @@ export const API_ROUTES = {
     CREATE_CUSTOMER: "pos/customers",
     CREATE_ORDER: "pos/orders/offline",
     QUOTE: "pos/quote",
+    /** GET: the Sales list (pos.view); India-day dates, q, status, payment_method, page, limit */
+    BILLS: "pos/bills",
+    /** GET: one counter bill, the Bill shape (pos.view) */
+    BILL: (id: string) => `pos/bills/${encodeURIComponent(id)}`,
+    /** GET: the bill's A4 PDF as a download (pos.view) */
+    BILL_PDF: (id: string) => `pos/bills/${encodeURIComponent(id)}/pdf`,
+    /** POST { reason }: same-day cancel (pos.cancel) */
+    BILL_CANCEL: (id: string) => `pos/bills/${encodeURIComponent(id)}/cancel`,
+    /** POST { email }: the bill's A4 PDF by email (pos.create, 10 a minute) */
+    BILL_EMAIL: (id: string) => `pos/bills/${encodeURIComponent(id)}/email`,
+    /** POST: what a return would credit, before saving (pos.return; not audited) */
+    RETURN_QUOTE: "pos/returns/quote",
+    /**
+     * POST: save a return with its credit note (pos.return; a late return also needs settings.edit).
+     * GET: the Returns list (pos.view); India-day dates, q, page, limit, as the Sales list.
+     */
+    RETURNS: "pos/returns",
+    /** GET: one credit note for a reprint (pos.view) */
+    RETURN: (id: string) => `pos/returns/${encodeURIComponent(id)}`,
+    /** GET: the credit note's A4 PDF as a download (pos.view) */
+    RETURN_PDF: (id: string) => `pos/returns/${encodeURIComponent(id)}/pdf`,
   },
 
   // Banners
@@ -198,6 +232,8 @@ export const API_ROUTES = {
     GST_RATE: (id: string | number) => `settings/gst-rates/${id}`,
     HSN_CODES: "settings/hsn-codes",
     HSN_CODE: (code: string) => `settings/hsn-codes/${encodeURIComponent(code)}`,
+    INVOICE: "settings/invoice",
+    RETURNS: "settings/returns",
   },
 
   // Wishlists

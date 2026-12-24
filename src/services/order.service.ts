@@ -1,5 +1,6 @@
 import { defaultAxios } from "@/utils/axios/default.axios";
 import { API_ROUTES } from "@/utils/axios/apiEndPoint";
+import type { BillPayment } from "@/services/posBills.service";
 
 // Types
 export interface OrderItem {
@@ -15,7 +16,10 @@ export interface OrderItem {
     variant_name: string;
     variant_type: string;
   };
+  /** Up to 3 decimals for a loose unit (2.5 m on a counter bill) */
   quantity: number;
+  /** The product's unit, for "2.5 m"; absent on older answers (plain number then) */
+  unit_of_measure?: string | null;
   unit_price: number;
   subtotal: number;
   /** C3 tax breakup: absent or null on legacy orders */
@@ -83,7 +87,8 @@ export interface Order {
   round_off?: number | null;
   store_gstin?: string | null;
   store_state?: string | null;
-  payment_method: "cod" | "online" | "cash" | "card" | "upi";
+  /** "split" when more than one method paid a counter bill; "credit_note" when exchange credit paid it all */
+  payment_method: "cod" | "online" | "cash" | "card" | "upi" | "split" | "credit_note";
   payment_status: "pending" | "paid" | "failed" | "refunded";
   order_status:
     | "placed"
@@ -93,6 +98,13 @@ export interface Order {
     | "delivered"
     | "cancelled";
   source: "online" | "offline";
+  /** Counter bills: "RK/26-27/00001"; null on online orders and older bills */
+  invoice_number?: string | null;
+  /** Set when a counter bill was cancelled from POS sales */
+  cancelled_at?: string | null;
+  cancel_reason?: string | null;
+  /** Counter bills only, in the order they were taken; [] for online orders */
+  payments?: BillPayment[];
   pos_user_id?: string;
   notes?: string;
   razorpay_order_id?: string;
@@ -172,13 +184,6 @@ export const orderService = {
     );
     return response.order;
   },
-
-  getOrderInvoice: async (id: string | number): Promise<Blob> => {
-    const response = await defaultAxios.get(API_ROUTES.ORDERS.INVOICE(id), {
-      responseType: "blob",
-    });
-    return response as unknown as Blob;
-  },
 };
 
 export const ORDER_STATUS_OPTIONS = [
@@ -195,18 +200,6 @@ export const PAYMENT_STATUS_OPTIONS = [
   { value: "paid", label: "Paid" },
   { value: "failed", label: "Failed" },
 ];
-
-// Display labels for every payment method the backend can store
-export const PAYMENT_METHOD_LABELS: Record<string, string> = {
-  cod: "COD",
-  online: "Online",
-  cash: "Cash",
-  card: "Card",
-  upi: "UPI",
-};
-
-export const getPaymentMethodLabel = (method?: string | null): string =>
-  method ? PAYMENT_METHOD_LABELS[method] ?? method : "—";
 
 export const ORDER_STATUS_COLORS: Record<string, string> = {
   placed: "warning",

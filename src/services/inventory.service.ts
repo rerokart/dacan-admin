@@ -21,7 +21,10 @@ export interface StockItem {
   sku: string;
   name: string;
   variant_info: string | null;
+  /** Up to 3 decimals for a loose unit (metre, feet, kg, g, litre). */
   stock_quantity: number;
+  /** The product's unit; decides decimals and the short unit shown. */
+  unit_of_measure?: string | null;
   /** Effective reorder level: the variant's, else the product's, else 10. */
   reorder_level: number;
   /** Alias of reorder_level kept by the server for older builds. */
@@ -43,6 +46,7 @@ export type MovementReason =
   | "initial_stock"
   | "product_edit"
   | "payment_hold_release"
+  | "return_damaged"
   | "unspecified";
 
 export interface MovementItem {
@@ -57,6 +61,7 @@ export interface MovementItem {
   quantity_change: number;
   quantity_before: number;
   quantity_after: number;
+  unit_of_measure?: string | null;
   admin: { id: string; name: string } | null;
   order_id: string | null;
   reference_type: string | null;
@@ -97,6 +102,7 @@ export interface ArrivalItem {
   variant_label: string | null;
   sku: string | null;
   quantity: number;
+  unit_of_measure?: string | null;
   supplier_name: string | null;
   batch_no: string | null;
   manufactured_on: string | null;
@@ -163,6 +169,7 @@ export interface ExpiringItem {
   /** Negative when already expired. */
   days_left: number;
   remaining_quantity: number;
+  unit_of_measure?: string | null;
 }
 
 export interface ExpiringResponse {

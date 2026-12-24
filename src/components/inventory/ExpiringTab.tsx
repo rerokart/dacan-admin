@@ -6,6 +6,7 @@ import Select from "@/components/form/Select";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { useExpiring } from "@/hooks/useArrivals";
 import { formatDate } from "@/utils/helpers/helperfn";
+import { formatQuantity } from "@/utils/quantity";
 import Pager from "./Pager";
 
 const TH = "px-4 py-3 text-sm font-medium text-gray-500 dark:text-gray-400";
@@ -92,7 +93,7 @@ export default function ExpiringTab() {
                         {expired ? `Expired ${Math.abs(r.days_left)} days ago` : r.days_left}
                       </TableCell>
                       <TableCell className="px-4 py-3 text-center text-sm font-semibold text-gray-900 dark:text-white">
-                        {r.remaining_quantity}
+                        {formatQuantity(r.remaining_quantity, r.unit_of_measure)}
                       </TableCell>
                     </TableRow>
                   );

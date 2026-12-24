@@ -2,6 +2,7 @@
 
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import React, { useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import Badge from "@/components/ui/badge/Badge";
 import {
@@ -16,12 +17,20 @@ import {
   PAYMENT_STATUS_OPTIONS,
   ORDER_STATUS_COLORS,
   PAYMENT_STATUS_COLORS,
-  getPaymentMethodLabel,
 } from "@/services/order.service";
 import { formatCurrency } from "@/utils/helpers/helperfn";
 import Select from "@/components/form/Select";
 import PermissionGuard from "@/components/auth/PermissionGuard";
 import Can from "@/components/auth/Can";
+import { formatQuantity } from "@/utils/quantity";
+import { usePermissions } from "@/context/AuthContext";
+import { formatIndiaDateTime } from "@/utils/indiaTime";
+import {
+  isCounterBill,
+  paymentMethodText,
+  paymentRowText,
+  showDownloadInvoice,
+} from "@/utils/orderActions";
 
 const formatDate = (dateStr: string | undefined) => {
   if (!dateStr) return "—";
@@ -41,6 +50,7 @@ function OrderDetailPageContent() {
   const orderId = params.id as string;
 
   const { data: order, isLoading, error } = useOrder(orderId);
+  const { can } = usePermissions();
   const { mutate: updateStatus, isPending: isUpdating } = useUpdateOrderStatus();
   const { mutate: cancelOrder, isPending: isCancelling } = useCancelOrder();
   const { mutate: updatePaymentStatus, isPending: isUpdatingPayment } = useUpdatePaymentStatus();
@@ -95,7 +105,10 @@ function OrderDetailPageContent() {
     );
   }
 
-  const canCancel = ["placed", "confirmed", "shipped", "out_for_delivery"].includes(order.order_status);
+  // Counter (POS) bills change only from POS sales: no status, cancel or payment edits here.
+  const counterBill = isCounterBill(order);
+  const canCancel =
+    !counterBill && ["placed", "confirmed", "shipped", "out_for_delivery"].includes(order.order_status);
   // New orders carry the tax breakup; a null flag marks a legacy order (single GST row).
   const hasBreakup = order.prices_include_gst != null;
 
@@ -124,33 +137,60 @@ function OrderDetailPageContent() {
                 {order.source}
               </Badge>
             </div>
+            {counterBill && order.invoice_number && (
+              <p className="mt-1 text-sm font-medium text-gray-700 dark:text-gray-300">
+                Invoice {order.invoice_number}
+              </p>
+            )}
             <p className="mt-1 text-sm text-gray-500">
               Placed on {formatDate(order.created_at)}
             </p>
+            {counterBill && order.cancelled_at && (
+              <p className="mt-1 text-sm text-red-600">
+                Cancelled {formatIndiaDateTime(order.cancelled_at)}
+                {order.cancel_reason ? `: ${order.cancel_reason}` : ""}
+              </p>
+            )}
           </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => downloadInvoice(orderId)}
-              disabled={isDownloading}
-              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              {isDownloading ? "Downloading..." : "Download Invoice"}
-            </button>
-            <Can permission="orders.edit">
+          <div className="flex flex-wrap gap-2">
+            {showDownloadInvoice(order, can("pos.view")) && (
               <button
-                onClick={() => {
-                  setNewStatus(order.order_status);
-                  setStatusNotes("");
-                  setShowStatusModal(true);
-                }}
-                className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
+                onClick={() =>
+                  downloadInvoice({ id: order.id, number: order.invoice_number || order.order_number })
+                }
+                disabled={isDownloading}
+                className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300"
               >
-                Update Status
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                {isDownloading ? "Downloading..." : "Download invoice"}
               </button>
-            </Can>
+            )}
+            {counterBill && (
+              <Can permission="pos.view">
+                <Link
+                  href={`/pos/sales?bill=${encodeURIComponent(order.id)}`}
+                  className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
+                >
+                  Open in POS sales
+                </Link>
+              </Can>
+            )}
+            {!counterBill && (
+              <Can permission="orders.edit">
+                <button
+                  onClick={() => {
+                    setNewStatus(order.order_status);
+                    setStatusNotes("");
+                    setShowStatusModal(true);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
+                >
+                  Update Status
+                </button>
+              </Can>
+            )}
             {canCancel && (
               <Can permission="orders.edit">
                 <button
@@ -218,7 +258,7 @@ function OrderDetailPageContent() {
                     </div>
                     <div className="text-right">
                       <p className="font-medium text-gray-900 dark:text-white">
-                        {formatCurrency(item.unit_price)} x {item.quantity}
+                        {formatCurrency(item.unit_price)} x {formatQuantity(item.quantity, item.unit_of_measure)}
                       </p>
                       <p className="text-sm text-gray-500">
                         {formatCurrency(item.subtotal)}
@@ -367,8 +407,8 @@ function OrderDetailPageContent() {
               <div className="space-y-2">
                 <div className="flex justify-between">
                   <span className="text-gray-500">Method</span>
-                  <span className="font-medium text-gray-900 dark:text-white uppercase">
-                    {getPaymentMethodLabel(order.payment_method)}
+                  <span className="font-medium text-gray-900 dark:text-white">
+                    {paymentMethodText(order.payment_method)}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
@@ -388,17 +428,37 @@ function OrderDetailPageContent() {
                     </span>
                   </div>
                 )}
-                <Can permission="orders.manage">
-                  <button
-                    onClick={() => {
-                      setNewPaymentStatus(order.payment_status ?? "");
-                      setShowPaymentModal(true);
-                    }}
-                    className="mt-3 w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-                  >
-                    Update Payment Status
-                  </button>
-                </Can>
+                {counterBill && (order.payments?.length ?? 0) > 0 && (
+                  <div className="space-y-2 border-t border-gray-100 pt-2 dark:border-gray-800">
+                    {order.payments!.map((payment, index) => {
+                      const text = paymentRowText(payment);
+                      return (
+                        <div key={`${payment.method}-${index}`} className="text-sm">
+                          <div className="flex justify-between gap-2">
+                            <span className="text-gray-700 dark:text-gray-300">{text.label}</span>
+                            <span className="font-medium text-gray-900 dark:text-white">
+                              {formatCurrency(payment.amount)}
+                            </span>
+                          </div>
+                          {text.detail && <p className="text-xs text-gray-500">{text.detail}</p>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {!counterBill && (
+                  <Can permission="orders.manage">
+                    <button
+                      onClick={() => {
+                        setNewPaymentStatus(order.payment_status ?? "");
+                        setShowPaymentModal(true);
+                      }}
+                      className="mt-3 w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                    >
+                      Update Payment Status
+                    </button>
+                  </Can>
+                )}
               </div>
             </div>
 
@@ -442,7 +502,7 @@ function OrderDetailPageContent() {
       </div>
 
       {/* Update Status Modal */}
-      {showStatusModal && (
+      {showStatusModal && !counterBill && (
         <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/50">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 dark:bg-gray-900">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -492,7 +552,7 @@ function OrderDetailPageContent() {
       )}
 
       {/* Cancel Order Modal */}
-      {showCancelModal && (
+      {showCancelModal && !counterBill && (
         <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/50">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 dark:bg-gray-900">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -533,7 +593,7 @@ function OrderDetailPageContent() {
       )}
 
       {/* Update Payment Status Modal */}
-      {showPaymentModal && (
+      {showPaymentModal && !counterBill && (
         <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/50">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 dark:bg-gray-900">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">

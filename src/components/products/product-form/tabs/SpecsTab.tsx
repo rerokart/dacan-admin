@@ -7,7 +7,8 @@ export default function SpecsTab({
   set,
   errors,
   optionFields,
-}: TabProps & { optionFields?: Set<string> }) {
+  savedSpecKeys,
+}: TabProps & { optionFields?: Set<string>; savedSpecKeys?: readonly string[] }) {
   return (
     <div className="space-y-8">
       <div>
@@ -20,6 +21,7 @@ export default function SpecsTab({
           onChange={(hardware) => set("hardware", hardware)}
           errors={errors}
           optionFields={optionFields}
+          savedKeys={savedSpecKeys}
         />
       </div>
       <div>

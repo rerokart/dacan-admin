@@ -32,6 +32,7 @@ import {
   Bar,
 } from "recharts";
 import PermissionGuard from "@/components/auth/PermissionGuard";
+import PosDailySales from "@/components/reports/PosDailySales";
 
 const COLORS = ["#8b5cf6", "#06b6d4", "#10b981", "#f59e0b", "#ef4444", "#ec4899"];
 
@@ -377,6 +378,9 @@ function ReportsPageContent() {
             </div>
           </>
         ) : null}
+
+        {/* Counter (POS) sales by payment method, India days, with the POS Excel downloads */}
+        <PosDailySales />
       </div>
     </div>
   );

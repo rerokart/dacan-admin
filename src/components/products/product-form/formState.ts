@@ -1,7 +1,9 @@
-import { MEASURES, type MeasureKey, num, numText, toText } from "@/utils/productFormat";
+import { num, numText, toText } from "@/utils/productFormat";
 import { DISCOUNT_KEYS, MAX_TAGS, TAG_MAX, TAG_MIN } from "@/utils/productRules";
 import type { Product, UpdateProductRequest, WritableProductStatus } from "@/services/product.service";
-import { SPEC_FIELD_ORDER, formatAmount } from "@/utils/specFields";
+import { formatAmount, orderByCatalogue } from "@/utils/specFields";
+import { quantityField } from "@/utils/quantity";
+import { cleanYoutubeUrl } from "../story/storyRules";
 
 // ---------------------------------------------------------------------------
 // Form state
@@ -22,6 +24,10 @@ export interface SpecRow {
 export interface HardwareEntry {
   value: string;
   unit: string;
+  /** The saved row's name and group (loaded rows only): used when the catalogue doesn't
+   *  know the field any more and the row moves to "Other specifications". */
+  name?: string;
+  group?: string;
 }
 
 /** Field keys of the options this product uses: those fields "vary by option". */
@@ -67,7 +73,6 @@ export type FormState = {
   low_stock_threshold: string;
   barcode: string;
   gtin: string;
-  pack_size: string;
   // Identity
   model_number: string;
   mpn: string;
@@ -75,6 +80,8 @@ export type FormState = {
   country_of_origin: string;
   hsn_code: string;
   unit_of_measure: string;
+  /** Can be taken back at the counter; untick for cut wire and the like */
+  is_returnable: boolean;
   tags: string[];
   /** A tag typed but not yet committed with Enter / comma / blur; committed on Save. */
   tag_draft: string;
@@ -89,6 +96,8 @@ export type FormState = {
   warranty_provider: string;
   warranty_type: string;
   warranty_conditions: string;
+  /** Product story video: a YouTube link */
+  story_video_url: string;
   // Specifications: hardware fields by key, then the free rows
   hardware: Record<string, HardwareEntry>;
   specifications: SpecRow[];
@@ -96,8 +105,7 @@ export type FormState = {
   min_order_qty: string;
   max_order_qty: string;
   order_qty_step: string;
-} & Record<TextBlockKey, string> &
-  Record<MeasureKey, string>;
+} & Record<TextBlockKey, string>;
 
 export const defaultVariantOf = (product?: Product) =>
   product?.default_variant_id
@@ -125,22 +133,19 @@ export const toFormState = (product?: Product): FormState => {
     quarterly_discount: numText(variant?.quarterly_discount),
     // String(Number()) so "18.00" and 18 match the rate list's values.
     gst_rate: product?.gst_rate == null ? "" : String(Number(product.gst_rate)),
-    stock_quantity: numText(variant?.stock_quantity ?? product?.stock_quantity),
-    low_stock_threshold: numText(product?.low_stock_threshold ?? 10),
+    // Through thousandths, so a server float like 0.30000000000000004 reads "0.3".
+    stock_quantity: quantityField(variant?.stock_quantity ?? product?.stock_quantity),
+    low_stock_threshold: quantityField(product?.low_stock_threshold ?? 10),
     barcode: variant?.barcode ?? "",
     gtin: variant?.gtin ?? "",
-    pack_size: numText(variant?.pack_size ?? 1),
-    weight_g: numText(variant?.weight_g),
-    package_length_mm: numText(variant?.package_length_mm),
-    package_width_mm: numText(variant?.package_width_mm),
-    package_height_mm: numText(variant?.package_height_mm),
-    package_weight_g: numText(variant?.package_weight_g),
     model_number: product?.model_number ?? "",
     mpn: product?.mpn ?? "",
     manufacturer: product?.manufacturer ?? "",
     country_of_origin: product?.country_of_origin ?? "",
     hsn_code: product?.hsn_code ?? "",
     unit_of_measure: product?.unit_of_measure ?? "piece",
+    // A new product, or an answer without the key, is returnable (the column default).
+    is_returnable: product?.is_returnable ?? true,
     tags: product?.tags ?? [],
     tag_draft: "",
     short_description: product?.short_description ?? "",
@@ -158,12 +163,16 @@ export const toFormState = (product?: Product): FormState => {
     warranty_provider: product?.warranty_provider ?? "",
     warranty_type: product?.warranty_type ?? "",
     warranty_conditions: product?.warranty_conditions ?? "",
+    story_video_url: product?.story_video_url ?? "",
     // A field that varies by option is not kept here: the next save of the
     // specifications drops its product-level row (the option shows it).
     hardware: Object.fromEntries(
       (product?.specifications ?? [])
         .filter((s) => s.field_key && !optionFieldKeys(product).has(s.field_key))
-        .map((s) => [s.field_key as string, { value: s.value ?? "", unit: s.unit ?? "" }])
+        .map((s) => [
+          s.field_key as string,
+          { value: s.value ?? "", unit: s.unit ?? "", name: s.name ?? "", group: s.group_name ?? "" },
+        ])
     ),
     specifications: (product?.specifications ?? [])
       .filter((s) => !s.field_key)
@@ -177,6 +186,26 @@ export const toFormState = (product?: Product): FormState => {
     max_order_qty: numText(product?.max_order_qty),
     order_qty_step: numText(product?.order_qty_step ?? 1),
   };
+};
+
+/**
+ * Hardware entries of fields the loaded catalogue doesn't know (should not happen)
+ * become free rows at the end of "Other specifications", with their saved name, group,
+ * value and unit, so nothing is lost on save. `knownKeys`: the field keys of GET
+ * spec-fields; empty (not loaded) moves nothing. Returns the same state when nothing moves.
+ */
+export const moveUnknownFields = (state: FormState, knownKeys: readonly string[]): FormState => {
+  if (knownKeys.length === 0) return state;
+  const known = new Set(knownKeys);
+  const unknown = Object.keys(state.hardware).filter((key) => !known.has(key));
+  if (unknown.length === 0) return state;
+  const hardware = { ...state.hardware };
+  const moved: SpecRow[] = unknown.map((key) => {
+    const entry = hardware[key];
+    delete hardware[key];
+    return { group_name: entry.group ?? "", name: entry.name || key, value: entry.value, unit: entry.unit };
+  });
+  return { ...state, hardware, specifications: [...state.specifications, ...moved] };
 };
 
 // ---------------------------------------------------------------------------
@@ -215,8 +244,6 @@ export const PRICING_KEYS = [
   "stock_quantity",
   "barcode",
   "gtin",
-  "pack_size",
-  ...MEASURES.map((m) => m.key),
 ] as const satisfies readonly (keyof FormState)[];
 
 /**
@@ -242,11 +269,14 @@ const list = (items: string[]): string[] => items.map((i) => i.trim()).filter(Bo
  * `withCost`: only admins with products.view_cost may send cost_price at all
  * (the key alone, even null, is refused with 403 otherwise); the same goes for cost_gst_rate
  * and the three supplier discounts.
+ * `fieldOrder`: specification field keys in catalogue order (GET spec-fields), for the
+ * order of the hardware rows.
  */
 export const toPayload = (
   state: FormState,
   pricing: boolean,
-  withCost: boolean
+  withCost: boolean,
+  fieldOrder: readonly string[] = []
 ): UpdateProductRequest => {
   const warrantyOn = state.warranty_available;
   const payload: UpdateProductRequest = {
@@ -263,6 +293,8 @@ export const toPayload = (
     country_of_origin: toText(state.country_of_origin),
     hsn_code: toText(state.hsn_code),
     unit_of_measure: state.unit_of_measure,
+    // Always in the payload: create sends it, the edit diff only when it changed.
+    is_returnable: state.is_returnable,
     tags: tagsWithDraft(state),
     short_description: state.short_description.trim(),
     description: state.description.trim(),
@@ -279,7 +311,9 @@ export const toPayload = (
     warranty_provider: warrantyOn ? toText(state.warranty_provider) : null,
     warranty_type: warrantyOn ? toText(state.warranty_type) : null,
     warranty_conditions: warrantyOn ? toText(state.warranty_conditions) : null,
-    specifications: [...hardwareRows(state), ...state.specifications
+    // The clean link the server stores; a bad link is caught by validate (the server re-checks).
+    story_video_url: cleanYoutubeUrl(state.story_video_url) ?? toText(state.story_video_url),
+    specifications: [...hardwareRows(state, fieldOrder), ...state.specifications
       .filter((s) => s.name.trim() || s.value.trim())
       .map((s) => ({
         group_name: toText(s.group_name),
@@ -309,17 +343,20 @@ export const toPayload = (
     payload.b2b_price = num(state.b2b_price);
     payload.barcode = toText(state.barcode);
     payload.gtin = toText(state.gtin);
-    // pack_size may never be null
-    payload.pack_size = num(state.pack_size) ?? 1;
-    for (const m of MEASURES) payload[m.key] = num(state[m.key]);
+    // Pack size, weight and package sizes are no longer on the form and never sent, so saved
+    // values stay as they are (product size and weight go in Specifications).
   }
   return payload;
 };
 
-/** Filled hardware fields as specification rows, in catalogue order (the server
- *  fills name and group from the field). */
-const hardwareRows = (state: FormState) =>
-  SPEC_FIELD_ORDER.filter((key) => state.hardware[key]?.value.trim()).map((key) => {
+/** Filled hardware fields as specification rows, in catalogue order (`fieldOrder`: the
+ *  field keys of GET spec-fields; keys it lacks follow A to Z). The server fills name
+ *  and group from the field. */
+const hardwareRows = (state: FormState, fieldOrder: readonly string[]) =>
+  orderByCatalogue(
+    Object.keys(state.hardware).filter((key) => state.hardware[key]?.value.trim()),
+    fieldOrder
+  ).map((key) => {
     const entry = state.hardware[key];
     const value = entry.value.trim();
     return {

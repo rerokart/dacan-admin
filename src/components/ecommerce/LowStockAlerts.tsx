@@ -12,6 +12,7 @@ import Badge from "../ui/badge/Badge";
 import Can from "@/components/auth/Can";
 import { useLowStockAlerts } from "@/hooks/useDashboard";
 import { ROUTES } from "@/utils/constants/NavigationRoutes";
+import { formatQuantity } from "@/utils/quantity";
 
 function LowStockAlertsContent() {
   const { data: lowStockItems, isLoading, isError, error } = useLowStockAlerts();
@@ -129,11 +130,11 @@ function LowStockAlertsContent() {
                           : "text-gray-800 dark:text-white/90"
                       }`}
                     >
-                      {item.currentStock}
+                      {formatQuantity(item.currentStock, item.unit)}
                     </span>
                   </TableCell>
                   <TableCell className="py-3 text-gray-500 text-theme-sm dark:text-gray-400">
-                    {item.threshold}
+                    {formatQuantity(item.threshold, item.unit)}
                   </TableCell>
                   <TableCell className="py-3">
                     <Badge size="sm" color={getStatusColor(item.status)}>

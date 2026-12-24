@@ -1,4 +1,5 @@
 import Label from "@/components/form/Label";
+import Checkbox from "@/components/form/input/Checkbox";
 import Input from "@/components/form/input/InputField";
 import Select from "@/components/form/Select";
 import { COUNTRY_MAX, UNITS_OF_MEASURE } from "@/utils/productRules";
@@ -60,6 +61,17 @@ export default function IdentityTab({
       <div>
         <Label htmlFor="unit_of_measure">Unit of Measure</Label>
         <Select id="unit_of_measure" options={UNIT_OPTIONS} value={form.unit_of_measure} onChange={(val) => set("unit_of_measure", val)} />
+      </div>
+      <div className="pt-6">
+        <Checkbox
+          id="is_returnable"
+          label="Returnable"
+          checked={form.is_returnable}
+          onChange={(v) => set("is_returnable", v)}
+        />
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          Untick for items that can&apos;t be taken back, like cut wire
+        </p>
       </div>
       <div className="lg:col-span-2">
         <TagInput

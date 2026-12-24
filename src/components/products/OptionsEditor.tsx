@@ -5,7 +5,7 @@ import Label from "@/components/form/Label";
 import { useSaveOptions } from "@/hooks/useProducts";
 import { useSpecFields } from "@/hooks/useSpecFields";
 import type { SpecField } from "@/services/specFields.service";
-import { amountProblem, formatMeasure } from "@/utils/specFields";
+import { amountProblem, formatMeasure, optionFieldGroups } from "@/utils/specFields";
 import SpecValuePicker from "./spec-fields/SpecValuePicker";
 import {
   MAX_OPTIONS,
@@ -129,7 +129,8 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
     setOptions((prev) =>
       prev.map((o, i) => (i === index ? { ...o, pending, pendingUnit: pendingUnit ?? o.pendingUnit } : o))
     );
-  const { data: specFields } = useSpecFields();
+  const { data: specCatalogue } = useSpecFields();
+  const specFields = specCatalogue?.fields;
   const fieldOf = (option: DraftOption): SpecField | undefined =>
     option.field_key ? specFields?.find((f) => f.key === option.field_key) : undefined;
   /** The text a pending entry adds: a measure as "25 mm"; null when there is nothing valid. */
@@ -263,13 +264,21 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
                   <option value="">Custom (type a name)</option>
                   {/* While the fields load, keep showing the option's own field */}
                   {option.field_key && !fieldOf(option) && <option value={option.field_key}>{option.name}</option>}
-                  {(specFields ?? [])
-                    .filter((f) => f.kind !== "count")
-                    .filter((f) => f.key === option.field_key || !options.some((o) => o.field_key === f.key))
-                    .map((f) => (
-                      <option key={f.key} value={f.key}>
-                        {f.label}
-                      </option>
+                  {/* List and measure fields under their groups; a hidden field only for the option that uses it */}
+                  {specCatalogue &&
+                    optionFieldGroups(
+                      specCatalogue.fields,
+                      specCatalogue.groups,
+                      options.map((o) => o.field_key),
+                      option.field_key
+                    ).map(({ group, fields }) => (
+                      <optgroup key={group.name} label={group.name}>
+                        {fields.map((f) => (
+                          <option key={f.key} value={f.key}>
+                            {f.is_active ? f.label : `${f.label} (hidden in Settings)`}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                 </select>
               </div>

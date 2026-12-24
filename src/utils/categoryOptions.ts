@@ -1,4 +1,4 @@
-import type { Category } from "@/services/category.service";
+import type { Category, CreateCategoryRequest } from "@/services/category.service";
 
 export interface CategoryOption {
   value: string;
@@ -104,3 +104,88 @@ export const parentCategoryOptions = (
     onlyMainCategories: true,
   }),
 ];
+
+// ---------------------------------------------------------------------------
+// Two-step picker on the product form: Category, then Subcategory
+// ---------------------------------------------------------------------------
+
+const optionOf = (node: Category): CategoryOption => ({
+  value: node.id,
+  label: node.name + (STATUS_SUFFIX[node.status] ?? ""),
+});
+
+/** Finds a category anywhere in the tree, with its main (top-level) category. */
+const findWithMain = (
+  tree: Category[] | undefined,
+  id: string
+): { node: Category; main: Category } | null => {
+  if (!id) return null;
+  for (const main of tree ?? []) {
+    if (main.id === id) return { node: main, main };
+    const stack = [...(main.children ?? [])];
+    while (stack.length) {
+      const node = stack.shift() as Category;
+      if (node.id === id) return { node, main };
+      stack.push(...(node.children ?? []));
+    }
+  }
+  return null;
+};
+
+/** Main categories for the Category dropdown (names only, status suffix, no archived). */
+export const mainCategoryOptions = (tree: Category[] | undefined): CategoryOption[] =>
+  (tree ?? []).filter((node) => !node.parent_id && node.status !== "archived").map(optionOf);
+
+/** Subcategories of one main category for the Subcategory dropdown (no archived). */
+export const subcategoryOptions = (tree: Category[] | undefined, mainId: string): CategoryOption[] => {
+  const main = mainId ? (tree ?? []).find((node) => node.id === mainId) : undefined;
+  return (main?.children ?? []).filter((node) => node.status !== "archived").map(optionOf);
+};
+
+/** The main category a category sits under (itself for a main category); "" when unknown. */
+export const mainCategoryIdOf = (tree: Category[] | undefined, id: string): string =>
+  findWithMain(tree, id)?.main.id ?? "";
+
+const hiddenFromCustomers = (node: Category) => node.status !== "active" || !node.show_on_app;
+
+/**
+ * Warning when the product's subcategory, or the category above it, is not Active or not
+ * shown in the app: customers can't see the product, whatever its own status.
+ */
+export const hiddenCategoryWarning = (tree: Category[] | undefined, id: string): string | null => {
+  const found = findWithMain(tree, id);
+  if (!found) return null;
+  const hidden = [found.main, found.node].find(hiddenFromCustomers);
+  return hidden ? `Customers won't see this product: the category ${hidden.name} is hidden.` : null;
+};
+
+// ---------------------------------------------------------------------------
+// "+ Add new…" on the product form
+// ---------------------------------------------------------------------------
+
+const QUICK_NAME_MIN = 2;
+const QUICK_NAME_MAX = 255;
+
+/** Client check of a quick-added category name (the server re-checks). */
+export const quickAddNameProblem = (name: string): string | null => {
+  const trimmed = name.trim();
+  if (!trimmed) return "Enter a name";
+  if (trimmed.length < QUICK_NAME_MIN || trimmed.length > QUICK_NAME_MAX) {
+    return `Name must be ${QUICK_NAME_MIN}-${QUICK_NAME_MAX} characters`;
+  }
+  return null;
+};
+
+/**
+ * Request body for a category added from the product form: Active and shown in the app, on
+ * the website and in POS. Under a parent that isn't Active it starts as Draft, because the
+ * server refuses an Active subcategory there. The server picks the code and slug.
+ */
+export const quickAddCategoryRequest = (name: string, parent: Category | null): CreateCategoryRequest => ({
+  name: name.trim(),
+  parent_id: parent?.id ?? null,
+  status: parent && parent.status !== "active" ? "draft" : "active",
+  show_on_app: true,
+  show_on_web: true,
+  show_in_pos: true,
+});

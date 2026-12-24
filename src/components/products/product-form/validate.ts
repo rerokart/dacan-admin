@@ -14,9 +14,12 @@ import {
   isValidGtin,
   priceProblems,
 } from "@/utils/productRules";
-import { MEASURES, num } from "@/utils/productFormat";
+import { num } from "@/utils/productFormat";
+import { checkQuantity } from "@/utils/quantity";
+import type { SpecField } from "@/services/specFields.service";
 import { amountProblem, countProblem } from "@/utils/specFields";
 import { type FormState, type TabKey, normaliseTag, tagProblem } from "./formState";
+import { storyVideoProblem } from "../story/storyRules";
 
 // ---------------------------------------------------------------------------
 // Client checks (the server re-checks everything)
@@ -24,18 +27,28 @@ import { type FormState, type TabKey, normaliseTag, tagProblem } from "./formSta
 
 export type FieldErrors = Partial<Record<string, { tab: TabKey; message: string }>>;
 
-/** The saved selling price, MRP and minimum price (as form text) an edit is compared with. */
-export type SavedPrices = Pick<FormState, "price" | "original_price" | "min_selling_price" | "b2b_price">;
+/** The saved prices and barcode (as form text) an edit is compared with. */
+export type SavedPrices = Pick<FormState, "price" | "original_price" | "min_selling_price" | "b2b_price"> &
+  Partial<Pick<FormState, "barcode">>;
 
 const isWholeNumber = (value: string, min: number) =>
   value.trim() === "" || (Number.isInteger(Number(value)) && Number(value) >= min);
+
+/** Stock and reorder level: blank or 0 are fine; up to 3 decimals for a loose unit, whole otherwise. */
+const stockProblem = (value: string, unit: string): string | null => {
+  if (value.trim() === "") return null;
+  const checked = checkQuantity(value, unit, { allowZero: true });
+  return "error" in checked ? checked.error : null;
+};
 
 export const validate = (
   state: FormState,
   pricing: boolean,
   isCreate: boolean,
   baselineSku = "",
-  savedPrices?: SavedPrices
+  savedPrices?: SavedPrices,
+  /** The specification fields of GET spec-fields (labels and types); [] = not loaded */
+  specFields: readonly SpecField[] = []
 ): FieldErrors => {
   const errors: FieldErrors = {};
   const add = (field: string, tab: TabKey, message: string) => {
@@ -43,7 +56,7 @@ export const validate = (
   };
 
   if (!state.name.trim()) add("name", "basics", "Name is required");
-  if (!state.category_id) add("category_id", "basics", "Choose a category");
+  if (!state.category_id) add("category_id", "basics", "Choose a subcategory");
   // Create may leave the SKU blank (auto PRD-000123); an existing product always keeps one.
   // The format is only checked when the SKU changed, so a legacy SKU never blocks other edits.
   const skuNow = state.sku.trim().toUpperCase();
@@ -88,21 +101,21 @@ export const validate = (
       const problem = discountProblem(state[key]);
       if (problem) add(key, "pricing", problem);
     }
-    if (state.barcode.trim() && !BARCODE_PATTERN.test(state.barcode.trim())) {
+    // Like the server: a saved barcode can be changed but not cleared (a new one is made only on create).
+    if (!isCreate && !state.barcode.trim() && savedPrices?.barcode?.trim()) {
+      add("barcode", "pricing", "Every variant needs a barcode");
+    } else if (state.barcode.trim() && !BARCODE_PATTERN.test(state.barcode.trim())) {
       add("barcode", "pricing", "4-48 characters: A-Z, 0-9 and hyphens");
     }
     if (state.gtin.trim() && !isValidGtin(state.gtin.trim())) {
       add("gtin", "pricing", "8, 12, 13 or 14 digits with a valid check digit");
     }
-    if (!isWholeNumber(state.pack_size, 1)) add("pack_size", "pricing", "Whole number, 1 or more");
-    if (!isWholeNumber(state.stock_quantity, 0)) add("stock_quantity", "pricing", "Whole number, 0 or more");
-    for (const m of MEASURES) {
-      if (!isWholeNumber(state[m.key], 0)) add(m.key, "pricing", "Whole number, 0 or more");
-    }
+    // Stock is typed (and sent) only on create; on edit it changes from Inventory.
+    const stock = isCreate ? stockProblem(state.stock_quantity, state.unit_of_measure) : null;
+    if (stock) add("stock_quantity", "pricing", stock);
   }
-  if (!isWholeNumber(state.low_stock_threshold, 0)) {
-    add("low_stock_threshold", "pricing", "Reorder level must be a whole number, 0 or more");
-  }
+  const threshold = stockProblem(state.low_stock_threshold, state.unit_of_measure);
+  if (threshold) add("low_stock_threshold", "pricing", threshold);
 
   if (state.hsn_code.trim() && !HSN_PATTERN.test(state.hsn_code.trim())) {
     add("hsn_code", "identity", "4, 6 or 8 digits");
@@ -128,16 +141,19 @@ export const validate = (
     }
   }
 
-  // Hardware fields: a measurement has a unit; Number of holes is a count.
+  const videoProblem = storyVideoProblem(state.story_video_url);
+  if (videoProblem) add("story_video_url", "content", videoProblem);
+
+  // Hardware fields, by the field's type and label (built-in or custom, hidden too).
+  // Without the catalogue only an amount typed with a unit is checked; the server checks the rest.
   for (const [key, entry] of Object.entries(state.hardware)) {
     if (!entry.value.trim()) continue;
-    const label = key === "hole_count" ? "Number of holes" : key.replace(/_/g, " ");
+    const field = specFields.find((f) => f.key === key);
+    const fallback = key.replace(/_/g, " ");
+    const label = field?.label ?? fallback.charAt(0).toUpperCase() + fallback.slice(1);
+    const kind = field?.kind ?? (entry.unit ? "measure" : "list");
     const problem =
-      key === "hole_count"
-        ? countProblem(entry.value, label)
-        : entry.unit
-          ? amountProblem(entry.value, label.charAt(0).toUpperCase() + label.slice(1))
-          : null;
+      kind === "count" ? countProblem(entry.value, label) : kind === "measure" ? amountProblem(entry.value, label) : null;
     if (problem) add(`hw-${key}`, "specs", problem);
   }
 

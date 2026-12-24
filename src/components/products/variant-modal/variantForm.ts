@@ -8,7 +8,8 @@ import {
   isValidGtin,
   priceProblems,
 } from "@/utils/productRules";
-import { MEASURES, type MeasureKey, num, numText } from "@/utils/productFormat";
+import { num, numText } from "@/utils/productFormat";
+import { checkQuantity, quantityField } from "@/utils/quantity";
 import type { CreateVariantRequest, ProductOption, ProductVariant } from "@/services/product.service";
 
 // Form model for the variant modal: initial state, client checks and the request body.
@@ -31,18 +32,20 @@ export interface FormState {
   company_discount: string;
   cd_discount: string;
   quarterly_discount: string;
-  pack_size: string;
   /** Blank = use the product's level */
   reorder_level: string;
   stock_quantity: string;
   is_active: boolean;
-  measures: Record<MeasureKey, string>;
 }
 
 // Unlike productFormat.toText, this also upper-cases (barcodes).
 const text = (s: string): string | null => (s.trim() === "" ? null : s.trim().toUpperCase());
-const isWhole = (s: string, min: number) =>
-  s.trim() === "" || (Number.isInteger(Number(s)) && Number(s) >= min);
+/** Reorder level and add-time stock: blank or 0 are fine; up to 3 decimals for a loose unit, whole otherwise. */
+const quantityProblem = (s: string, unit: string): string | undefined => {
+  if (s.trim() === "") return undefined;
+  const checked = checkQuantity(s, unit, { allowZero: true });
+  return "error" in checked ? checked.error : undefined;
+};
 
 export const combinationKey = (valueIds: string[]) => [...valueIds].sort().join(",");
 
@@ -60,11 +63,9 @@ export const toFormState = (variant: ProductVariant | null): FormState => ({
   company_discount: numText(variant?.company_discount),
   cd_discount: numText(variant?.cd_discount),
   quarterly_discount: numText(variant?.quarterly_discount),
-  pack_size: numText(variant?.pack_size ?? 1),
-  reorder_level: numText(variant?.reorder_level),
+  reorder_level: quantityField(variant?.reorder_level),
   stock_quantity: "",
   is_active: variant?.is_active ?? true,
-  measures: Object.fromEntries(MEASURES.map((m) => [m.key, numText(variant?.[m.key])])) as Record<MeasureKey, string>,
 });
 
 export type Errors = Partial<Record<string, string>>;
@@ -76,7 +77,9 @@ export const validate = (
   taken: Set<string>,
   baselineSku = "",
   /** The saved variant's form state (edit) */
-  saved?: FormState
+  saved?: FormState,
+  /** The product's unit of measure: loose units (metre, kg, ...) take up to 3 decimals */
+  unit = "piece"
 ): Errors => {
   const errors: Errors = {};
   if (!isEdit) {
@@ -89,7 +92,10 @@ export const validate = (
   const skuBefore = baselineSku.trim().toUpperCase();
   if (isEdit && !sku && skuBefore) errors.sku = "SKU can't be empty";
   else if (sku && sku !== skuBefore && !SKU_PATTERN.test(sku)) errors.sku = "3-50 characters: A-Z, 0-9 and hyphens";
-  if (state.barcode.trim() && !BARCODE_PATTERN.test(state.barcode.trim().toUpperCase())) {
+  // Like the server: a saved barcode can be changed but not cleared.
+  if (isEdit && !state.barcode.trim() && saved?.barcode.trim()) {
+    errors.barcode = "Every variant needs a barcode";
+  } else if (state.barcode.trim() && !BARCODE_PATTERN.test(state.barcode.trim().toUpperCase())) {
     errors.barcode = "4-48 characters: A-Z, 0-9 and hyphens";
   }
   if (state.gtin.trim() && !isValidGtin(state.gtin.trim())) {
@@ -127,12 +133,10 @@ export const validate = (
     const problem = discountProblem(state[key]);
     if (problem) errors[key] = problem;
   }
-  if (!isWhole(state.pack_size, 1)) errors.pack_size = "Whole number, 1 or more";
-  if (!isWhole(state.reorder_level, 0)) errors.reorder_level = "Reorder level must be a whole number, 0 or more";
-  if (!isEdit && !isWhole(state.stock_quantity, 0)) errors.stock_quantity = "Whole number, 0 or more";
-  for (const m of MEASURES) {
-    if (!isWhole(state.measures[m.key], 0)) errors[m.key] = "Whole number, 0 or more";
-  }
+  const reorder = quantityProblem(state.reorder_level, unit);
+  if (reorder) errors.reorder_level = reorder;
+  const stock = isEdit ? undefined : quantityProblem(state.stock_quantity, unit);
+  if (stock) errors.stock_quantity = stock;
   return errors;
 };
 
@@ -150,7 +154,6 @@ export const toRequest = (
     min_selling_price: num(state.min_selling_price),
     barcode: text(state.barcode),
     gtin: state.gtin.trim() || null,
-    pack_size: num(state.pack_size) ?? 1,
     is_active: state.is_active,
   };
   if (withCost) {
@@ -162,7 +165,7 @@ export const toRequest = (
   if (isEdit || num(state.reorder_level) !== null) data.reorder_level = num(state.reorder_level);
   // On add a blank B2B price is simply left out; on edit a blank one clears it.
   if (isEdit || num(state.b2b_price) !== null) data.b2b_price = num(state.b2b_price);
-  for (const m of MEASURES) data[m.key] = num(state.measures[m.key]);
+  // Pack size, weight and package sizes are no longer on the form: never sent, saved values stay.
   const sku = state.sku.trim().toUpperCase();
   if (sku && !(isEdit && sku === (baselineSku ?? "").trim().toUpperCase())) data.sku = sku;
   if (!isEdit) {

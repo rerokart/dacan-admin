@@ -1,3 +1,4 @@
+import type React from "react";
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
 import Checkbox from "@/components/form/input/Checkbox";
@@ -17,6 +18,9 @@ import {
   WHATS_INCLUDED_MAX_ITEMS,
   WHATS_INCLUDED_MAX_LENGTH,
 } from "@/utils/productRules";
+import type { Product } from "@/services/product.service";
+import StorySection from "../../story/StorySection";
+import StoryVideoField from "../../story/StoryVideoField";
 import { TEXT_BLOCKS } from "../formState";
 import FieldError from "../fields/FieldError";
 import ListEditor from "../fields/ListEditor";
@@ -28,9 +32,35 @@ const PROVIDER_OPTIONS = [
   ...WARRANTY_PROVIDERS.map((p) => ({ value: p, label: p[0].toUpperCase() + p.slice(1) })),
 ];
 
-export default function ContentTab({ form, set, errors }: TabProps) {
+export default function ContentTab({
+  form,
+  set,
+  errors,
+  baseline,
+  storyReadOnly,
+  photos,
+  photosNote,
+}: TabProps & {
+  /** The saved product (edit page); undefined on Add Product */
+  baseline?: Product;
+  /** Archived product or no products.edit: story pictures can't be changed */
+  storyReadOnly: boolean;
+  /** The main gallery: the image manager (edit) or the photos picked before create (add) */
+  photos: React.ReactNode;
+  /** One line on when the photos are saved */
+  photosNote: string;
+}) {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section aria-labelledby="product-photos-heading" className="border-b border-gray-200 pb-6 lg:col-span-2 dark:border-gray-800">
+        <h3 id="product-photos-heading" className="text-base font-medium text-gray-800 dark:text-white/90">
+          Product photos
+        </h3>
+        <p className="mb-3 mt-1 text-sm text-gray-500 dark:text-gray-400">
+          The main gallery, square, up to 8. {photosNote}
+        </p>
+        {photos}
+      </section>
       <div className="lg:col-span-2">
         <Label htmlFor="short_description">Short Description</Label>
         <Input
@@ -51,6 +81,32 @@ export default function ContentTab({ form, set, errors }: TabProps) {
         />
         <p className="text-xs text-gray-500">Plain text. Lines starting with &quot;- &quot; show as bullets.</p>
       </div>
+      <section
+        aria-labelledby="product-story-heading"
+        className="space-y-4 border-t border-gray-200 pt-6 lg:col-span-2 dark:border-gray-800"
+      >
+        <div>
+          <h3 id="product-story-heading" className="text-base font-medium text-gray-800 dark:text-white/90">
+            Product story
+          </h3>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Optional, shown lower on the product page: 2 to 5 pictures cropped 4:3 and one YouTube link. Not the
+            main photos.
+          </p>
+        </div>
+        {baseline ? (
+          <StorySection productId={baseline.id} readOnly={storyReadOnly} />
+        ) : (
+          <p className="rounded-lg border border-dashed border-gray-300 px-4 py-3 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+            Save the product first to add story pictures (0, or 2 to 5, cropped 4:3).
+          </p>
+        )}
+        <StoryVideoField
+          value={form.story_video_url}
+          onChange={(v) => set("story_video_url", v)}
+          error={errors.story_video_url}
+        />
+      </section>
       <ListEditor
         id="highlights"
         label="Highlights"

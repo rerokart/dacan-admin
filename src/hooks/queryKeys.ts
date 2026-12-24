@@ -7,6 +7,10 @@ import type {
 import type { BrandFilters } from "@/services/brand.service";
 import type { HsnFilters } from "@/services/taxSettings.service";
 import type { CategoryFilters } from "@/services/category.service";
+import type { BillListParams } from "@/services/posBills.service";
+import type { ReturnQuoteRequest } from "@/services/posReturns.service";
+import type { OrderFilters } from "@/services/order.service";
+import type { POSQuoteRequest } from "@/services/pos.service";
 
 // Every TanStack Query key factory lives here so hooks (and catalogInvalidation)
 // can share them without importing each other.
@@ -82,4 +86,50 @@ export const categoryKeys = {
   list: (filters?: CategoryFilters) => [...categoryKeys.lists(), filters] as const,
   details: () => [...categoryKeys.all, "detail"] as const,
   detail: (id: string | number) => [...categoryKeys.details(), id] as const,
+};
+
+export const posSettingsKeys = {
+  all: ["pos-settings"] as const,
+  invoice: () => [...posSettingsKeys.all, "invoice"] as const,
+  returns: () => [...posSettingsKeys.all, "returns"] as const,
+};
+
+export const posBillKeys = {
+  all: ["pos-bills"] as const,
+  lists: () => [...posBillKeys.all, "list"] as const,
+  list: (params?: BillListParams) => [...posBillKeys.lists(), params] as const,
+  details: () => [...posBillKeys.all, "detail"] as const,
+  detail: (id: string) => [...posBillKeys.details(), id] as const,
+};
+
+export const posReturnKeys = {
+  all: ["pos-returns"] as const,
+  lists: () => [...posReturnKeys.all, "list"] as const,
+  details: () => [...posReturnKeys.all, "detail"] as const,
+  detail: (id: string) => [...posReturnKeys.details(), id] as const,
+  quote: (body: ReturnQuoteRequest | null) => [...posReturnKeys.all, "quote", body] as const,
+};
+
+export const posReportKeys = {
+  all: ["pos-reports"] as const,
+  dailySales: (range: { date_from: string; date_to: string }) =>
+    [...posReportKeys.all, "daily-sales", range] as const,
+};
+
+export const orderKeys = {
+  all: ["orders"] as const,
+  lists: () => [...orderKeys.all, "list"] as const,
+  list: (filters?: OrderFilters) => [...orderKeys.lists(), filters] as const,
+  details: () => [...orderKeys.all, "detail"] as const,
+  detail: (id: string | number) => [...orderKeys.details(), id] as const,
+};
+
+export const posKeys = {
+  all: ["pos"] as const,
+  productSearches: () => [...posKeys.all, "products"] as const,
+  products: (query: string) => [...posKeys.productSearches(), query] as const,
+  /** A quick item's fresh lookup by SKU (under the search prefix, so a POS change refreshes it too) */
+  pinLookup: (sku: string) => [...posKeys.productSearches(), "pin", sku] as const,
+  customers: (phone: string) => [...posKeys.all, "customers", phone] as const,
+  quote: (request: POSQuoteRequest) => [...posKeys.all, "quote", request] as const,
 };

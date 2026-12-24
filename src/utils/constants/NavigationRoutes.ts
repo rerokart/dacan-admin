@@ -47,6 +47,9 @@ export const ROUTES = {
 
   // POS
   POS: "/pos",
+  POS_SALES: "/pos/sales",
+  POS_RETURNS: "/pos/returns",
+  POS_RETURNS_NEW: "/pos/returns/new",
 
   // Banners
   BANNERS: "/banners",
@@ -64,6 +67,9 @@ export const ROUTES = {
   SETTINGS_TAX: "/settings/tax",
   SETTINGS_INVENTORY: "/settings/inventory",
   SETTINGS_PRODUCT_SPECS: "/settings/product-specs",
+  SETTINGS_LABELS: "/settings/labels",
+  SETTINGS_INVOICE: "/settings/invoice",
+  SETTINGS_RETURNS: "/settings/returns",
 
   // Authentication
   SIGN_IN: "/signin",
@@ -117,6 +123,9 @@ export const AUTHENTICATED_ROUTES: string[] = [
   ROUTES.INVENTORY,
   ROUTES.REPORTS,
   ROUTES.POS,
+  ROUTES.POS_SALES,
+  ROUTES.POS_RETURNS,
+  ROUTES.POS_RETURNS_NEW,
   ROUTES.BANNERS,
   ROUTES.BANNERS_ADD,
   ROUTES.WISHLISTS,

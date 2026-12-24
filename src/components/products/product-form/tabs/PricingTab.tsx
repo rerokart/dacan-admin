@@ -9,9 +9,12 @@ import { useGstRates, useTaxSettings } from "@/hooks/useTaxSettings";
 import { gstOnPrice, priceWithGst } from "@/utils/margin";
 import { priceLabels } from "@/utils/priceLabels";
 import { DISCOUNT_KEYS } from "@/utils/productRules";
-import { MEASURES, buildCostRateOptions, numText, percent, rupees } from "@/utils/productFormat";
+import { buildCostRateOptions, percent, rupees } from "@/utils/productFormat";
 import type { Product, ProductVariant } from "@/services/product.service";
+import BarcodeView from "../../barcode/BarcodeView";
+import { formatQuantity, isLooseUnit, shortUnit } from "@/utils/quantity";
 import FieldError from "../fields/FieldError";
+import UnitSuffix from "../fields/UnitSuffix";
 import MarginReadout from "../fields/MarginReadout";
 import WithGstLine, { NetPurchaseLine, OffMrpLine } from "../fields/WithGstLine";
 import type { TabProps } from "./types";
@@ -37,6 +40,9 @@ export default function PricingTab({
   rateHint?: string | null;
 }) {
   const { can } = usePermissions();
+  // Loose units (metre, kg, ...) take up to 3 decimals in stock and reorder level.
+  const loose = isLooseUnit(form.unit_of_measure);
+  const unitShort = shortUnit(form.unit_of_measure);
   const canReadTax = can(TAX_READ_PERMISSIONS);
   const { data: settings } = useTaxSettings({ enabled: canReadTax });
   const { data: rates } = useGstRates({ enabled: canReadTax });
@@ -70,14 +76,15 @@ export default function PricingTab({
   const purchaseRate = form.cost_gst_rate || effectiveRate;
   const discounts = DISCOUNT_KEYS.map((key) => form[key]) as [string, string, string];
   const discountLabels = { company_discount: labels.company, cd_discount: labels.cd, quarterly_discount: labels.quarterly };
+  // The picture always shows the saved barcode, so a download matches what is stored.
+  const savedBarcode = defaultVariant?.barcode?.trim() ?? "";
   const gst = settings && form.price.trim() !== "" && !errors.price ? gstOnPrice(form.price, effectiveRate, includeGst) : null;
 
   return (
     <>
       {!hasPricing && (
         <p className="mb-6 rounded-lg bg-blue-50 p-3 text-sm text-blue-700 dark:bg-blue-900/20 dark:text-blue-300">
-          This product has options. Price, stock, barcode, GTIN, pack size and weights are set on each
-          variant below.
+          This product has options. Price, stock, barcode and GTIN are set on each variant below.
         </p>
       )}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -163,21 +170,28 @@ export default function PricingTab({
               <Label htmlFor="stock_quantity">{isCreate ? "Initial Stock" : "Current Stock"}</Label>
               {isCreate ? (
                 <>
-                  <Input
-                    id="stock_quantity"
-                    type="number"
-                    min="0"
-                    value={form.stock_quantity}
-                    error={!!errors.stock_quantity}
-                    onChange={(e) => set("stock_quantity", e.target.value)}
-                    placeholder="0"
-                  />
+                  <UnitSuffix unit={unitShort}>
+                    <Input
+                      id="stock_quantity"
+                      type={loose ? "text" : "number"}
+                      inputMode={loose ? "decimal" : undefined}
+                      min={loose ? undefined : "0"}
+                      value={form.stock_quantity}
+                      error={!!errors.stock_quantity}
+                      onChange={(e) => set("stock_quantity", e.target.value)}
+                      placeholder="0"
+                    />
+                  </UnitSuffix>
                   <FieldError error={errors.stock_quantity} />
                   <p className="mt-1 text-xs text-gray-500">Recorded in stock history as &quot;Initial stock&quot;.</p>
                 </>
               ) : (
                 <>
-                  <Input id="stock_quantity" value={numText(defaultVariant?.stock_quantity ?? baseline?.stock_quantity)} disabled />
+                  <Input
+                    id="stock_quantity"
+                    value={formatQuantity(defaultVariant?.stock_quantity ?? baseline?.stock_quantity ?? 0, baseline?.unit_of_measure)}
+                    disabled
+                  />
                   <Link href="/inventory" className="mt-1 inline-block text-xs text-brand-500 hover:underline">
                     Change in Inventory
                   </Link>
@@ -264,15 +278,18 @@ export default function PricingTab({
         )}
         <div>
           <Label htmlFor="low_stock_threshold">Low stock level (reorder level)</Label>
-          <Input
-            id="low_stock_threshold"
-            type="number"
-            min="0"
-            value={form.low_stock_threshold}
-            error={!!errors.low_stock_threshold}
-            onChange={(e) => set("low_stock_threshold", e.target.value)}
-            placeholder="10"
-          />
+          <UnitSuffix unit={unitShort}>
+            <Input
+              id="low_stock_threshold"
+              type={loose ? "text" : "number"}
+              inputMode={loose ? "decimal" : undefined}
+              min={loose ? undefined : "0"}
+              value={form.low_stock_threshold}
+              error={!!errors.low_stock_threshold}
+              onChange={(e) => set("low_stock_threshold", e.target.value)}
+              placeholder="10"
+            />
+          </UnitSuffix>
           <FieldError error={errors.low_stock_threshold} />
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
             Customers see &quot;Only N left&quot; when stock is at or below this number.
@@ -287,9 +304,29 @@ export default function PricingTab({
                 value={form.barcode}
                 error={!!errors.barcode}
                 onChange={(e) => set("barcode", e.target.value.toUpperCase())}
-                placeholder="Store barcode"
+                placeholder={isCreate ? "Leave empty to get one" : "Store barcode"}
               />
               <FieldError error={errors.barcode} />
+              {isCreate ? (
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  Leave empty and a barcode is made when you save.
+                </p>
+              ) : (
+                savedBarcode && (
+                  <div className="mt-2">
+                    <BarcodeView
+                      value={savedBarcode}
+                      showDownload={baseline?.status === "active"}
+                      fileName={defaultVariant?.sku}
+                    />
+                    {form.barcode.trim().toUpperCase() !== savedBarcode.toUpperCase() && (
+                      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        The picture shows the saved barcode until you save.
+                      </p>
+                    )}
+                  </div>
+                )
+              )}
             </div>
             <div>
               <Label htmlFor="gtin">GTIN / EAN / UPC</Label>
@@ -303,33 +340,6 @@ export default function PricingTab({
               />
               <FieldError error={errors.gtin} />
             </div>
-            <div>
-              <Label htmlFor="pack_size">Pack Size</Label>
-              <Input
-                id="pack_size"
-                type="number"
-                min="1"
-                value={form.pack_size}
-                error={!!errors.pack_size}
-                onChange={(e) => set("pack_size", e.target.value)}
-                placeholder="1"
-              />
-              <FieldError error={errors.pack_size} />
-            </div>
-            {MEASURES.map((m) => (
-              <div key={m.key}>
-                <Label htmlFor={m.key}>{m.label}</Label>
-                <Input
-                  id={m.key}
-                  type="number"
-                  min="0"
-                  value={form[m.key]}
-                  error={!!errors[m.key]}
-                  onChange={(e) => set(m.key, e.target.value)}
-                />
-                <FieldError error={errors[m.key]} />
-              </div>
-            ))}
           </>
         )}
       </div>

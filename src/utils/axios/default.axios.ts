@@ -74,7 +74,8 @@ defaultAxios.interceptors.response.use(
     // form can show the backend's message.
     if (response?.status === 401 && requestCarriedToken(error.config) && !isPublicAuthRequest(error.config?.url)) {
       handleLogout();
-      return Promise.reject(new Error('Session expired. Please login again.'));
+      // The status marks it as a server answer (the POS reads a missing status as "no answer").
+      return Promise.reject(Object.assign(new Error('Session expired. Please login again.'), { status: 401 }));
     }
 
     // Handle 403 Forbidden - authenticated but not permitted. Do NOT log out;
@@ -85,7 +86,8 @@ defaultAxios.interceptors.response.use(
         window.dispatchEvent(new Event('auth:forbidden'));
       }
       const forbiddenMessage = response?.data?.error || response?.data?.message || "You don't have permission to do that.";
-      return Promise.reject(new Error(typeof forbiddenMessage === 'string' ? forbiddenMessage : "You don't have permission to do that."));
+      const forbidden = new Error(typeof forbiddenMessage === 'string' ? forbiddenMessage : "You don't have permission to do that.");
+      return Promise.reject(Object.assign(forbidden, { status: 403 }));
     }
 
     // Backend convention is { error, status: 0 }; fall back to `message` for

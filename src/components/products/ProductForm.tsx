@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/toast";
 import { usePermissions } from "@/context/AuthContext";
 import { useCategories } from "@/hooks/useCategories";
 import { useCreateProduct, useUpdateProduct } from "@/hooks/useProducts";
+import { useSpecFields } from "@/hooks/useSpecFields";
 import { useHsnLookup, useTaxSettings } from "@/hooks/useTaxSettings";
 import { flattenCategoryOptions } from "@/utils/categoryOptions";
 import { num } from "@/utils/productFormat";
@@ -22,6 +23,7 @@ import {
   optionFieldKeys,
   toPayload,
   followServer,
+  moveUnknownFields,
 } from "./product-form/formState";
 import { type FieldErrors, validate } from "./product-form/validate";
 import Notice from "./product-form/fields/Notice";
@@ -33,6 +35,9 @@ import SpecsTab from "./product-form/tabs/SpecsTab";
 import LimitsTab from "./product-form/tabs/LimitsTab";
 import PriceReasonModal from "./PriceReasonModal";
 import PriceHistoryTab from "./PriceHistoryTab";
+import ImageManager from "./ImageManager";
+import DraftImageList from "./images/DraftImageList";
+import { useDraftImages } from "./images/useDraftImages";
 
 /** The form tabs plus the edit-only Price history tab (no form fields, so no errors). */
 type FormTab = TabKey | "history";
@@ -63,6 +68,13 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
   // Without products.view_cost the cost_price key must never be sent (403).
   const canViewCost = can("products.view_cost");
   const canReadTax = can(TAX_READ_PERMISSIONS);
+  // The specification fields (the Specifications tab reads the same cached list): their
+  // catalogue order for the saved rows, their labels and types for the checks.
+  const { data: specCatalogue } = useSpecFields(false, can(["products.create", "products.edit", "settings.view"]));
+  const specFields = useMemo(() => specCatalogue?.fields ?? [], [specCatalogue]);
+  const specFieldOrder = useMemo(() => specFields.map((f) => f.key), [specFields]);
+  // Form state of a saved product: a row of a field the catalogue doesn't know becomes a free row.
+  const formOf = (product?: Product) => moveUnknownFields(toFormState(product), specFieldOrder);
 
   // HSN autofill of the GST rate: only after the admin edits the HSN code, and only
   // while they haven't picked a GST rate themselves in this session.
@@ -134,12 +146,12 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
     if (archived !== synced.archived) {
       setSynced({ defaultVariantId, archived });
       setBaseline(initial);
-      setForm(toFormState(initial));
+      setForm(formOf(initial));
       setShowErrors(false);
       setProblems([]);
     } else if (defaultVariantId !== synced.defaultVariantId) {
-      const oldSaved = toFormState(baseline);
-      const fresh = toFormState(initial);
+      const oldSaved = formOf(baseline);
+      const fresh = formOf(initial);
       setSynced({ defaultVariantId, archived });
       setBaseline(initial);
       setForm((prev) => followServer(prev, oldSaved, fresh));
@@ -147,8 +159,22 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
       setProblems([]);
     }
   }
+  // The form starts before the field list loads: once it is there, move rows of unknown fields.
+  const [freedFor, setFreedFor] = useState<readonly string[]>([]);
+  if (specFieldOrder.length > 0 && specFieldOrder !== freedFor) {
+    setFreedFor(specFieldOrder);
+    setForm((prev) => moveUnknownFields(prev, specFieldOrder));
+  }
 
   const { data: categories, isLoading: loadingCategories } = useCategories();
+  // Category picked in the first dropdown while no subcategory is chosen yet.
+  const [pickedMain, setPickedMain] = useState("");
+  const pickMain = (mainId: string) => {
+    setPickedMain(mainId);
+    set("category_id", "");
+  };
+  // Add Product: photos picked before the product exists (state kept in the form, not the tab).
+  const draftImages = useDraftImages();
   const { mutate: createProduct, isPending: isCreating } = useCreateProduct();
   const { mutate: updateProduct, isPending: isUpdating } = useUpdateProduct();
 
@@ -162,10 +188,15 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
     [categories]
   );
 
-  const savedForm = useMemo(() => toFormState(baseline), [baseline]);
+  const savedForm = useMemo(
+    () => moveUnknownFields(toFormState(baseline), specFieldOrder),
+    [baseline, specFieldOrder]
+  );
+  // Hidden fields the saved product has stay on the tab even while their box is cleared.
+  const savedSpecKeys = useMemo(() => Object.keys(savedForm.hardware), [savedForm]);
   const optionFields = useMemo(() => optionFieldKeys(baseline), [baseline]);
   const errors = useMemo(() => {
-    const found = validate(form, hasPricing, isCreate, baseline?.sku ?? "", savedForm);
+    const found = validate(form, hasPricing, isCreate, baseline?.sku ?? "", savedForm, specFields);
     // A legacy product can sit on a main category; make the admin pick a subcategory.
     if (
       !found.category_id &&
@@ -180,7 +211,7 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
       };
     }
     return found;
-  }, [form, hasPricing, isCreate, baseline?.sku, savedForm, isArchived, loadingCategories, categoryOptions]);
+  }, [form, hasPricing, isCreate, baseline?.sku, savedForm, specFields, isArchived, loadingCategories, categoryOptions]);
   const shownErrors: FieldErrors = showErrors ? errors : {};
   const errorsByTab = useMemo(() => {
     const tabs = new Set<TabKey>();
@@ -222,13 +253,21 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
       return;
     }
 
-    const payload = toPayload(form, hasPricing, canViewCost);
+    const payload = toPayload(form, hasPricing, canViewCost, specFieldOrder);
 
     if (isCreate) {
+      // Photos still uploading (or failed) would be lost: finish or remove them first.
+      if (draftImages.blocker) {
+        setTab("content");
+        toast.error(draftImages.blocker);
+        return;
+      }
       const data: CreateProductRequest = { ...payload, name: payload.name ?? "", category_id: form.category_id };
       if (data.price === null) delete data.price;
       const stock = num(form.stock_quantity);
       if (stock) data.stock_quantity = stock;
+      const images = draftImages.createImages();
+      if (images.length) data.images = images;
       createProduct(data, {
         onSuccess: (product) => {
           (product.warnings ?? []).forEach((w) => toast.warning(w));
@@ -241,7 +280,7 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
 
     // Edit: send only what changed (an untouched field is never re-validated,
     // and stock is never sent: it changes from Inventory).
-    const before = toPayload(savedForm, hasPricing, canViewCost);
+    const before = toPayload(savedForm, hasPricing, canViewCost, specFieldOrder);
     const changed = Object.fromEntries(
       Object.entries(payload).filter(
         ([key, value]) => !sameValue(value, before[key as keyof UpdateProductRequest])
@@ -264,7 +303,7 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
       {
         onSuccess: (product) => {
           setBaseline(product);
-          setForm(toFormState(product));
+          setForm(formOf(product));
           setShowErrors(false);
           setWarnings(product.warnings ?? []);
           setRateHint(null);
@@ -308,8 +347,11 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
                 isArchived={isArchived}
                 skuLocked={skuLocked}
                 baseline={baseline}
-                categoryOptions={categoryOptions}
+                categories={categories}
                 loadingCategories={loadingCategories}
+                pickedMain={pickedMain}
+                onPickMain={pickMain}
+                canAddCategory={can("categories.create")}
               />
             </TabPanel>
             <TabPanel value="pricing" className="pt-6">
@@ -327,11 +369,37 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
             <TabPanel value="identity" className="pt-6">
               <IdentityTab form={form} set={set} errors={shownErrors} rateHint={rateHint} />
             </TabPanel>
-            <TabPanel value="content" className="pt-6">
-              <ContentTab form={form} set={set} errors={shownErrors} />
+            {/* Kept mounted: a photo upload batch (crop, upload, next crop) must survive a tab switch */}
+            <TabPanel value="content" className="pt-6" keepMounted>
+              <ContentTab
+                form={form}
+                set={set}
+                errors={shownErrors}
+                baseline={isCreate ? undefined : baseline}
+                storyReadOnly={readOnly || isArchived || !can("products.edit")}
+                photosNote={
+                  isCreate
+                    ? "They are saved with the product when you click Create Product."
+                    : "Photo changes save straight away; Save Product is not needed for them."
+                }
+                photos={
+                  isCreate ? (
+                    <DraftImageList state={draftImages} />
+                  ) : initial ? (
+                    // The live product (follows refetches), not the last-saved baseline.
+                    <ImageManager product={initial} readOnly={readOnly || isArchived || !can("products.edit")} />
+                  ) : null
+                }
+              />
             </TabPanel>
             <TabPanel value="specs" className="pt-6">
-              <SpecsTab form={form} set={set} errors={shownErrors} optionFields={optionFields} />
+              <SpecsTab
+                form={form}
+                set={set}
+                errors={shownErrors}
+                optionFields={optionFields}
+                savedSpecKeys={savedSpecKeys}
+              />
             </TabPanel>
             <TabPanel value="limits" className="pt-6">
               {/* All errors, not only shown ones: the quantity rule is inline from the start */}

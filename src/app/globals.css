@@ -168,6 +168,42 @@
 }
 
 /*
+  POS "counter ledger" tokens. Inline, so each utility points straight at the variable set on the
+  POS wrapper (`.pos-surface` and the numeral font class); a normal theme block would resolve them
+  at :root, where they don't exist. The values live on `.pos-surface` below (light and dark).
+*/
+@theme inline {
+  --font-numeral: var(--font-numeral-src, "Barlow Condensed"), Outfit, system-ui, sans-serif;
+
+  --color-pos-ink: var(--pos-ink);
+  --color-pos-ink-text: var(--pos-ink-text);
+  --color-pos-ink-muted: var(--pos-ink-muted);
+  --color-pos-desk: var(--pos-desk);
+  --color-pos-paper: var(--pos-paper);
+  --color-pos-rule: var(--pos-rule);
+  --color-pos-rule-strong: var(--pos-rule-strong);
+  --color-pos-margin: var(--pos-margin);
+  --color-pos-text: var(--pos-text);
+  --color-pos-muted: var(--pos-muted);
+  --color-pos-flash: var(--pos-flash);
+  --color-pos-focus: var(--pos-focus);
+  --color-pos-charge: var(--pos-charge);
+  --color-pos-charge-hover: var(--pos-charge-hover);
+  --color-pos-charge-off: var(--pos-charge-off);
+  --color-pos-charge-off-text: var(--pos-charge-off-text);
+  --color-pos-warn-bg: var(--pos-warn-bg);
+  --color-pos-warn-text: var(--pos-warn-text);
+  --color-pos-error: var(--pos-error);
+}
+
+/* Viewports under 700 px tall: a 1280×720 or 1366×768 monitor in a normal browser window. */
+@custom-variant short {
+  @media (max-height: 699.98px) {
+    @slot;
+  }
+}
+
+/*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
   looks the same as it did with Tailwind CSS v3.
@@ -792,4 +828,121 @@ span.flatpickr-weekday,
 
 .animate-skeleton-pulse {
   animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+/*
+  POS surface ("counter ledger"). Only variables: the wrapper sets no colour or background itself,
+  so (admin)/pos/layout.tsx changes nothing on Sales and Returns until a component uses a pos-* utility.
+  Brand blue is the accent; green only for Charge / Complete Sale / New sale / change / online;
+  amber only for warnings; red only for errors and offline.
+*/
+.pos-surface {
+  --pos-ink: #0c111d;
+  --pos-ink-text: #f2f4f7;
+  --pos-ink-muted: #98a2b3;
+  --pos-desk: #eef0f3;
+  --pos-paper: #fcfcfa;
+  --pos-rule: #e8eaee;
+  --pos-rule-strong: #101828;
+  --pos-margin: rgb(70 95 255 / 0.25); /* brand-500 at 25% */
+  --pos-text: #101828;
+  --pos-muted: #667085;
+  --pos-flash: #ecf3ff; /* brand-50 */
+  --pos-focus: #465fff;
+  --pos-charge: #027a48; /* success-700: white 18 px text passes AA */
+  --pos-charge-hover: #05603a;
+  --pos-charge-off: #d0d5dd;
+  --pos-charge-off-text: #475467;
+  --pos-warn-bg: #fffaeb; /* warning-50 */
+  --pos-warn-text: #b54708; /* warning-700 */
+  --pos-error: #d92d20;
+}
+
+.dark .pos-surface {
+  --pos-ink: #05070d;
+  --pos-ink-text: #f2f4f7;
+  --pos-ink-muted: #98a2b3;
+  --pos-desk: #0c111d;
+  --pos-paper: #121a29;
+  --pos-rule: #1f2a3c;
+  --pos-rule-strong: #d0d5dd;
+  --pos-margin: rgb(117 146 255 / 0.3); /* brand-400 at 30% */
+  --pos-text: #f2f4f7;
+  --pos-muted: #98a2b3;
+  --pos-flash: rgb(70 95 255 / 0.18); /* brand-500 at 18% */
+  --pos-focus: #7592ff;
+  --pos-charge: #027a48;
+  --pos-charge-hover: #05603a;
+  --pos-charge-off: #1d2939;
+  --pos-charge-off-text: #667085;
+  --pos-warn-bg: rgb(247 144 9 / 0.15); /* warning-500 at 15% */
+  --pos-warn-text: #fec84b; /* warning-300 */
+  --pos-error: #f97066;
+}
+
+/* POS focus ring: 2 px pos-focus, 2 px offset showing the paper behind. Never removed. */
+@utility pos-focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--pos-focus);
+    outline-offset: 2px;
+  }
+}
+
+/* POS motion: the last-added row flash (1.2 s), the scan box border flash (240 ms) and the blocked-Charge
+   reason hold (600 ms). Nothing else moves. */
+@keyframes pos-row-flash {
+  from {
+    background-color: var(--pos-flash);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+@keyframes pos-scan-hit {
+  from,
+  to {
+    border-color: var(--pos-charge);
+  }
+}
+
+@keyframes pos-scan-miss {
+  from,
+  to {
+    border-color: var(--pos-error);
+  }
+}
+
+.animate-pos-row-flash {
+  animation: pos-row-flash 1.2s ease-out;
+}
+
+.animate-pos-scan-hit {
+  animation: pos-scan-hit 240ms linear;
+}
+
+.animate-pos-scan-miss {
+  animation: pos-scan-miss 240ms linear;
+}
+
+/* F9 while Charge is blocked: the reason holds an amber background for 600 ms (on, then off: no fade,
+   so it stays under reduced motion too). */
+@keyframes pos-reason-flash {
+  from,
+  to {
+    background-color: var(--pos-warn-bg);
+  }
+}
+
+.animate-pos-reason-flash {
+  animation: pos-reason-flash 600ms steps(1, end);
+}
+
+/* Reduced motion: no fades; the row's left bar and the status text carry the meaning. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pos-row-flash,
+  .animate-pos-scan-hit,
+  .animate-pos-scan-miss {
+    animation: none;
+  }
 }

@@ -14,6 +14,7 @@ import { useProduct } from "@/hooks/useProducts";
 import { useGstRates, useTaxSettings } from "@/hooks/useTaxSettings";
 import { costWithGst } from "@/utils/margin";
 import { rupees } from "@/utils/productFormat";
+import { checkQuantity, isLooseUnit, shortUnit } from "@/utils/quantity";
 import VariantPicker, { type PickedVariant } from "./VariantPicker";
 
 interface Props {
@@ -70,11 +71,12 @@ function Body({ onClose }: { onClose: () => void }) {
     return opts;
   }, [rates, rate]);
 
-  const qtyNum = Number(quantity);
-  const qtyError =
-    quantity.trim() !== "" && (!/^\d+$/.test(quantity.trim()) || qtyNum < 1)
-      ? "Enter a whole number of 1 or more"
-      : undefined;
+  // Loose units (metre, kg, ...) take up to 3 decimals; every other unit is whole.
+  const unit = picked?.unit_of_measure ?? product?.unit_of_measure ?? null;
+  const qtyCheck = quantity.trim() === "" ? null : checkQuantity(quantity, unit);
+  const qtyError = qtyCheck && "error" in qtyCheck ? qtyCheck.error : undefined;
+  const qtyNum = qtyCheck && "value" in qtyCheck ? qtyCheck.value : 0;
+  const unitShort = shortUnit(unit);
   const costError =
     unitCost.trim() !== "" && !/^\d+(\.\d{1,2})?$/.test(unitCost.trim())
       ? "Enter an amount with at most 2 decimals"
@@ -130,11 +132,11 @@ function Body({ onClose }: { onClose: () => void }) {
       </div>
 
       <div>
-        <Label htmlFor="arr-qty">Quantity *</Label>
+        <Label htmlFor="arr-qty">Quantity{unitShort ? ` (${unitShort})` : ""} *</Label>
         <Input
           id="arr-qty"
           type="text"
-          inputMode="numeric"
+          inputMode={isLooseUnit(unit) ? "decimal" : "numeric"}
           value={quantity}
           onChange={(e) => setQuantity(e.target.value)}
           error={!!qtyError}

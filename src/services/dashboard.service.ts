@@ -52,6 +52,8 @@ export interface LowStockItem {
   sku: string;
   currentStock: number;
   threshold: number;
+  /** The product's unit, for "12.5 m" */
+  unit?: string | null;
   status: "low_stock" | "out_of_stock";
 }
 
@@ -152,6 +154,7 @@ export const dashboardService = {
       sku: item.sku,
       currentStock: item.stock_quantity,
       threshold: item.reorder_level ?? item.low_stock_threshold ?? 0,
+      unit: item.unit_of_measure ?? null,
       status: item.stock_status === "out_of_stock" ? "out_of_stock" : "low_stock",
     }));
   },

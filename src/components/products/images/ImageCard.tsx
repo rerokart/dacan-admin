@@ -1,6 +1,7 @@
 import type React from "react";
 import { IMAGE_ALT_MAX, IMAGE_TYPES } from "@/utils/productRules";
 import type { ProductImage, UpdateImageRequest } from "@/services/product.service";
+import SavingsBadge from "./SavingsBadge";
 
 const selectClass =
   "h-9 w-full rounded-lg border border-gray-300 bg-transparent px-2 text-xs text-gray-800 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
@@ -28,6 +29,8 @@ interface ImageCardProps {
   onAltSave: (image: ProductImage) => void;
   /** Archived product: show the image and its details, no controls */
   readOnly?: boolean;
+  /** "2.1 MB → 148 KB" for a few seconds after an upload */
+  savings?: string;
 }
 
 const typeLabel = (type: string) => type.charAt(0).toUpperCase() + type.slice(1);
@@ -50,6 +53,7 @@ export default function ImageCard({
   onAltChange,
   onAltSave,
   readOnly = false,
+  savings,
 }: ImageCardProps) {
   if (readOnly) {
     const variantLabel = variantChoices.find((v) => v.id === image.variant_id)?.label;
@@ -124,6 +128,7 @@ export default function ImageCard({
           draggable={false}
         />
         <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 text-xs text-white">{index + 1}</span>
+        <SavingsBadge text={savings} />
         <button
           type="button"
           aria-label={image.is_primary ? "Primary image" : `Make image ${index + 1} primary`}
