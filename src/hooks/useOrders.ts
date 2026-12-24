@@ -7,6 +7,7 @@ import {
   type OrderFilters,
   type UpdateOrderStatusRequest,
 } from "@/services/order.service";
+import { downloadBillPdf } from "@/services/posBills.service";
 import { useToast } from "@/components/ui/toast";
 
 // Query keys
@@ -111,25 +112,19 @@ export const useCancelOrder = () => {
   });
 };
 
-// Download Invoice
+// Download invoice: counter bills only (the page shows the button only with pos.view).
+// The bill's A4 PDF from GET /pos/bills/:id/pdf, saved as "RK-26-27-00001.pdf" (an older bill:
+// its order number). Online orders have no invoice yet (B14), so the button is hidden for them.
 export const useDownloadInvoice = () => {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: (id: string | number) => orderService.getOrderInvoice(id),
-    onSuccess: (blob, id) => {
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `invoice-${id}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-      toast.success("Invoice downloaded!");
+    mutationFn: ({ id, number }: { id: string; number: string }) => downloadBillPdf(id, number),
+    onSuccess: () => {
+      toast.success("Invoice downloaded");
     },
     onError: (error: Error) => {
-      toast.error(error?.message || "Failed to download invoice");
+      toast.error(error?.message || "Couldn't download the invoice. Try again.");
     },
   });
 };
