@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/toast";
 import { usePermissions } from "@/context/AuthContext";
 import { useCategories } from "@/hooks/useCategories";
 import { useCreateProduct, useUpdateProduct } from "@/hooks/useProducts";
+import { useSpecFields } from "@/hooks/useSpecFields";
 import { useHsnLookup, useTaxSettings } from "@/hooks/useTaxSettings";
 import { flattenCategoryOptions } from "@/utils/categoryOptions";
 import { num } from "@/utils/productFormat";
@@ -66,6 +67,10 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
   // Without products.view_cost the cost_price key must never be sent (403).
   const canViewCost = can("products.view_cost");
   const canReadTax = can(TAX_READ_PERMISSIONS);
+  // Catalogue order of the specification fields, for the order of the saved rows
+  // (the Specifications tab reads the same cached list).
+  const { data: specCatalogue } = useSpecFields(false, can(["products.create", "products.edit", "settings.view"]));
+  const specFieldOrder = useMemo(() => (specCatalogue?.fields ?? []).map((f) => f.key), [specCatalogue]);
 
   // HSN autofill of the GST rate: only after the admin edits the HSN code, and only
   // while they haven't picked a GST rate themselves in this session.
@@ -233,7 +238,7 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
       return;
     }
 
-    const payload = toPayload(form, hasPricing, canViewCost);
+    const payload = toPayload(form, hasPricing, canViewCost, specFieldOrder);
 
     if (isCreate) {
       // Photos still uploading (or failed) would be lost: finish or remove them first.
@@ -260,7 +265,7 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
 
     // Edit: send only what changed (an untouched field is never re-validated,
     // and stock is never sent: it changes from Inventory).
-    const before = toPayload(savedForm, hasPricing, canViewCost);
+    const before = toPayload(savedForm, hasPricing, canViewCost, specFieldOrder);
     const changed = Object.fromEntries(
       Object.entries(payload).filter(
         ([key, value]) => !sameValue(value, before[key as keyof UpdateProductRequest])

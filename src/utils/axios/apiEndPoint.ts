@@ -86,6 +86,11 @@ export const API_ROUTES = {
   // Hardware specification fields and their pick lists (Phase 16)
   SPEC_FIELDS: {
     LIST: "spec-fields",
+    CREATE: "spec-fields",
+    /** PUT / DELETE one custom field */
+    FIELD: (fieldKey: string) => `spec-fields/${fieldKey}`,
+    FIELDS_ORDER: "spec-fields/order",
+    GROUP_RENAME: "spec-fields/groups/rename",
     ADD_VALUE: (fieldKey: string) => `spec-fields/${fieldKey}/values`,
     VALUE: (id: string) => `spec-fields/values/${id}`,
     ORDER: (fieldKey: string) => `spec-fields/${fieldKey}/values/order`,

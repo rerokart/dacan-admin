@@ -171,3 +171,27 @@ test("edit sends the flag only when changed", () => {
   const savedOff = toFormState({ ...product, is_returnable: false } as Product);
   assert.deepEqual(diff(savedOff, { ...savedOff, is_returnable: true }), { is_returnable: true });
 });
+
+test("hardware rows follow the catalogue order, whatever order they were typed in", () => {
+  const state = {
+    ...toFormState(undefined),
+    hardware: {
+      c_thread_pitch: { value: "1.50", unit: "mm" },
+      material: { value: "Brass", unit: "" },
+      zeta_unknown: { value: "x", unit: "" },
+      length: { value: " ", unit: "mm" },
+      hole_count: { value: "4", unit: "" },
+    },
+  };
+  const order = ["material", "length", "c_thread_pitch", "hole_count"];
+  const rows = (toPayload(state, false, false, order).specifications ?? []) as unknown as Record<string, unknown>[];
+  assert.deepEqual(
+    rows.map((r) => [r.field_key, r.value, r.unit, r.display_order]),
+    [
+      ["material", "Brass", null, 0],
+      ["c_thread_pitch", "1.5", "mm", 1],
+      ["hole_count", "4", null, 2],
+      ["zeta_unknown", "x", null, 3],
+    ]
+  );
+});

@@ -1,7 +1,7 @@
 import { num, numText, toText } from "@/utils/productFormat";
 import { DISCOUNT_KEYS, MAX_TAGS, TAG_MAX, TAG_MIN } from "@/utils/productRules";
 import type { Product, UpdateProductRequest, WritableProductStatus } from "@/services/product.service";
-import { SPEC_FIELD_ORDER, formatAmount } from "@/utils/specFields";
+import { formatAmount, orderByCatalogue } from "@/utils/specFields";
 import { quantityField } from "@/utils/quantity";
 import { cleanYoutubeUrl } from "../story/storyRules";
 
@@ -242,11 +242,14 @@ const list = (items: string[]): string[] => items.map((i) => i.trim()).filter(Bo
  * `withCost`: only admins with products.view_cost may send cost_price at all
  * (the key alone, even null, is refused with 403 otherwise); the same goes for cost_gst_rate
  * and the three supplier discounts.
+ * `fieldOrder`: specification field keys in catalogue order (GET spec-fields), for the
+ * order of the hardware rows.
  */
 export const toPayload = (
   state: FormState,
   pricing: boolean,
-  withCost: boolean
+  withCost: boolean,
+  fieldOrder: readonly string[] = []
 ): UpdateProductRequest => {
   const warrantyOn = state.warranty_available;
   const payload: UpdateProductRequest = {
@@ -283,7 +286,7 @@ export const toPayload = (
     warranty_conditions: warrantyOn ? toText(state.warranty_conditions) : null,
     // The clean link the server stores; a bad link is caught by validate (the server re-checks).
     story_video_url: cleanYoutubeUrl(state.story_video_url) ?? toText(state.story_video_url),
-    specifications: [...hardwareRows(state), ...state.specifications
+    specifications: [...hardwareRows(state, fieldOrder), ...state.specifications
       .filter((s) => s.name.trim() || s.value.trim())
       .map((s) => ({
         group_name: toText(s.group_name),
@@ -319,10 +322,14 @@ export const toPayload = (
   return payload;
 };
 
-/** Filled hardware fields as specification rows, in catalogue order (the server
- *  fills name and group from the field). */
-const hardwareRows = (state: FormState) =>
-  SPEC_FIELD_ORDER.filter((key) => state.hardware[key]?.value.trim()).map((key) => {
+/** Filled hardware fields as specification rows, in catalogue order (`fieldOrder`: the
+ *  field keys of GET spec-fields; keys it lacks follow A to Z). The server fills name
+ *  and group from the field. */
+const hardwareRows = (state: FormState, fieldOrder: readonly string[]) =>
+  orderByCatalogue(
+    Object.keys(state.hardware).filter((key) => state.hardware[key]?.value.trim()),
+    fieldOrder
+  ).map((key) => {
     const entry = state.hardware[key];
     const value = entry.value.trim();
     return {

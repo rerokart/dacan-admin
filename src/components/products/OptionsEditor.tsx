@@ -129,7 +129,8 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
     setOptions((prev) =>
       prev.map((o, i) => (i === index ? { ...o, pending, pendingUnit: pendingUnit ?? o.pendingUnit } : o))
     );
-  const { data: specFields } = useSpecFields();
+  const { data: specCatalogue } = useSpecFields();
+  const specFields = specCatalogue?.fields;
   const fieldOf = (option: DraftOption): SpecField | undefined =>
     option.field_key ? specFields?.find((f) => f.key === option.field_key) : undefined;
   /** The text a pending entry adds: a measure as "25 mm"; null when there is nothing valid. */
@@ -265,6 +266,8 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
                   {option.field_key && !fieldOf(option) && <option value={option.field_key}>{option.name}</option>}
                   {(specFields ?? [])
                     .filter((f) => f.kind !== "count")
+                    // A hidden field only for the option that already uses it
+                    .filter((f) => f.is_active || f.key === option.field_key)
                     .filter((f) => f.key === option.field_key || !options.some((o) => o.field_key === f.key))
                     .map((f) => (
                       <option key={f.key} value={f.key}>

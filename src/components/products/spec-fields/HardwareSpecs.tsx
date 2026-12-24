@@ -4,7 +4,7 @@ import React from "react";
 import Label from "@/components/form/Label";
 import { useSpecFields } from "@/hooks/useSpecFields";
 import type { SpecField } from "@/services/specFields.service";
-import { SPEC_GROUPS } from "@/utils/specFields";
+import { fieldsForProduct, groupFields } from "@/utils/specFields";
 import type { HardwareEntry } from "../product-form/formState";
 import type { FieldErrors } from "../product-form/validate";
 import FieldError from "../product-form/fields/FieldError";
@@ -25,7 +25,7 @@ interface HardwareSpecsProps {
  * Empty fields are not saved.
  */
 export default function HardwareSpecs({ hardware, onChange, errors, optionFields }: HardwareSpecsProps) {
-  const { data: fields, isLoading, isError } = useSpecFields();
+  const { data, isLoading, isError } = useSpecFields();
 
   const entry = (key: string): HardwareEntry => hardware[key] ?? { value: "", unit: "" };
   const update = (key: string, next: HardwareEntry) => {
@@ -36,7 +36,7 @@ export default function HardwareSpecs({ hardware, onChange, errors, optionFields
   };
 
   if (isLoading) return <p className="text-sm text-gray-500">Loading hardware fields...</p>;
-  if (isError || !fields) {
+  if (isError || !data) {
     return <p className="text-sm text-error-500">Couldn&apos;t load the hardware fields. Reload the page to try again.</p>;
   }
 
@@ -106,26 +106,25 @@ export default function HardwareSpecs({ hardware, onChange, errors, optionFields
     );
   };
 
+  // Groups and fields in the server's order; a hidden field only when this product has it.
+  const shown = fieldsForProduct(data.fields, [...Object.keys(hardware), ...(optionFields ?? [])]);
+
   return (
     <div className="space-y-6">
-      {SPEC_GROUPS.map((group) => {
-        const inGroup = fields.filter((f) => f.group === group);
-        if (inGroup.length === 0) return null;
-        return (
-          <section key={group}>
-            <h4 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white/90">{group}</h4>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {inGroup.map((field) => (
-                <div key={field.key}>
-                  <Label htmlFor={`hw-${field.key}`}>{field.label}</Label>
-                  {renderInput(field)}
-                  <FieldError error={errors[`hw-${field.key}`]} />
-                </div>
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      {groupFields(shown, data.groups).map(({ group, fields: inGroup }) => (
+        <section key={group.name}>
+          <h4 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white/90">{group.name}</h4>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {inGroup.map((field) => (
+              <div key={field.key}>
+                <Label htmlFor={`hw-${field.key}`}>{field.label}</Label>
+                {renderInput(field)}
+                <FieldError error={errors[`hw-${field.key}`]} />
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

@@ -25,8 +25,8 @@ export default function ProductSpecsSettings() {
   const { can } = usePermissions();
   const canEdit = can("settings.edit");
   const canAdd = can(["products.create", "products.edit", "settings.edit"]);
-  const { data: fields, isLoading, isError } = useSpecFields(true);
-  const listFields = (fields ?? []).filter((f) => f.kind === "list");
+  const { data, isLoading, isError } = useSpecFields(true);
+  const listFields = (data?.fields ?? []).filter((f) => f.kind === "list");
   const [selected, setSelected] = useState<string>("material");
   const field = listFields.find((f) => f.key === selected) ?? listFields[0];
 
