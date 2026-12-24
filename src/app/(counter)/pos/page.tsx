@@ -18,6 +18,7 @@ import SearchDropdown from "@/components/pos/counter/SearchDropdown";
 import { useScanSearch } from "@/components/pos/counter/useScanSearch";
 import BillTable, { focusBillRow } from "@/components/pos/counter/BillTable";
 import { useClearBill } from "@/components/pos/counter/useClearBill";
+import { rowAfterRemove } from "@/components/pos/counter/billRows";
 import { cartSignature } from "@/components/pos/cart/cartOps";
 import CustomerBox, { type CustomerBoxHandle } from "@/components/pos/customer/CustomerBox";
 import CouponField from "@/components/pos/counter/CouponField";
@@ -280,9 +281,11 @@ function POSPageContent() {
   const lineOf = (context: ShortcutContext) => cart.find((line) => line.line_id === context.target?.dataset.lineId);
   /** Removes a line and says so. From a focused row the focus goes to the next row (else the one above). */
   const removeLine = (item: POSCartItem, from: "row" | "scan") => {
-    const index = cart.findIndex((line) => line.line_id === item.line_id);
-    const neighbour = cart[index + 1] ?? cart[index - 1];
-    if (from === "row" && neighbour) focusBillRow(neighbour.line_id);
+    const neighbour = rowAfterRemove(
+      cart.map((line) => line.line_id),
+      item.line_id
+    );
+    if (from === "row" && neighbour) focusBillRow(neighbour);
     else focusScan();
     removeFromCart(item.product_id, item.variant_id);
     say(`Removed ${lineName(item)}`, "polite");

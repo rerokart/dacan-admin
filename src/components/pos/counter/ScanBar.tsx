@@ -22,6 +22,8 @@ type ScanBarProps = {
   heldNote?: string | null;
   /** The result list, drawn under the box and exactly as wide as the bill pane */
   children?: React.ReactNode;
+  /** The row's columns (default SCAN_ROW_COLUMNS, the counter's main area); the exchange passes its own */
+  layoutClass?: string;
 };
 
 /** The scan row's grid: the same two columns as the main area, so the box and its list line up with the bill. */
@@ -45,13 +47,14 @@ export default function ScanBar({
   activeOptionId,
   heldNote,
   children,
+  layoutClass = SCAN_ROW_COLUMNS,
 }: ScanBarProps) {
   const okText = scanning ? "Looking up barcode..." : heldNote ? heldNote : note?.tone === "ok" ? note.text : "";
   const errorText = !scanning && note?.tone === "error" ? note.text : "";
   const shown = okText || errorText;
 
   return (
-    <div className={`relative z-30 grid min-h-14 shrink-0 grid-cols-1 items-center gap-x-3 px-3 py-1 lg:py-0 ${SCAN_ROW_COLUMNS}`}>
+    <div className={`relative z-30 grid min-h-14 shrink-0 grid-cols-1 items-center gap-x-3 px-3 py-1 lg:py-0 ${layoutClass}`}>
       <div className="relative">
         <label htmlFor="pos-scan-box" className="sr-only">
           Scan barcode or search item
