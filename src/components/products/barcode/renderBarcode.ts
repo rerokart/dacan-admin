@@ -11,6 +11,30 @@ export interface BarcodeSvg {
 }
 
 /**
+ * bwip-js options for a value. EAN-13 keeps bwip-js's standard digit layout (first digit left of the
+ * bars, two groups of six between the guards) and its quiet-zone marks; only Code 128 centres its
+ * text (QA 2026-12-24 ISSUE-009: textxalign "center" put one line of 13 digits under the guards).
+ */
+export interface BarcodeOptions {
+  bcid: "ean13" | "code128";
+  text: string;
+  height: number;
+  includetext: boolean;
+  guardwhitespace?: boolean;
+  textxalign?: "center";
+}
+
+export function barcodeOptions(symbology: "ean13" | "code128", value: string, heightMm: number): BarcodeOptions {
+  return {
+    bcid: symbology,
+    text: value.trim(),
+    height: heightMm,
+    includetext: true,
+    ...(symbology === "ean13" ? { guardwhitespace: true } : { textxalign: "center" }),
+  };
+}
+
+/**
  * Draws a barcode value as SVG with bwip-js: EAN-13 when the value is a valid
  * EAN-13, else Code 128. null when there is nothing to draw or bwip-js refuses it.
  * `heightMm` is the bar height; the digits are printed under the bars.
@@ -19,15 +43,7 @@ export function renderBarcodeSvg(value: string | null | undefined, heightMm = 12
   const symbology = barcodeSymbology(value);
   if (!symbology || !value) return null;
   try {
-    const svg = toSVG({
-      bcid: symbology,
-      text: value.trim(),
-      height: heightMm,
-      includetext: true,
-      textxalign: "center",
-      // EAN-13 keeps its quiet zone marks so a scanner reads it next to other print.
-      ...(symbology === "ean13" ? { guardwhitespace: true } : {}),
-    });
+    const svg = toSVG(barcodeOptions(symbology, value, heightMm));
     const match = /viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/.exec(svg);
     return {
       svg,
