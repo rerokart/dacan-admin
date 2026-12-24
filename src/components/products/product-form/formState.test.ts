@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Product } from "@/services/product.service";
-import { PRICING_KEYS, sameValue, toFormState, toPayload } from "./formState";
+import type { SpecField } from "@/services/specFields.service";
+import { PRICING_KEYS, moveUnknownFields, sameValue, toFormState, toPayload } from "./formState";
 import { validate } from "./validate";
 
 const HIDDEN_KEYS = [
@@ -194,4 +195,126 @@ test("hardware rows follow the catalogue order, whatever order they were typed i
       ["zeta_unknown", "x", null, 3],
     ]
   );
+});
+
+// Custom specification fields (Task 9)
+const specProduct = {
+  ...product,
+  specifications: [
+    { id: "s1", product_id: "p1", group_name: "Material and finish", name: "Material", value: "Brass", unit: null, display_order: 0, field_key: "material" },
+    { id: "s2", product_id: "p1", group_name: "Fasteners", name: "Thread type", value: "M5", unit: null, display_order: 1, field_key: "c_thread_type" },
+    { id: "s3", product_id: "p1", group_name: "Old group", name: "Retired", value: "12", unit: "mm", display_order: 2, field_key: "c_retired" },
+    { id: "s4", product_id: "p1", group_name: "Extra", name: "Finish note", value: "Matte", unit: null, display_order: 3, field_key: null },
+  ],
+} as unknown as Product;
+
+test("a loaded hardware row keeps its saved name and group", () => {
+  const state = toFormState(specProduct);
+  assert.deepEqual(state.hardware.c_retired, { value: "12", unit: "mm", name: "Retired", group: "Old group" });
+});
+
+test("rows of a field the catalogue doesn't know become free rows; known fields stay", () => {
+  const state = toFormState(specProduct);
+  const moved = moveUnknownFields(state, ["material", "c_thread_type"]);
+  assert.deepEqual(Object.keys(moved.hardware).sort(), ["c_thread_type", "material"]);
+  assert.deepEqual(moved.specifications, [
+    { group_name: "Extra", name: "Finish note", value: "Matte", unit: "" },
+    { group_name: "Old group", name: "Retired", value: "12", unit: "mm" },
+  ]);
+  // Saved without a field key, so nothing is lost on save.
+  const rows = (toPayload(moved, false, false, ["material", "c_thread_type"]).specifications ?? []) as unknown as Record<string, unknown>[];
+  assert.deepEqual(
+    rows.map((r) => [r.field_key ?? null, r.name, r.value]),
+    [
+      ["material", "material", "Brass"],
+      ["c_thread_type", "c_thread_type", "M5"],
+      [null, "Finish note", "Matte"],
+      [null, "Retired", "12"],
+    ]
+  );
+});
+
+test("no catalogue, or nothing unknown: the same state comes back", () => {
+  const state = toFormState(specProduct);
+  assert.equal(moveUnknownFields(state, []), state);
+  assert.equal(moveUnknownFields(state, ["material", "c_thread_type", "c_retired"]), state);
+});
+
+test("a moved row without a saved name keeps its key as the name", () => {
+  const state = { ...toFormState(undefined), hardware: { c_gone: { value: "4", unit: "" } } };
+  assert.deepEqual(moveUnknownFields(state, ["material"]).specifications, [
+    { group_name: "", name: "c_gone", value: "4", unit: "" },
+  ]);
+});
+
+test("moving the same unknown row on both sides of the edit diff sends no specification change", () => {
+  const known = ["material", "c_thread_type"];
+  const saved = moveUnknownFields(toFormState(specProduct), known);
+  const edited = moveUnknownFields(toFormState(specProduct), known);
+  assert.equal(sameValue(toPayload(saved, false, false, known).specifications, toPayload(edited, false, false, known).specifications), true);
+});
+
+const specField = (over: Partial<SpecField>): SpecField => ({
+  key: "x",
+  label: "X",
+  kind: "list",
+  group: "Fasteners",
+  units: [],
+  builtin: false,
+  is_active: true,
+  family: null,
+  ...over,
+});
+
+test("hardware checks use the field's label and type from the catalogue", () => {
+  const fields = [
+    specField({ key: "c_pieces", label: "Pieces per pack", kind: "count" }),
+    specField({ key: "c_pitch", label: "Thread pitch", kind: "measure", units: ["mm"], family: "length" }),
+    specField({ key: "c_thread", label: "Thread type", kind: "list" }),
+  ];
+  const errors = validate(
+    ready({
+      hardware: {
+        c_pieces: { value: "2.5", unit: "" },
+        c_pitch: { value: "0", unit: "" },
+        c_thread: { value: "M5", unit: "" },
+      },
+    }),
+    true,
+    true,
+    "",
+    undefined,
+    fields
+  );
+  assert.deepEqual(errors["hw-c_pieces"], { tab: "specs", message: "Pieces per pack: a whole number from 0 to 10000" });
+  assert.deepEqual(errors["hw-c_pitch"], {
+    tab: "specs",
+    message: "Thread pitch: enter a number above 0 and up to 100000, such as 12.5",
+  });
+  assert.equal(errors["hw-c_thread"], undefined);
+});
+
+test("a hidden field is still checked; good values pass", () => {
+  const fields = [specField({ key: "c_pieces", label: "Pieces per pack", kind: "count", is_active: false })];
+  const bad = validate(ready({ hardware: { c_pieces: { value: "x", unit: "" } } }), true, true, "", undefined, fields);
+  assert.equal(bad["hw-c_pieces"]?.message, "Pieces per pack: a whole number from 0 to 10000");
+  const good = validate(ready({ hardware: { c_pieces: { value: "12", unit: "" } } }), true, true, "", undefined, fields);
+  assert.equal(good["hw-c_pieces"], undefined);
+});
+
+test("without the catalogue only an amount with a unit is checked", () => {
+  const errors = validate(
+    ready({
+      hardware: {
+        length: { value: "-1", unit: "mm" },
+        hole_count: { value: "2.5", unit: "" },
+        material: { value: "Brass", unit: "" },
+      },
+    }),
+    true,
+    true
+  );
+  assert.equal(errors["hw-length"]?.message, "Length: enter a number above 0 and up to 100000, such as 12.5");
+  assert.equal(errors["hw-hole_count"], undefined);
+  assert.equal(errors["hw-material"], undefined);
 });

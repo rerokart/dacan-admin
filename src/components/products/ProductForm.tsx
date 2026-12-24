@@ -23,6 +23,7 @@ import {
   optionFieldKeys,
   toPayload,
   followServer,
+  moveUnknownFields,
 } from "./product-form/formState";
 import { type FieldErrors, validate } from "./product-form/validate";
 import Notice from "./product-form/fields/Notice";
@@ -67,10 +68,13 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
   // Without products.view_cost the cost_price key must never be sent (403).
   const canViewCost = can("products.view_cost");
   const canReadTax = can(TAX_READ_PERMISSIONS);
-  // Catalogue order of the specification fields, for the order of the saved rows
-  // (the Specifications tab reads the same cached list).
+  // The specification fields (the Specifications tab reads the same cached list): their
+  // catalogue order for the saved rows, their labels and types for the checks.
   const { data: specCatalogue } = useSpecFields(false, can(["products.create", "products.edit", "settings.view"]));
-  const specFieldOrder = useMemo(() => (specCatalogue?.fields ?? []).map((f) => f.key), [specCatalogue]);
+  const specFields = useMemo(() => specCatalogue?.fields ?? [], [specCatalogue]);
+  const specFieldOrder = useMemo(() => specFields.map((f) => f.key), [specFields]);
+  // Form state of a saved product: a row of a field the catalogue doesn't know becomes a free row.
+  const formOf = (product?: Product) => moveUnknownFields(toFormState(product), specFieldOrder);
 
   // HSN autofill of the GST rate: only after the admin edits the HSN code, and only
   // while they haven't picked a GST rate themselves in this session.
@@ -142,18 +146,24 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
     if (archived !== synced.archived) {
       setSynced({ defaultVariantId, archived });
       setBaseline(initial);
-      setForm(toFormState(initial));
+      setForm(formOf(initial));
       setShowErrors(false);
       setProblems([]);
     } else if (defaultVariantId !== synced.defaultVariantId) {
-      const oldSaved = toFormState(baseline);
-      const fresh = toFormState(initial);
+      const oldSaved = formOf(baseline);
+      const fresh = formOf(initial);
       setSynced({ defaultVariantId, archived });
       setBaseline(initial);
       setForm((prev) => followServer(prev, oldSaved, fresh));
       setWarnings([]);
       setProblems([]);
     }
+  }
+  // The form starts before the field list loads: once it is there, move rows of unknown fields.
+  const [freedFor, setFreedFor] = useState<readonly string[]>([]);
+  if (specFieldOrder.length > 0 && specFieldOrder !== freedFor) {
+    setFreedFor(specFieldOrder);
+    setForm((prev) => moveUnknownFields(prev, specFieldOrder));
   }
 
   const { data: categories, isLoading: loadingCategories } = useCategories();
@@ -178,10 +188,15 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
     [categories]
   );
 
-  const savedForm = useMemo(() => toFormState(baseline), [baseline]);
+  const savedForm = useMemo(
+    () => moveUnknownFields(toFormState(baseline), specFieldOrder),
+    [baseline, specFieldOrder]
+  );
+  // Hidden fields the saved product has stay on the tab even while their box is cleared.
+  const savedSpecKeys = useMemo(() => Object.keys(savedForm.hardware), [savedForm]);
   const optionFields = useMemo(() => optionFieldKeys(baseline), [baseline]);
   const errors = useMemo(() => {
-    const found = validate(form, hasPricing, isCreate, baseline?.sku ?? "", savedForm);
+    const found = validate(form, hasPricing, isCreate, baseline?.sku ?? "", savedForm, specFields);
     // A legacy product can sit on a main category; make the admin pick a subcategory.
     if (
       !found.category_id &&
@@ -196,7 +211,7 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
       };
     }
     return found;
-  }, [form, hasPricing, isCreate, baseline?.sku, savedForm, isArchived, loadingCategories, categoryOptions]);
+  }, [form, hasPricing, isCreate, baseline?.sku, savedForm, specFields, isArchived, loadingCategories, categoryOptions]);
   const shownErrors: FieldErrors = showErrors ? errors : {};
   const errorsByTab = useMemo(() => {
     const tabs = new Set<TabKey>();
@@ -288,7 +303,7 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
       {
         onSuccess: (product) => {
           setBaseline(product);
-          setForm(toFormState(product));
+          setForm(formOf(product));
           setShowErrors(false);
           setWarnings(product.warnings ?? []);
           setRateHint(null);
@@ -378,7 +393,13 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
               />
             </TabPanel>
             <TabPanel value="specs" className="pt-6">
-              <SpecsTab form={form} set={set} errors={shownErrors} optionFields={optionFields} />
+              <SpecsTab
+                form={form}
+                set={set}
+                errors={shownErrors}
+                optionFields={optionFields}
+                savedSpecKeys={savedSpecKeys}
+              />
             </TabPanel>
             <TabPanel value="limits" className="pt-6">
               {/* All errors, not only shown ones: the quantity rule is inline from the start */}

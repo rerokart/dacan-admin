@@ -17,14 +17,17 @@ interface HardwareSpecsProps {
   errors: FieldErrors;
   /** Fields the product's options use: shown as "Varies by option" */
   optionFields?: Set<string>;
+  /** Fields the saved product has: a hidden one stays while its box is cleared */
+  savedKeys?: readonly string[];
 }
 
 /**
- * Ready-made hardware fields at the top of the Specifications tab: pick
- * lists (Material, Coating...), measurements (number + unit) and a count.
- * Empty fields are not saved.
+ * Specification fields at the top of the Specifications tab, built-in and custom,
+ * under the server's groups: pick lists (Material, Coating...), measurements
+ * (number + one of the field's units) and counts. A field hidden in Settings shows
+ * only on a product that has it, marked "Hidden in Settings". Empty fields are not saved.
  */
-export default function HardwareSpecs({ hardware, onChange, errors, optionFields }: HardwareSpecsProps) {
+export default function HardwareSpecs({ hardware, onChange, errors, optionFields, savedKeys }: HardwareSpecsProps) {
   const { data, isLoading, isError } = useSpecFields();
 
   const entry = (key: string): HardwareEntry => hardware[key] ?? { value: "", unit: "" };
@@ -107,7 +110,11 @@ export default function HardwareSpecs({ hardware, onChange, errors, optionFields
   };
 
   // Groups and fields in the server's order; a hidden field only when this product has it.
-  const shown = fieldsForProduct(data.fields, [...Object.keys(hardware), ...(optionFields ?? [])]);
+  const shown = fieldsForProduct(data.fields, [
+    ...Object.keys(hardware),
+    ...(savedKeys ?? []),
+    ...(optionFields ?? []),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -117,7 +124,12 @@ export default function HardwareSpecs({ hardware, onChange, errors, optionFields
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {inGroup.map((field) => (
               <div key={field.key}>
-                <Label htmlFor={`hw-${field.key}`}>{field.label}</Label>
+                <Label htmlFor={`hw-${field.key}`}>
+                  {field.label}
+                  {!field.is_active && (
+                    <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">Hidden in Settings</span>
+                  )}
+                </Label>
                 {renderInput(field)}
                 <FieldError error={errors[`hw-${field.key}`]} />
               </div>

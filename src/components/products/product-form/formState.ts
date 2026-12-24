@@ -24,6 +24,10 @@ export interface SpecRow {
 export interface HardwareEntry {
   value: string;
   unit: string;
+  /** The saved row's name and group (loaded rows only): used when the catalogue doesn't
+   *  know the field any more and the row moves to "Other specifications". */
+  name?: string;
+  group?: string;
 }
 
 /** Field keys of the options this product uses: those fields "vary by option". */
@@ -165,7 +169,10 @@ export const toFormState = (product?: Product): FormState => {
     hardware: Object.fromEntries(
       (product?.specifications ?? [])
         .filter((s) => s.field_key && !optionFieldKeys(product).has(s.field_key))
-        .map((s) => [s.field_key as string, { value: s.value ?? "", unit: s.unit ?? "" }])
+        .map((s) => [
+          s.field_key as string,
+          { value: s.value ?? "", unit: s.unit ?? "", name: s.name ?? "", group: s.group_name ?? "" },
+        ])
     ),
     specifications: (product?.specifications ?? [])
       .filter((s) => !s.field_key)
@@ -179,6 +186,26 @@ export const toFormState = (product?: Product): FormState => {
     max_order_qty: numText(product?.max_order_qty),
     order_qty_step: numText(product?.order_qty_step ?? 1),
   };
+};
+
+/**
+ * Hardware entries of fields the loaded catalogue doesn't know (should not happen)
+ * become free rows at the end of "Other specifications", with their saved name, group,
+ * value and unit, so nothing is lost on save. `knownKeys`: the field keys of GET
+ * spec-fields; empty (not loaded) moves nothing. Returns the same state when nothing moves.
+ */
+export const moveUnknownFields = (state: FormState, knownKeys: readonly string[]): FormState => {
+  if (knownKeys.length === 0) return state;
+  const known = new Set(knownKeys);
+  const unknown = Object.keys(state.hardware).filter((key) => !known.has(key));
+  if (unknown.length === 0) return state;
+  const hardware = { ...state.hardware };
+  const moved: SpecRow[] = unknown.map((key) => {
+    const entry = hardware[key];
+    delete hardware[key];
+    return { group_name: entry.group ?? "", name: entry.name || key, value: entry.value, unit: entry.unit };
+  });
+  return { ...state, hardware, specifications: [...state.specifications, ...moved] };
 };
 
 // ---------------------------------------------------------------------------

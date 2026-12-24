@@ -16,6 +16,7 @@ import {
 } from "@/utils/productRules";
 import { num } from "@/utils/productFormat";
 import { checkQuantity } from "@/utils/quantity";
+import type { SpecField } from "@/services/specFields.service";
 import { amountProblem, countProblem } from "@/utils/specFields";
 import { type FormState, type TabKey, normaliseTag, tagProblem } from "./formState";
 import { storyVideoProblem } from "../story/storyRules";
@@ -45,7 +46,9 @@ export const validate = (
   pricing: boolean,
   isCreate: boolean,
   baselineSku = "",
-  savedPrices?: SavedPrices
+  savedPrices?: SavedPrices,
+  /** The specification fields of GET spec-fields (labels and types); [] = not loaded */
+  specFields: readonly SpecField[] = []
 ): FieldErrors => {
   const errors: FieldErrors = {};
   const add = (field: string, tab: TabKey, message: string) => {
@@ -141,16 +144,16 @@ export const validate = (
   const videoProblem = storyVideoProblem(state.story_video_url);
   if (videoProblem) add("story_video_url", "content", videoProblem);
 
-  // Hardware fields: a measurement has a unit; Number of holes is a count.
+  // Hardware fields, by the field's type and label (built-in or custom, hidden too).
+  // Without the catalogue only an amount typed with a unit is checked; the server checks the rest.
   for (const [key, entry] of Object.entries(state.hardware)) {
     if (!entry.value.trim()) continue;
-    const label = key === "hole_count" ? "Number of holes" : key.replace(/_/g, " ");
+    const field = specFields.find((f) => f.key === key);
+    const fallback = key.replace(/_/g, " ");
+    const label = field?.label ?? fallback.charAt(0).toUpperCase() + fallback.slice(1);
+    const kind = field?.kind ?? (entry.unit ? "measure" : "list");
     const problem =
-      key === "hole_count"
-        ? countProblem(entry.value, label)
-        : entry.unit
-          ? amountProblem(entry.value, label.charAt(0).toUpperCase() + label.slice(1))
-          : null;
+      kind === "count" ? countProblem(entry.value, label) : kind === "measure" ? amountProblem(entry.value, label) : null;
     if (problem) add(`hw-${key}`, "specs", problem);
   }
 
