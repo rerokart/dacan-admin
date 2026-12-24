@@ -1,6 +1,6 @@
 # dacan-admin — State
 
-_Last updated: 2026-12-24 (dev QA fixes on `fix/qa-dev`)_
+_Last updated: 2026-12-24 (dev QA fixes merged into `main` locally; the Lows on `fix/qa-open`)_
 
 ## Done
 - Next.js 16 + React 19 initialized from admin-dashboard template
@@ -17,7 +17,10 @@ _Last updated: 2026-12-24 (dev QA fixes on `fix/qa-dev`)_
 - **Stage A bug sprint (merged into `main` 2026-10-04 @ `c690661`)**: POS posts to `pos/orders/offline` with cash/card/upi, receipt shows variant, amount paid and change, totals rounded to paise (B02); Inventory page and Dashboard low-stock widget wired to the real inventory list/overview and stock `adjustment` (B04, B05, B26); product delete shows the 409 "has orders" message (B08); banner move up/down reorder + link-format hint (B11); Cancel order sends a status update, "Refunded" removed, Cash/Card/UPI payment filters (B13, B16, B15); dashboard demo data replaced by `analytics/dashboard` + `analytics/sales` (B57); `pnpm build` now passes (B29, reviews rating filter typing). Needs backend `fix/stage-a`. Detail: `docs/BUGS.md`, `docs/SEQUENCE.md`.
 
 ## In Progress
-- **Dev QA fixes, 2026-12-24 on `fix/qa-dev` (off `main`, `0378f73` to `f62669f`). NOT merged, NOT pushed.** (decisions D-1369 to D-1377, `docs/decision/2026-12-24-qa-dev-fixes.md`; QA report `.claude/qa-report/2026-12-24-multi-pos-catalog-dev-qa.md`)
+- **QA Lows, 2026-12-24 on `fix/qa-open` (off `main`, `79862cd` to `225d0e1`). NOT merged, NOT pushed.** (D-1378 to D-1387)
+  - EAN-13 digit layout (ISSUE-009), "Added …" note cleared with the bill (010), TextArea text colour (011), no PermissionGuard hydration error (012, QA-C3-09), dashboard counter bills by invoice number (013), Sales / Returns search hints (015), users list total spent with paise (006).
+  - **Checks:** tsc 0; lint 7 errors / 9 warnings; `pnpm test` 436/436; build OK; each fix checked in Chrome on the dev backend.
+- **Dev QA fixes, 2026-12-24 on `fix/qa-dev`, merged into `main` locally (`94b83a6`), NOT pushed.** (decisions D-1369 to D-1377, `docs/decision/2026-12-24-qa-dev-fixes.md`; QA report `.claude/qa-report/2026-12-24-multi-pos-catalog-dev-qa.md`)
   - **Reports (ISSUE-001):** `utils/salesReport.ts` maps the real `GET /admin/analytics/sales` shape; the page no longer crashes; the template's "Conversion Rate 3.2%" card is gone.
   - **POS search (ISSUE-004):** runs 250 ms after the last key (`useDebouncedValue`, `searchListState`).
   - **Customer details (ISSUE-005):** new `/users/[id]` page (info card, totals, last 5 orders, Block / Unblock); `getUserById` returns the user.
