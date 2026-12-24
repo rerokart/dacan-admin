@@ -1,12 +1,10 @@
 "use client";
 
 import React from "react";
+import type { BarAction } from "./shortcuts";
 
-/** What a shortcut key does on the bill. */
-export type PosAction = "newSale" | "customer" | "scan" | "qty" | "coupon" | "charge" | "remove" | "back";
-
-/** The bar's keys, in the order they show. */
-export const SHORTCUT_KEYS: { action: PosAction; key: string; label: string; title: string }[] = [
+/** The bar's keys, in the order they show (the keys themselves are read by usePosShortcuts). */
+export const SHORTCUT_KEYS: { action: BarAction; key: string; label: string; title: string }[] = [
   { action: "newSale", key: "F2", label: "New sale", title: "F2: start a new sale" },
   { action: "customer", key: "F3", label: "Customer", title: "F3: go to the customer phone box" },
   { action: "scan", key: "F4", label: "Scan", title: "F4: go to the scan box" },
@@ -19,8 +17,8 @@ export const SHORTCUT_KEYS: { action: PosAction; key: string; label: string; tit
 
 type ShortcutBarProps = {
   /** Actions that can run now; a missing or false one is dimmed (its title stays). */
-  enabled: Partial<Record<PosAction, boolean>>;
-  onAction: (action: PosAction) => void;
+  enabled: Partial<Record<BarAction, boolean>>;
+  onAction: (action: BarAction) => void;
 };
 
 /**
@@ -40,6 +38,7 @@ export default function ShortcutBar({ enabled, onAction }: ShortcutBarProps) {
             key={action}
             type="button"
             title={title}
+            aria-keyshortcuts={key === "Del" ? "Delete" : key === "Esc" ? "Escape" : key}
             aria-disabled={!on}
             onClick={() => {
               if (on) onAction(action);

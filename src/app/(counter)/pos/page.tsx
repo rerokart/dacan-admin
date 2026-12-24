@@ -3,8 +3,9 @@
 import React, { useState, useCallback, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePOSCart, useCreatePOSOrder } from "@/hooks/usePOS";
-import type { BuyerDraft, OfflineOrderResponse } from "@/services/pos.service";
+import type { BuyerDraft, OfflineOrderResponse, POSCartItem } from "@/services/pos.service";
 import { formatCurrency } from "@/utils/helpers/helperfn";
+import { addQuantities, isLooseUnit } from "@/utils/quantity";
 import { priceWithGst } from "@/utils/margin";
 import { useTaxSettings } from "@/hooks/useTaxSettings";
 import { useInvoiceSettings } from "@/hooks/usePosSettings";
@@ -15,7 +16,7 @@ import Can from "@/components/auth/Can";
 import ScanBar from "@/components/pos/counter/ScanBar";
 import SearchDropdown from "@/components/pos/counter/SearchDropdown";
 import { useScanSearch } from "@/components/pos/counter/useScanSearch";
-import BillTable from "@/components/pos/counter/BillTable";
+import BillTable, { focusBillRow } from "@/components/pos/counter/BillTable";
 import { useClearBill } from "@/components/pos/counter/useClearBill";
 import { cartSignature } from "@/components/pos/cart/cartOps";
 import CustomerBox, { type CustomerBoxHandle } from "@/components/pos/customer/CustomerBox";
@@ -34,12 +35,20 @@ import { useSalesOnline } from "@/components/pos/useSalesOnline";
 import NoInternetBanner from "@/components/pos/NoInternetBanner";
 import DoneScreen from "@/components/pos/DoneScreen";
 import CounterTopBar from "@/components/pos/counter/CounterTopBar";
-import ShortcutBar, { type PosAction } from "@/components/pos/counter/ShortcutBar";
+import ShortcutBar from "@/components/pos/counter/ShortcutBar";
+import type { BarAction } from "@/components/pos/counter/shortcuts";
+import { usePosShortcuts, type ShortcutContext, type ShortcutHandlers } from "@/components/pos/counter/usePosShortcuts";
 import { useLeaveGuard } from "@/components/pos/counter/useLeaveGuard";
 
 const NO_ANSWER_MESSAGE = "No answer from the server. Check the connection and press Complete Sale again.";
 /** While sales are paused by a request with no answer, the quote is asked again this often. */
 const RECHECK_MS = 5000;
+
+/** A line as the notes name it: "Hinge (4 inch)". */
+const lineName = (item: POSCartItem) => (item.variant_name ? `${item.name} (${item.variant_name})` : item.name);
+
+/** What the page's own live regions say ("Removed …" politely, a blocked F9 assertively). */
+type Spoken = { text: string; tone: "polite" | "assertive"; seq: number };
 
 function POSPageContent() {
   // The bill's buyer details (the customer itself lives in usePOSCart, which the quote reads).
@@ -55,7 +64,7 @@ function POSPageContent() {
   const saleKeyRef = useRef<SaleKeyState | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
-  // F3 and F8 put the cursor here (task 8).
+  // F3 and F8 put the cursor here.
   const customerRef = useRef<CustomerBoxHandle>(null);
   const couponInputRef = useRef<HTMLInputElement>(null);
   const [taxOpen, setTaxOpen] = useTaxDetailsOpen();
@@ -75,6 +84,7 @@ function POSPageContent() {
     quantityErrors,
     focusLineId,
     focusSeq,
+    focusLine,
     lastLineId,
     lastFlashSeq,
     lastQuoteLines,
@@ -84,9 +94,16 @@ function POSPageContent() {
     totals,
     quoteStatus,
   } = usePOSCart();
-  // The bill row picked with a click or the arrows (Del removes it, task 8). A removed line just
-  // stops matching any row.
+  // The bill row picked with a click or the arrows (Del removes it). A removed line just stops
+  // matching any row.
   const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
+  // F9 while Charge is blocked: the reason flashes (the counter restarts it) and is announced.
+  const [chargeFlash, setChargeFlash] = useState(0);
+  const [spoken, setSpoken] = useState<Spoken>({ text: "", tone: "polite", seq: 0 });
+  const say = useCallback(
+    (text: string, tone: Spoken["tone"]) => setSpoken((prev) => ({ text, tone, seq: prev.seq + 1 })),
+    []
+  );
 
   // Online only: the banner shows when the browser is offline or a request got no answer, and
   // clears once the browser is online and the next quote succeeds.
@@ -218,17 +235,6 @@ function POSPageContent() {
   const { confirmLeave } = useLeaveGuard(cart.length > 0 && !doneBill);
 
   const canCharge = can("pos.create") && chargeReason === null;
-  const handleShortcut = useCallback(
-    (action: PosAction) => {
-      if (action === "scan" || action === "back") {
-        searchInputRef.current?.focus();
-        if (action === "scan") searchInputRef.current?.select();
-      } else if (action === "charge") {
-        openPayment();
-      }
-    },
-    [openPayment]
-  );
 
   const handleNewSale = useCallback(() => {
     clearCart();
@@ -239,6 +245,97 @@ function POSPageContent() {
     saleKeyRef.current = null;
     searchInputRef.current?.focus();
   }, [clearCart]);
+
+  // ---- Keyboard shortcuts (plan "Keyboard map"); the shortcut bar's buttons run the same handlers. ----
+  const focusScan = (select = false) => {
+    searchInputRef.current?.focus();
+    if (select) searchInputRef.current?.select();
+  };
+  const lineOf = (context: ShortcutContext) => cart.find((line) => line.line_id === context.target?.dataset.lineId);
+  /** Removes a line and says so. From a focused row the focus goes to the next row (else the one above). */
+  const removeLine = (item: POSCartItem, from: "row" | "scan") => {
+    const index = cart.findIndex((line) => line.line_id === item.line_id);
+    const neighbour = cart[index + 1] ?? cart[index - 1];
+    if (from === "row" && neighbour) focusBillRow(neighbour.line_id);
+    else focusScan();
+    removeFromCart(item.product_id, item.variant_id);
+    say(`Removed ${lineName(item)}`, "polite");
+  };
+  const moveRow = (context: ShortcutContext, step: 1 | -1) => {
+    const index = cart.findIndex((line) => line.line_id === context.target?.dataset.lineId);
+    const next = index >= 0 ? cart[index + step] : undefined;
+    if (next) focusBillRow(next.line_id);
+  };
+  const shortcutHandlers: ShortcutHandlers = {
+    newSale: () => {
+      // The done screen: the next sale at once. The bill: with lines, "Clear this bill?" first.
+      if (doneBill) handleNewSale();
+      else if (cart.length > 0) askClear();
+      else focusScan();
+    },
+    customer: () => customerRef.current?.focus(),
+    scan: () => focusScan(true),
+    qty: () => {
+      // The last line added or changed, else the last row.
+      const lineId = cart.some((line) => line.line_id === lastLineId) ? lastLineId : cart.at(-1)?.line_id;
+      if (!lineId) return;
+      setSelectedLineId(lineId);
+      focusLine(lineId);
+    },
+    coupon: () => couponInputRef.current?.focus(),
+    charge: () => {
+      if (!can("pos.create")) return;
+      if (chargeReason !== null) {
+        setChargeFlash((n) => n + 1);
+        say(chargeReason, "assertive");
+        return;
+      }
+      openPayment();
+    },
+    remove: (context) => {
+      if (context.field === "row") {
+        const item = lineOf(context);
+        if (item) removeLine(item, "row");
+        return;
+      }
+      // The empty scan box removes the last row; the bar's button the selected row, else the last.
+      const selected = context.field === "scan" ? undefined : cart.find((line) => line.line_id === selectedLineId);
+      const item = selected ?? cart.at(-1);
+      if (item) removeLine(item, "scan");
+    },
+    back: () => focusScan(),
+    rowUp: (context) => moveRow(context, -1),
+    rowDown: (context) => moveRow(context, 1),
+    rowQty: (context) => {
+      const item = lineOf(context);
+      if (item) focusLine(item.line_id);
+    },
+    more: (context) => {
+      const item = lineOf(context);
+      if (!item || isLooseUnit(item.unit_of_measure)) return;
+      if (addQuantities(item.quantity, 1) > item.stock_quantity) return;
+      updateQuantity(item.product_id, item.variant_id, item.quantity + 1);
+    },
+    less: (context) => {
+      const item = lineOf(context);
+      if (!item || isLooseUnit(item.unit_of_measure)) return;
+      // One less than 1 removes the line, as the − button does.
+      if (item.quantity <= 1) removeLine(item, "row");
+      else updateQuantity(item.product_id, item.variant_id, item.quantity - 1);
+    },
+    typeToScan: (context) => {
+      // "Type anywhere to search": the character goes on the end of the scan box's text.
+      const input = searchInputRef.current;
+      if (!input) return;
+      input.focus();
+      scanBar.onSearchChange(input.value + context.key);
+    },
+  };
+  usePosShortcuts({
+    mode: doneBill ? "done" : paymentOpen ? "payment" : searchList.open ? "dropdown" : "bill",
+    handlers: shortcutHandlers,
+  });
+  const handleShortcut = (action: BarAction) => shortcutHandlers[action]?.({ key: "", field: "none", target: null });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -322,15 +419,37 @@ function POSPageContent() {
             onTaxOpenChange={setTaxOpen}
           />
           <Can permission="pos.create">
-            <ChargeButton total={quoteFresh ? quotedTotal : null} reason={chargeReason} onCharge={openPayment} />
+            <ChargeButton
+              total={quoteFresh ? quotedTotal : null}
+              reason={chargeReason}
+              onCharge={openPayment}
+              flashSeq={chargeFlash}
+            />
           </Can>
         </aside>
       </main>
 
       <ShortcutBar
-        enabled={{ scan: true, back: true, charge: canCharge }}
+        enabled={{
+          newSale: true,
+          customer: true,
+          scan: true,
+          qty: hasCart,
+          coupon: hasCart,
+          charge: canCharge,
+          remove: hasCart,
+          back: true,
+        }}
         onAction={handleShortcut}
       />
+
+      {/* The page's own announcements; an alternating no-break space makes a repeat be read again. */}
+      <p role="status" className="sr-only">
+        {spoken.tone === "polite" && spoken.text ? `${spoken.text}${spoken.seq % 2 ? "\u00a0" : ""}` : ""}
+      </p>
+      <p role="alert" className="sr-only">
+        {spoken.tone === "assertive" && spoken.text ? `${spoken.text}${spoken.seq % 2 ? "\u00a0" : ""}` : ""}
+      </p>
 
       <PaymentWindow
         isOpen={paymentOpen && !doneBill}

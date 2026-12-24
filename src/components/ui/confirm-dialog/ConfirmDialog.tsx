@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useRef } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 
 export type ConfirmDialogVariant = "default" | "danger";
 
@@ -48,6 +48,23 @@ export const ConfirmProvider: React.FC<ConfirmProviderProps> = ({ children }) =>
 
   // Use ref to store resolve function to avoid stale closure issues
   const resolveRef = useRef<((value: boolean) => void) | null>(null);
+
+  // The dialog takes the focus when it opens, so Enter and Esc answer it from the keyboard. When it
+  // closes, the focus goes back where it was, unless the answer already moved it somewhere else.
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (state.isOpen) {
+      const active = document.activeElement;
+      returnFocusRef.current = active instanceof HTMLElement ? active : null;
+      dialogRef.current?.focus();
+      return;
+    }
+    const back = returnFocusRef.current;
+    returnFocusRef.current = null;
+    const active = document.activeElement;
+    if (back?.isConnected && (!active || active === document.body)) back.focus();
+  }, [state.isOpen]);
 
   const confirm = useCallback((options: ConfirmOptions): Promise<boolean> => {
     return new Promise((resolve) => {
@@ -105,7 +122,8 @@ export const ConfirmProvider: React.FC<ConfirmProviderProps> = ({ children }) =>
       {/* Dialog */}
       {state.isOpen && (
         <div
-          className="fixed left-1/2 top-1/2 z-[9999] w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-6 shadow-xl dark:bg-gray-800"
+          className="fixed left-1/2 top-1/2 z-[9999] w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-6 shadow-xl focus:outline-none dark:bg-gray-800"
+          ref={dialogRef}
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="confirm-title"

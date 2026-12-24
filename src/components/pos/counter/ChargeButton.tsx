@@ -10,6 +10,8 @@ type ChargeButtonProps = {
   /** chargeBlockReason: null when Charge can open the Payment window */
   reason: string | null;
   onCharge: () => void;
+  /** Goes up on each F9 while Charge is blocked: the reason holds an amber background for 600 ms */
+  flashSeq?: number;
 };
 
 const TONE = {
@@ -21,9 +23,9 @@ const TONE = {
 /**
  * Charge: green with "Charge ₹X  F9" when the bill can be charged, grey (never a dimmed green) with the
  * reason under it otherwise. A blocked button stays focusable (aria-disabled), so a screen reader reads
- * the reason with it; pressing it does nothing.
+ * the reason with it; pressing it does nothing. F9 while blocked flashes the reason (flashSeq).
  */
-export default function ChargeButton({ total, reason, onCharge }: ChargeButtonProps) {
+export default function ChargeButton({ total, reason, onCharge, flashSeq = 0 }: ChargeButtonProps) {
   const blocked = reason !== null;
   const tone = chargeReasonTone(reason);
   return (
@@ -57,7 +59,14 @@ export default function ChargeButton({ total, reason, onCharge }: ChargeButtonPr
           F9
         </kbd>
       </button>
-      <p id="pos-charge-reason" className={`mt-1.5 min-h-5 text-[13px] leading-5 ${tone ? TONE[tone] : ""}`}>
+      {/* A new key restarts the F9 flash (the page announces the reason itself). */}
+      <p
+        key={flashSeq}
+        id="pos-charge-reason"
+        className={`-mx-1.5 mt-1.5 min-h-5 rounded-[4px] px-1.5 text-[13px] leading-5 ${tone ? TONE[tone] : ""} ${
+          flashSeq > 0 && blocked ? "animate-pos-reason-flash" : ""
+        }`}
+      >
         {reason}
       </p>
     </div>

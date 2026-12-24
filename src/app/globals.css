@@ -888,7 +888,8 @@ span.flatpickr-weekday,
   }
 }
 
-/* POS motion: the last-added row flash (1.2 s) and the scan box border flash (240 ms). Nothing else moves. */
+/* POS motion: the last-added row flash (1.2 s), the scan box border flash (240 ms) and the blocked-Charge
+   reason hold (600 ms). Nothing else moves. */
 @keyframes pos-row-flash {
   from {
     background-color: var(--pos-flash);
@@ -922,6 +923,19 @@ span.flatpickr-weekday,
 
 .animate-pos-scan-miss {
   animation: pos-scan-miss 240ms linear;
+}
+
+/* F9 while Charge is blocked: the reason holds an amber background for 600 ms (on, then off: no fade,
+   so it stays under reduced motion too). */
+@keyframes pos-reason-flash {
+  from,
+  to {
+    background-color: var(--pos-warn-bg);
+  }
+}
+
+.animate-pos-reason-flash {
+  animation: pos-reason-flash 600ms steps(1, end);
 }
 
 /* Reduced motion: no fades; the row's left bar and the status text carry the meaning. */

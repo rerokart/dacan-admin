@@ -163,6 +163,12 @@ export const usePOSCart = () => {
     [commit]
   );
 
+  /** Puts the cursor in a line's quantity box (F6, Enter on a bill row): the loose box, or the whole-unit typed box. */
+  const focusLine = useCallback((lineId: string) => {
+    if (!cartRef.current.some((line) => line.line_id === lineId)) return;
+    setFocus((prev) => ({ lineId, seq: prev.seq + 1 }));
+  }, []);
+
   /** − / + on a whole-unit line; 0 or less removes the line. */
   const updateQuantity = useCallback(
     (productId: string, variantId: string | undefined, quantity: number) => {
@@ -304,6 +310,7 @@ export const usePOSCart = () => {
     quantityErrors,
     focusLineId: focus.lineId,
     focusSeq: focus.seq,
+    focusLine,
     /** The last line added or changed (null after it is removed or the bill is cleared) */
     lastLineId: last.lineId,
     /** Changes on every add (a repeat add of the same line too): the bill flashes that row again */

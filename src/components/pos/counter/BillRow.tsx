@@ -67,9 +67,11 @@ export default function BillRow({
   return (
     <div
       role="row"
+      data-pos-field="row"
       data-line-id={item.line_id}
       aria-selected={selected}
       aria-label={`${number}. ${fullName}`}
+      aria-keyshortcuts={loose ? "Enter Delete" : "Enter Delete + -"}
       tabIndex={tabbable ? 0 : -1}
       onFocus={(e) => {
         if (e.target === e.currentTarget) onSelect();

@@ -17,7 +17,7 @@ type BillTableProps = {
   /** The last line added or changed (left bar), and the add counter that flashes it */
   lastLineId: string | null;
   lastFlashSeq: number;
-  /** The selected row (Del removes it, later) */
+  /** The selected row (Del removes it) */
   selectedLineId: string | null;
   /** Unit price with GST for a cart line, ready to show (the old screen's text) */
   priceText: (price: number, rate?: number | null) => string;
@@ -30,6 +30,13 @@ type BillTableProps = {
   onRemove: (item: POSCartItem) => void;
   onSelectRow: (lineId: string) => void;
 };
+
+/** Puts the focus on a bill row (it selects itself on focus); answers false when the row isn't there. */
+export function focusBillRow(lineId: string): boolean {
+  const row = document.querySelector<HTMLElement>(`[data-pos-field="row"][data-line-id="${CSS.escape(lineId)}"]`);
+  row?.focus();
+  return !!row;
+}
 
 const HEAD = "text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-pos-muted";
 
@@ -68,18 +75,8 @@ export default function BillTable({
   const selectedIndex = cart.findIndex((line) => line.line_id === selectedLineId);
   const tabbableIndex = selectedIndex >= 0 ? selectedIndex : 0;
 
-  // ↑ / ↓ move between rows while a row has the focus (roving tab index).
-  const handleRowKeys = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const row = (e.target as HTMLElement).closest<HTMLElement>("[data-line-id]");
-    if (!row || row !== e.target) return;
-    const index = cart.findIndex((line) => line.line_id === row.dataset.lineId);
-    const next = cart[index + (e.key === "ArrowDown" ? 1 : -1)];
-    if (!next) return;
-    e.preventDefault();
-    onSelectRow(next.line_id);
-    bodyRef.current?.querySelector<HTMLElement>(`[data-line-id="${CSS.escape(next.line_id)}"]`)?.focus();
-  };
+  // A focused row's keys (↑ / ↓, Enter, + / −, Del) are in the counter's keyboard map (usePosShortcuts);
+  // only one row is in the tab order (roving tab index).
 
   return (
     <section
@@ -94,7 +91,6 @@ export default function BillTable({
         role="grid"
         aria-label="Bill lines"
         aria-rowcount={cart.length + 1}
-        onKeyDown={handleRowKeys}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"
       >
         <div role="rowgroup" className="sticky top-0 z-10 bg-pos-paper">
