@@ -111,7 +111,7 @@ function SalesPageContent() {
 
       <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
         <div className="xl:col-span-2">
-          <Label htmlFor="sales-search">Search</Label>
+          <Label htmlFor="sales-search">Search (scan an invoice barcode or type)</Label>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -119,12 +119,15 @@ function SalesPageContent() {
             }}
             className="flex gap-2"
           >
-            <Input
-              id="sales-search"
-              placeholder="Invoice No. (scan or type), order No., phone or name"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-            />
+            {/* The box takes the row's free width, so the hint is not cut off (QA 2026-12-24 ISSUE-015) */}
+            <div className="min-w-0 flex-1">
+              <Input
+                id="sales-search"
+                placeholder="Invoice, order No., phone or name"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+              />
+            </div>
             <button
               type="submit"
               className="rounded-lg bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600"

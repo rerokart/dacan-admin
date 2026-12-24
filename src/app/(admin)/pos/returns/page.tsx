@@ -92,12 +92,15 @@ function ReturnsPageContent() {
             }}
             className="flex gap-2"
           >
-            <Input
-              id="returns-search"
-              placeholder="Credit note No., invoice No., phone or name"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-            />
+            {/* The box takes the row's free width, so the hint is not cut off (QA 2026-12-24 ISSUE-015) */}
+            <div className="min-w-0 flex-1">
+              <Input
+                id="returns-search"
+                placeholder="Credit note, invoice, phone or name"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+              />
+            </div>
             <button
               type="submit"
               className="rounded-lg bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600"
