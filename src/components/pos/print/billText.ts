@@ -4,7 +4,7 @@ import { stateName } from "@/utils/indiaStates";
 import { formatIndiaDay } from "@/utils/indiaTime";
 import { formatRupees2 } from "../payment/paymentMath";
 import type { BillCustomer, BillPayment, Buyer, InvoiceHeader, PlaceOfSupply } from "@/services/posBills.service";
-import type { ReturnReason } from "@/services/posReturns.service";
+import type { CreditNote, ReturnReason } from "@/services/posReturns.service";
 
 const present = (value: string | null | undefined): string => (typeof value === "string" ? value.trim() : "");
 
@@ -137,4 +137,25 @@ export function againstText(against: { invoice_number: string; date: string } | 
   if (!against) return "";
   const date = dayText(against.date);
   return date ? `Against invoice ${against.invoice_number} dated ${date}` : `Against invoice ${against.invoice_number}`;
+}
+
+const REFUND_METHOD_NAMES: Record<string, string> = { cash: "Cash", upi: "UPI", card: "Card" };
+
+/**
+ * A credit note's settlement, as the server PDF prints it: "Exchange bill …" when the credit went
+ * to a new bill, then every refund row (an exchange whose new bill costs less gives the rest back).
+ */
+export function settlementLines(note: Pick<CreditNote, "kind" | "exchange_bill" | "refunds">): {
+  exchangeBill: string | null;
+  refunds: { label: string; amount: number }[];
+} {
+  const invoice = present(note.exchange_bill?.invoice_number);
+  return {
+    exchangeBill: invoice ? `Exchange bill ${invoice}` : null,
+    refunds: (note.refunds ?? []).map((refund) => {
+      const name = REFUND_METHOD_NAMES[refund.method] ?? String(refund.method ?? "").toUpperCase();
+      const refundNote = present(refund.note);
+      return { label: refundNote ? `${name} (${refundNote})` : name, amount: Number(refund.amount) || 0 };
+    }),
+  };
 }

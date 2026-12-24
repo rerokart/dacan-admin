@@ -4,7 +4,7 @@ import React from "react";
 import type { CreditNote } from "@/services/posReturns.service";
 import { formatIndiaDateTime } from "@/utils/indiaTime";
 import type { PrintSize } from "./receiptCss";
-import { againstText, lineQuantityText, returnReasonText, rupees } from "./billText";
+import { againstText, lineQuantityText, returnReasonText, rupees, settlementLines } from "./billText";
 import {
   A4LineTable,
   BuyerBlock,
@@ -18,28 +18,21 @@ import {
   percent,
 } from "./ReceiptParts";
 
-const METHOD_NAMES = { cash: "Cash", upi: "UPI", card: "Card" } as const;
 const CONDITION_NAMES = { good: "Good", damaged: "Damaged" } as const;
 
-/** Refunds (cash shows "Give back") or the exchange bill, then the reason. */
+/** The exchange bill when there is one, then the refunds (an exchange can give the rest back), then the reason. */
 function Settlement({ note }: { note: CreditNote }) {
+  const { exchangeBill, refunds } = settlementLines(note);
   return (
     <div className="rk-keep">
-      {note.kind === "exchange" && note.exchange_bill ? (
-        <div>Exchange bill {note.exchange_bill.invoice_number}</div>
-      ) : (
-        (note.refunds ?? []).length > 0 && (
-          <>
-            <div style={{ fontWeight: 700 }}>Refunds</div>
-            {(note.refunds ?? []).map((refund, i) => (
-              <MoneyRow
-                key={i}
-                label={refund.note ? `${METHOD_NAMES[refund.method]} (${refund.note})` : METHOD_NAMES[refund.method]}
-                amount={refund.amount}
-              />
-            ))}
-          </>
-        )
+      {exchangeBill && <div>{exchangeBill}</div>}
+      {refunds.length > 0 && (
+        <>
+          <div style={{ fontWeight: 700, marginTop: exchangeBill ? "1mm" : undefined }}>Refunds</div>
+          {refunds.map((refund, i) => (
+            <MoneyRow key={i} label={refund.label} amount={refund.amount} />
+          ))}
+        </>
       )}
       <div style={{ marginTop: "1mm" }}>Reason: {returnReasonText(note.reason, note.reason_note)}</div>
     </div>

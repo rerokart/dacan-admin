@@ -11,6 +11,7 @@ import {
   placeOfSupplyText,
   returnReasonText,
   rupees,
+  settlementLines,
   taxByRate,
 } from "./billText";
 
@@ -133,4 +134,36 @@ test("against invoice", () => {
     "Against invoice RK/26-27/00012 dated 24 Dec 2026"
   );
   assert.equal(againstText({ invoice_number: "RK/26-27/00012", date: "23 Dec 2026" }), "Against invoice RK/26-27/00012 dated 23 Dec 2026");
+});
+
+test("credit note settlement: an exchange that gives money back prints both", () => {
+  const lines = settlementLines({
+    kind: "exchange",
+    exchange_bill: { id: "b2", invoice_number: "RK/26-27/00031" },
+    refunds: [{ method: "cash", amount: 680, note: null }],
+  });
+  assert.equal(lines.exchangeBill, "Exchange bill RK/26-27/00031");
+  assert.deepEqual(lines.refunds, [{ label: "Cash", amount: 680 }]);
+});
+
+test("credit note settlement: money back, even exchange, notes", () => {
+  const refund = settlementLines({
+    kind: "refund",
+    exchange_bill: null,
+    refunds: [
+      { method: "upi", amount: 500, note: "GPay ref 123" },
+      { method: "card", amount: 100.5, note: "  " },
+    ],
+  });
+  assert.equal(refund.exchangeBill, null);
+  assert.deepEqual(refund.refunds, [
+    { label: "UPI (GPay ref 123)", amount: 500 },
+    { label: "Card", amount: 100.5 },
+  ]);
+
+  const even = settlementLines({ kind: "exchange", exchange_bill: { id: "b3", invoice_number: "RK/26-27/00032" }, refunds: [] });
+  assert.equal(even.exchangeBill, "Exchange bill RK/26-27/00032");
+  assert.deepEqual(even.refunds, []);
+
+  assert.deepEqual(settlementLines({ kind: "refund", exchange_bill: null, refunds: null }), { exchangeBill: null, refunds: [] });
 });
