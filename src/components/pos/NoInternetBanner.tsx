@@ -1,9 +1,10 @@
 "use client";
 
 import React from "react";
+import { NO_INTERNET_MESSAGE } from "./noInternet";
 
-/** The message the banner and the blocked buttons show. */
-export const NO_INTERNET_MESSAGE = "No internet. Sales are paused until the connection is back.";
+/** The message the banner and the blocked buttons show (kept here too, so existing imports work). */
+export { NO_INTERNET_MESSAGE };
 
 type NoInternetBannerProps = {
   show: boolean;

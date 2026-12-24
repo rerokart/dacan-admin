@@ -18,11 +18,16 @@ import { useScanSearch } from "@/components/pos/counter/useScanSearch";
 import BillTable from "@/components/pos/counter/BillTable";
 import { useClearBill } from "@/components/pos/counter/useClearBill";
 import { cartSignature } from "@/components/pos/cart/cartOps";
-import CustomerBox from "@/components/pos/customer/CustomerBox";
+import CustomerBox, { type CustomerBoxHandle } from "@/components/pos/customer/CustomerBox";
+import CouponField from "@/components/pos/counter/CouponField";
+import TotalsBlock from "@/components/pos/counter/TotalsBlock";
+import ChargeButton from "@/components/pos/counter/ChargeButton";
+import { chargeBlockReason } from "@/components/pos/counter/chargeBlock";
+import { useTaxDetailsOpen } from "@/components/pos/counter/useTaxDetailsOpen";
 import { EMPTY_BUYER, saleBuyerFields } from "@/components/pos/customer/buyerDraft";
 import { firstBuyerProblem } from "@/utils/buyerRules";
 import PaymentWindow from "@/components/pos/payment/PaymentWindow";
-import { formatRupeesShort, type PaymentRow } from "@/components/pos/payment/paymentMath";
+import type { PaymentRow } from "@/components/pos/payment/paymentMath";
 import { paymentsBody } from "@/components/pos/payment/saleBody";
 import { isNoAnswer, saleKeyFor, saleSignature, type SaleKeyState } from "@/components/pos/saleKey";
 import { useSalesOnline } from "@/components/pos/useSalesOnline";
@@ -50,6 +55,10 @@ function POSPageContent() {
   const saleKeyRef = useRef<SaleKeyState | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  // F3 and F8 put the cursor here (task 8).
+  const customerRef = useRef<CustomerBoxHandle>(null);
+  const couponInputRef = useRef<HTMLInputElement>(null);
+  const [taxOpen, setTaxOpen] = useTaxDetailsOpen();
 
   // Prices shown with GST (what the customer pays per unit). Totals still come from the server quote.
   const { can, admin } = usePermissions();
@@ -69,6 +78,7 @@ function POSPageContent() {
     lastLineId,
     lastFlashSeq,
     lastQuoteLines,
+    lastQuoteSummary,
     removeFromCart,
     clearCart,
     totals,
@@ -137,14 +147,25 @@ function POSPageContent() {
   // The buyer details must pass the bill's rules (GSTIN, ₹50,000) before the sale can complete.
   const buyerProblem = firstBuyerProblem(buyer, quotedTotal ?? 0);
   const signature = saleSignature(cartSignature(cart, couponCode), quotedTotal);
+  // Charge is grey with the first reason under it (offline, empty, quantities, lines, coupon, quote, buyer).
+  const chargeReason = chargeBlockReason({
+    online,
+    lineCount: cart.length,
+    hasQuantityError: Object.keys(quantityErrors).length > 0,
+    lineError: totals.lineErrors[0]?.error ?? null,
+    couponError: totals.couponError,
+    quoteFailed: totals.quoteError,
+    quoteReady: !!totals.quote && !totals.isQuoting && totals.total !== null,
+    buyerProblem,
+  });
 
   const openPayment = useCallback(() => {
-    if (cart.length === 0 || !quoteFresh) return;
+    if (cart.length === 0 || !quoteFresh || chargeReason !== null) return;
     saleKeyRef.current = saleKeyFor(saleKeyRef.current, signature);
     setPaymentTotal(quotedTotal);
     setPayError(null);
     setPaymentOpen(true);
-  }, [cart.length, quoteFresh, signature, quotedTotal]);
+  }, [cart.length, quoteFresh, chargeReason, signature, quotedTotal]);
 
   const handleCompleteSale = useCallback(
     (rows: PaymentRow[]) => {
@@ -196,7 +217,7 @@ function POSPageContent() {
   // bill is already saved, so it doesn't ask there.
   const { confirmLeave } = useLeaveGuard(cart.length > 0 && !doneBill);
 
-  const canCharge = can("pos.create") && cart.length > 0 && quoteFresh;
+  const canCharge = can("pos.create") && chargeReason === null;
   const handleShortcut = useCallback(
     (action: PosAction) => {
       if (action === "scan" || action === "back") {
@@ -264,10 +285,15 @@ function POSPageContent() {
           />
         </div>
 
-        {/* Right: customer, coupon, totals and Charge (task 7 brings the new column). */}
-        <aside className="flex min-h-0 flex-col overflow-y-auto rounded-md border border-pos-rule bg-pos-paper">
-          <div className="p-4">
+        {/* Right: the customer (scrolls on its own), the coupon, then the totals and Charge pinned to the foot. */}
+        <aside
+          aria-label="Customer and totals"
+          className="flex min-h-0 flex-col overflow-hidden rounded-md border border-pos-rule bg-pos-paper"
+        >
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3 pt-2.5">
             <CustomerBox
+              compact
+              focusRef={customerRef}
               value={{ customer: selectedCustomer, buyer }}
               onChange={(next) => {
                 setSelectedCustomer(next.customer);
@@ -276,105 +302,28 @@ function POSPageContent() {
               total={totals.lastKnownTotal ?? 0}
             />
           </div>
-          <div className="shrink-0 border-t border-pos-rule p-4">
-            <>
-              {/* Coupon */}
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Coupon
-                </label>
-                <input
-                  type="text"
-                  value={couponCode}
-                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                  placeholder="Enter coupon code"
-                  disabled={cart.length === 0}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm uppercase focus:border-brand-500 focus:outline-none disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                />
-                {totals.couponError && (
-                  <p className="mt-1 text-xs text-red-600">{totals.couponError}</p>
-                )}
-                {summary && !totals.couponError && summary.coupon_code && (
-                  <p className="mt-1 text-xs text-green-600">
-                    {summary.coupon_code} applied: you save {formatCurrency(summary.discount_amount)}
-                  </p>
-                )}
-                {summary?.coupon_note && !totals.couponError && (
-                  <p className="mt-1 text-xs text-gray-500">{summary.coupon_note}</p>
-                )}
-              </div>
-
-              {/* Totals (server quote) */}
-              <div className="space-y-2 text-sm">
-                {cart.length > 0 && totals.quoteError ? (
-                  <p className="text-red-600">Could not price this sale. Change the cart or try again.</p>
-                ) : cart.length > 0 && !summary ? (
-                  <p className="text-gray-500">Calculating totals...</p>
-                ) : summary ? (
-                  <>
-                    <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                      <span>Subtotal ({totals.itemCount} items)</span>
-                      <span>{formatCurrency(summary.subtotal)}</span>
-                    </div>
-                    {summary.discount_amount > 0 && (
-                      <div className="flex justify-between text-green-600">
-                        <span>Coupon discount</span>
-                        <span>-{formatCurrency(summary.discount_amount)}</span>
-                      </div>
-                    )}
-                    {summary.delivery_charge > 0 && (
-                      <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                        <span>Delivery</span>
-                        <span>{formatCurrency(summary.delivery_charge)}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                      <span>Taxable value</span>
-                      <span>{formatCurrency(summary.taxable_amount)}</span>
-                    </div>
-                    <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                      <span>CGST</span>
-                      <span>{formatCurrency(summary.cgst_amount)}</span>
-                    </div>
-                    <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                      <span>SGST</span>
-                      <span>{formatCurrency(summary.sgst_amount)}</span>
-                    </div>
-                    {summary.round_off !== 0 && (
-                      <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                        <span>Round off</span>
-                        <span>{formatCurrency(summary.round_off)}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between text-lg font-bold text-gray-900 dark:text-white">
-                      <span>Total</span>
-                      <span>{formatCurrency(summary.total_amount)}</span>
-                    </div>
-                    <p className="text-xs text-gray-500">
-                      {summary.prices_include_gst ? "Prices include GST" : "GST added on top"}
-                    </p>
-                  </>
-                ) : (
-                  <div className="flex justify-between text-lg font-bold text-gray-900 dark:text-white">
-                    <span>Total</span>
-                    <span>{formatCurrency(0)}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Charge: opens the Payment window */}
-              <Can permission="pos.create">
-                <button
-                  type="button"
-                  onClick={openPayment}
-                  disabled={cart.length === 0 || !quoteFresh}
-                  className="mt-4 w-full rounded-xl bg-green-600 py-3 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {quotedTotal !== null ? `Charge ${formatRupeesShort(quotedTotal)}` : "Charge"}
-                </button>
-              </Can>
-            </>
-          </div>
+          <CouponField
+            inputRef={couponInputRef}
+            value={couponCode}
+            onChange={setCouponCode}
+            disabled={cart.length === 0}
+            error={totals.couponError}
+            summary={summary}
+          />
+          <TotalsBlock
+            hasLines={cart.length > 0}
+            itemCount={totals.itemCount}
+            summary={summary}
+            lastSummary={lastQuoteSummary}
+            quoteError={totals.quoteError}
+            isQuoting={totals.isQuoting}
+            lastKnownTotal={totals.lastKnownTotal}
+            taxOpen={taxOpen}
+            onTaxOpenChange={setTaxOpen}
+          />
+          <Can permission="pos.create">
+            <ChargeButton total={quoteFresh ? quotedTotal : null} reason={chargeReason} onCharge={openPayment} />
+          </Can>
         </aside>
       </main>
 

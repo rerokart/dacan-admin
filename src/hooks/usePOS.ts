@@ -310,6 +310,8 @@ export const usePOSCart = () => {
     lastFlashSeq: last.flashSeq,
     /** The last answered quote's lines, also while a newer quote is on its way (for muted Amounts) */
     lastQuoteLines: hasCart ? quoteData?.lines : undefined,
+    /** The last answered quote's summary, also while a newer quote is on its way (muted totals rows) */
+    lastQuoteSummary: hasCart ? quoteData?.summary : undefined,
     removeFromCart,
     clearCart,
     totals,

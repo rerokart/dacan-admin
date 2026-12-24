@@ -20,6 +20,10 @@ export const THRESHOLD_MESSAGE = "Bills of ₹50,000 or more need the customer's
 export const inputClass =
   "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
 
+/** The counter's look for the same boxes: pos-* tokens and the POS focus ring. */
+export const posInputClass =
+  "pos-focus-ring w-full rounded-md border border-pos-rule bg-pos-paper px-3 py-2 text-sm text-pos-text transition-colors placeholder:text-pos-muted hover:border-pos-muted/50 focus:border-pos-focus disabled:opacity-60";
+
 interface BuyerFieldsProps {
   value: BuyerDraft;
   onChange: (next: BuyerDraft) => void;
@@ -37,6 +41,8 @@ interface BuyerFieldsProps {
   nameReadOnly?: boolean;
   /** Prefix for the input ids, so two boxes on one page don't clash */
   idPrefix?: string;
+  /** "admin" (default) or "pos": the counter's tokens (same fields, words and rules) */
+  look?: "admin" | "pos";
 }
 
 /** True when the bill's total is ₹50,000.00 or more (compared in paise). */
@@ -54,7 +60,14 @@ export default function BuyerFields({
   original = null,
   nameReadOnly = false,
   idPrefix = "buyer",
+  look = "admin",
 }: BuyerFieldsProps) {
+  const pos = look === "pos";
+  const boxClass = pos ? posInputClass : inputClass;
+  const errorClass = pos ? "mt-1 text-xs font-medium text-pos-error" : "mt-1 text-xs text-red-600";
+  const labelClass = pos
+    ? "mb-1 block text-xs font-medium text-pos-muted"
+    : "mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400";
   const fillMissing = mode === "fillMissing";
   const fillable = fillMissing ? new Set<BuyerField>(fillableFields(original, total)) : null;
   // The rules read the whole buyer: in fillMissing mode the original's copy plus what was filled.
@@ -67,15 +80,15 @@ export default function BuyerFields({
   // The ₹50,000 notice already shows above the fields; don't repeat it under the address.
   const fieldProblem = (name: BuyerField | "gstin") =>
     field === name && problem !== THRESHOLD_MESSAGE ? (
-      <p className="mt-1 text-xs text-red-600" role="alert">
+      <p className={errorClass} role="alert">
         {problem}
       </p>
     ) : null;
   const set = (key: keyof BuyerDraft, text: string) => onChange({ ...value, [key]: text });
   const label = (text: string, key: BuyerField | null, htmlFor: string) => (
-    <label htmlFor={htmlFor} className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
+    <label htmlFor={htmlFor} className={labelClass}>
       {text}
-      {key && required.has(key) ? <span className="text-red-600"> *</span> : null}
+      {key && required.has(key) ? <span className={pos ? "text-pos-error" : "text-red-600"}> *</span> : null}
     </label>
   );
   const id = (key: string) => `${idPrefix}-${key}`;
@@ -94,7 +107,8 @@ export default function BuyerFields({
             value={value.name}
             onChange={(e) => set("name", e.target.value)}
             placeholder="Customer's name"
-            className={inputClass}
+            data-pos-field="buyer"
+            className={boxClass}
           />
           {fieldProblem("name")}
         </div>
@@ -112,7 +126,8 @@ export default function BuyerFields({
             if (cleaned !== value.gstin) set("gstin", cleaned);
           }}
           placeholder="29ABCDE1234F1Z5"
-          className={`${inputClass} uppercase`}
+          data-pos-field="buyer"
+          className={`${boxClass} uppercase`}
         />
         {fieldProblem("gstin")}
       </div>
@@ -126,7 +141,8 @@ export default function BuyerFields({
           maxLength={100}
           value={value.business_name}
           onChange={(e) => set("business_name", e.target.value)}
-          className={inputClass}
+          data-pos-field="buyer"
+          className={boxClass}
         />
         {fieldProblem("business_name")}
       </div>
@@ -141,7 +157,7 @@ export default function BuyerFields({
           value={value.address}
           onChange={(e) => set("address", e.target.value)}
           placeholder="Up to 3 lines"
-          className={inputClass}
+          className={boxClass}
         />
         {fieldProblem("address")}
       </div>
@@ -153,7 +169,7 @@ export default function BuyerFields({
           id={id("state")}
           value={value.state_code}
           onChange={(e) => set("state_code", e.target.value)}
-          className={inputClass}
+          className={boxClass}
         >
           <option value="">Select state</option>
           {/* A saved code the list doesn't know stays visible, so the problem under it makes sense */}
