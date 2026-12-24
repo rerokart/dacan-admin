@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
   posService,
   type POSProduct,
@@ -25,12 +25,14 @@ import { invalidateAfterPosChange } from "./posInvalidation";
 // Query keys live in queryKeys.ts (re-exported so existing imports keep working).
 export { posKeys };
 
-// Search Products for POS
-export const usePOSProductSearch = (query: string, enabled = true) => {
+// Search Products for POS. keepPrevious: the last results stay (as placeholder data, flagged by
+// isPlaceholderData) while the next query is on its way, so the counter's list doesn't blink per key.
+export const usePOSProductSearch = (query: string, enabled = true, keepPrevious = false) => {
   return useQuery({
     queryKey: posKeys.products(query),
     queryFn: () => posService.searchProducts(query),
     enabled: enabled && query.length >= 2,
+    ...(keepPrevious ? { placeholderData: keepPreviousData } : {}),
   });
 };
 

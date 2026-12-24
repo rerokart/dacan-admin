@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useRef, useEffect } from "react";
 import Link from "next/link";
-import { usePOSProductSearch, usePOSCart, useCreatePOSOrder } from "@/hooks/usePOS";
+import { usePOSCart, useCreatePOSOrder } from "@/hooks/usePOS";
 import type { BuyerDraft, OfflineOrderResponse } from "@/services/pos.service";
 import { formatCurrency } from "@/utils/helpers/helperfn";
 import { priceWithGst } from "@/utils/margin";
@@ -12,7 +12,9 @@ import { usePermissions } from "@/context/AuthContext";
 import { TAX_READ_PERMISSIONS } from "@/components/products/product-form/tabs/PricingTab";
 import PermissionGuard from "@/components/auth/PermissionGuard";
 import Can from "@/components/auth/Can";
-import ProductSearchPanel from "@/components/pos/cart/ProductSearchPanel";
+import ScanBar from "@/components/pos/counter/ScanBar";
+import SearchDropdown from "@/components/pos/counter/SearchDropdown";
+import { useScanSearch } from "@/components/pos/counter/useScanSearch";
 import BillTable from "@/components/pos/counter/BillTable";
 import { useClearBill } from "@/components/pos/counter/useClearBill";
 import { cartSignature } from "@/components/pos/cart/cartOps";
@@ -35,7 +37,6 @@ const NO_ANSWER_MESSAGE = "No answer from the server. Check the connection and p
 const RECHECK_MS = 5000;
 
 function POSPageContent() {
-  const [productSearch, setProductSearch] = useState("");
   // The bill's buyer details (the customer itself lives in usePOSCart, which the quote reads).
   const [buyer, setBuyer] = useState<BuyerDraft>(EMPTY_BUYER);
   const [paymentOpen, setPaymentOpen] = useState(false);
@@ -99,8 +100,8 @@ function POSPageContent() {
   const { data: invoiceSettings } = useInvoiceSettings();
   const missingGstin = !!invoiceSettings && !invoiceSettings.gstin;
 
-  const { data: searchData, isLoading: loadingProducts } = usePOSProductSearch(productSearch);
-  const products = searchData?.products;
+  // The scan box and its result list: the search, the scan path and the combobox keys.
+  const { searchData, bar: scanBar, list: searchList } = useScanSearch({ onAdd: addToCart, inputRef: searchInputRef });
   const priceText = (price: number, rate?: number | null) => {
     // The store setting comes from the tax settings, the product search or the quote.
     // Until one of them has answered, show a placeholder, never a bare number.
@@ -237,18 +238,12 @@ function POSPageContent() {
           </span>
         </p>
       )}
+      <ScanBar inputRef={searchInputRef} {...scanBar}>
+        <SearchDropdown {...searchList} priceText={priceText} />
+      </ScanBar>
       <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_clamp(400px,34vw,600px)]">
-        {/* Left: the search (until task 6 brings the scan bar and dropdown) above the bill. */}
-        <div className="grid min-h-0 grid-rows-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
-          <ProductSearchPanel
-            inputRef={searchInputRef}
-            search={productSearch}
-            onSearchChange={setProductSearch}
-            products={products}
-            loading={loadingProducts}
-            priceText={priceText}
-            onAdd={addToCart}
-          />
+        {/* Left: the bill (quick items come in task 11). */}
+        <div className="flex min-h-0 flex-col">
           <BillTable
             cart={cart}
             quoteLines={totals.quote?.lines}
