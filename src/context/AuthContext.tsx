@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect } from "react";
+import React, { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { authService, type AuthAdmin } from "@/services/auth.service";
 import { isAuthenticated, cleanupStoredUserRole } from "@/utils/helpers/token";
@@ -27,7 +27,15 @@ interface AuthProviderProps {
   children: React.ReactNode;
 }
 
+const noSubscribe = () => () => {};
+
 export function AuthProvider({ children }: AuthProviderProps) {
+  // False on the server and while the page hydrates, true after. The server can't read the auth
+  // cookie, so until hydration is done the permissions count as loading on both sides: the guard
+  // renders its spinner on the server and on the first client pass alike (QA 2026-12-24 ISSUE-012,
+  // QA-C3-09: the server rendered "Access denied" while the client rendered the spinner).
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+
   const queryClient = useQueryClient();
 
   // One-time cleanup: older builds cached a `role` string on `admin_user`.
@@ -72,7 +80,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     permissions,
     isSuper,
     can,
-    isLoading,
+    isLoading: !hydrated || isLoading,
   };
 
   return <PermissionsContext.Provider value={value}>{children}</PermissionsContext.Provider>;
