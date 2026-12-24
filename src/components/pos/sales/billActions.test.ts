@@ -6,6 +6,7 @@ import {
   cancelReasonProblem,
   PAYMENT_FILTERS,
   paymentMethodsText,
+  rollTodayFilters,
   searchFilters,
   type BillActionInput,
 } from "./billActions";
@@ -100,4 +101,40 @@ test("cancel reason is 5 to 200 characters after trimming", () => {
 test("a search looks on every day; clearing it goes back to today", () => {
   assert.deepEqual(searchFilters("  RK/26-27/00001 ", "2026-12-24"), { q: "RK/26-27/00001", date_from: "", date_to: "" });
   assert.deepEqual(searchFilters("   ", "2026-12-24"), { q: "", date_from: "2026-12-24", date_to: "2026-12-24" });
+});
+
+test("a list left on today moves to the new India day", () => {
+  const before = { q: "", date_from: "2026-12-24", date_to: "2026-12-24", status: "completed", payment_method: "cash" };
+  const after = rollTodayFilters(before, "2026-12-24", "2026-12-25");
+  assert.deepEqual(after, { q: "", date_from: "2026-12-25", date_to: "2026-12-25", status: "completed", payment_method: "cash" });
+  assert.notEqual(after, before);
+  assert.equal(before.date_from, "2026-12-24", "the old filters are not changed in place");
+});
+
+test("a search is kept when the day changes", () => {
+  const searched = { q: "RK/26-27/00001", date_from: "", date_to: "" };
+  assert.equal(rollTodayFilters(searched, "2026-12-24", "2026-12-25"), searched);
+  const searchedOnToday = { q: "9822012345", date_from: "2026-12-24", date_to: "2026-12-24" };
+  assert.equal(rollTodayFilters(searchedOnToday, "2026-12-24", "2026-12-25"), searchedOnToday);
+});
+
+test("picked dates are kept when the day changes", () => {
+  const picked = { q: "", date_from: "2026-12-01", date_to: "2026-12-20" };
+  assert.equal(rollTodayFilters(picked, "2026-12-24", "2026-12-25"), picked);
+  const allDays = { q: "", date_from: "", date_to: "" };
+  assert.equal(rollTodayFilters(allDays, "2026-12-24", "2026-12-25"), allDays);
+});
+
+test("only one date on the old today is kept", () => {
+  const fromToday = { q: "", date_from: "2026-12-24", date_to: "2026-12-31" };
+  assert.equal(rollTodayFilters(fromToday, "2026-12-24", "2026-12-25"), fromToday);
+  const untilToday = { q: "", date_from: "2026-12-20", date_to: "2026-12-24" };
+  assert.equal(rollTodayFilters(untilToday, "2026-12-24", "2026-12-25"), untilToday);
+  const toOnly = { q: "", date_from: "", date_to: "2026-12-24" };
+  assert.equal(rollTodayFilters(toOnly, "2026-12-24", "2026-12-25"), toOnly);
+});
+
+test("the same day gives the same filters back", () => {
+  const today = { q: "", date_from: "2026-12-24", date_to: "2026-12-24" };
+  assert.equal(rollTodayFilters(today, "2026-12-24", "2026-12-24"), today);
 });

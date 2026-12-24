@@ -82,3 +82,18 @@ export function searchFilters(text: string, today: string): { q: string; date_fr
   const q = text.trim();
   return q ? { q, date_from: "", date_to: "" } : { q: "", date_from: today, date_to: today };
 }
+
+/**
+ * A list left open over midnight (India time). When it still shows "today" (no search, both dates
+ * on the previous today), it moves to the new today. A search, picked dates, or only one date on
+ * the old today are the user's choice and stay. Gives the same object back when nothing changes.
+ */
+export function rollTodayFilters<T extends { q: string; date_from: string; date_to: string }>(
+  filters: T,
+  previousToday: string,
+  today: string
+): T {
+  if (today === previousToday) return filters;
+  const onToday = !filters.q.trim() && filters.date_from === previousToday && filters.date_to === previousToday;
+  return onToday ? { ...filters, date_from: today, date_to: today } : filters;
+}

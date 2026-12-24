@@ -10,10 +10,11 @@ import Label from "@/components/form/Label";
 import Pager from "@/components/inventory/Pager";
 import BillsTable from "@/components/pos/sales/BillsTable";
 import BillWindow from "@/components/pos/sales/BillWindow";
-import { PAYMENT_FILTERS, searchFilters } from "@/components/pos/sales/billActions";
+import { PAYMENT_FILTERS, rollTodayFilters, searchFilters } from "@/components/pos/sales/billActions";
 import NoInternetBanner from "@/components/pos/NoInternetBanner";
 import { isNoAnswer } from "@/components/pos/saleKey";
 import { useSalesOnline } from "@/components/pos/useSalesOnline";
+import { useIndiaToday } from "@/hooks/useIndiaToday";
 import { usePosBills } from "@/hooks/usePosBills";
 import type { BillListParams, BillPaymentLabel, BillStatusFilter } from "@/services/posBills.service";
 import { indiaToday } from "@/utils/indiaTime";
@@ -46,6 +47,8 @@ function SalesPageContent() {
     status: "all",
     payment_method: "",
   }));
+  // A list left on today moves to the new India day after midnight (not a search or picked dates).
+  const today = useIndiaToday((previous, next) => setFilters((prev) => rollTodayFilters(prev, previous, next)));
   const filterKey = JSON.stringify(filters);
   // The page belongs to one set of filters; any change starts at page 1.
   const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
@@ -84,7 +87,7 @@ function SalesPageContent() {
 
   const runSearch = (text: string) => {
     setSearchText(text);
-    setFilters((prev) => ({ ...prev, ...searchFilters(text, indiaToday()) }));
+    setFilters((prev) => ({ ...prev, ...searchFilters(text, today) }));
   };
 
   const openBill = (id: string) => {

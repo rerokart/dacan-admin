@@ -9,8 +9,9 @@ import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import Pager from "@/components/inventory/Pager";
 import ReturnsTable from "@/components/pos/returns/ReturnsTable";
-import { searchFilters } from "@/components/pos/sales/billActions";
+import { rollTodayFilters, searchFilters } from "@/components/pos/sales/billActions";
 import { isNoAnswer } from "@/components/pos/saleKey";
+import { useIndiaToday } from "@/hooks/useIndiaToday";
 import { usePosReturnsList } from "@/hooks/usePosReturns";
 import type { ReturnListParams } from "@/services/posReturns.service";
 import { ROUTES } from "@/utils/constants/NavigationRoutes";
@@ -30,6 +31,8 @@ function ReturnsPageContent() {
   const [searchText, setSearchText] = useState("");
   // Today in India by default; a search looks on every day, as the Sales list.
   const [filters, setFilters] = useState<Filters>(() => searchFilters("", indiaToday()));
+  // A list left on today moves to the new India day after midnight (not a search or picked dates).
+  const today = useIndiaToday((previous, next) => setFilters((prev) => rollTodayFilters(prev, previous, next)));
   const filterKey = JSON.stringify(filters);
   // The page belongs to one set of filters; any change starts at page 1.
   const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
@@ -57,7 +60,7 @@ function ReturnsPageContent() {
 
   const runSearch = (text: string) => {
     setSearchText(text);
-    setFilters(searchFilters(text, indiaToday()));
+    setFilters(searchFilters(text, today));
   };
 
   const allDays = !filters.date_from && !filters.date_to;
