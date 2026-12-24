@@ -37,6 +37,13 @@ export interface UserDetails extends User {
     payment_status: string;
     created_at: string;
   }[];
+  /** All the customer's orders; total_spent leaves out cancelled and rejected ones */
+  statistics?: {
+    total_orders: number;
+    completed_orders: number;
+    cancelled_orders: number;
+    total_spent: number;
+  };
 }
 
 export interface UserFilters {
@@ -92,7 +99,8 @@ export const userService = {
   },
 
   getUserById: async (id: string | number): Promise<UserDetails> => {
-    return defaultAxios.get(API_ROUTES.USERS.GET(id));
+    const response: { user: UserDetails; status: number } = await defaultAxios.get(API_ROUTES.USERS.GET(id));
+    return response.user;
   },
 
   blockUser: async (id: string | number): Promise<User> => {
