@@ -4,7 +4,13 @@ import { useEffect, useRef } from "react";
 import { fieldKindOf, posShortcut, shortcutMode, type FieldKind, type PosAction, type ShortcutMode } from "./shortcuts";
 
 /** What a shortcut handler gets: the key and the focused element as the map saw them. */
-export type ShortcutContext = { key: string; field: FieldKind; target: HTMLElement | null };
+export type ShortcutContext = {
+  key: string;
+  field: FieldKind;
+  target: HTMLElement | null;
+  /** A held key's repeat */
+  repeat: boolean;
+};
 
 export type ShortcutHandlers = Partial<Record<PosAction, (context: ShortcutContext) => void>>;
 
@@ -57,7 +63,7 @@ export function usePosShortcuts({ mode, handlers }: UsePosShortcutsOptions) {
       const handler = action ? run[action] : undefined;
       if (!handler) return;
       event.preventDefault();
-      handler({ key: event.key, field, target });
+      handler({ key: event.key, field, target, repeat: event.repeat });
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

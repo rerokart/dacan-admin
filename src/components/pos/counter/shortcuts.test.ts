@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   fieldKindOf,
+  lessStep,
   posShortcut,
   shortcutMode,
   type FieldKind,
@@ -267,4 +268,13 @@ test("fieldKindOf: other text fields are other-text, the rest none", () => {
   assert.equal(fieldKindOf(el("BODY")), "none");
   assert.equal(fieldKindOf(el("DIV", { "data-pos-field": "unknown" })), "none");
   assert.equal(fieldKindOf(null), "none");
+});
+
+test("lessStep: one less steps down, and at 1 removes the line only on a fresh press", () => {
+  assert.equal(lessStep(5, false), "step");
+  assert.equal(lessStep(2, true), "step");
+  assert.equal(lessStep(1, false), "remove");
+  // A held "-" stops at 1: a repeat never removes the line (and so never runs on into the next row).
+  assert.equal(lessStep(1, true), "stay");
+  assert.equal(lessStep(0.5, true), "stay");
 });

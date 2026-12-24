@@ -18,6 +18,7 @@ import BillTable, { focusBillRow } from "../counter/BillTable";
 import MoneyFigure from "../counter/MoneyFigure";
 import { useClearBill } from "../counter/useClearBill";
 import { rowAfterRemove } from "../counter/billRows";
+import { lessStep } from "../counter/shortcuts";
 import { usePosShortcuts, type ShortcutContext, type ShortcutHandlers } from "../counter/usePosShortcuts";
 import { addToCart as addToCartOp, cartSignature, lineIdOf, removeLine, setLineQuantity } from "../cart/cartOps";
 import BuyerFields, { THRESHOLD_MESSAGE } from "../customer/BuyerFields";
@@ -300,9 +301,10 @@ export default function ExchangePanel({ bill, cart, quote, credit, fills, onFill
     less: (context) => {
       const item = lineOf(context);
       if (disabled || !item || isLooseUnit(item.unit_of_measure)) return;
-      // One less than 1 removes the line, as the − button does.
-      if (item.quantity <= 1) removeRow(item, "row");
-      else cart.step(item, item.quantity - 1);
+      // One less than 1 removes the line, as the − button does; a held "-" stops at 1.
+      const step = lessStep(item.quantity, context.repeat);
+      if (step === "remove") removeRow(item, "row");
+      else if (step === "step") cart.step(item, item.quantity - 1);
     },
   };
   usePosShortcuts({ mode: list.open ? "dropdown" : "bill", handlers });

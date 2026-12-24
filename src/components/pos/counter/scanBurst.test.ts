@@ -209,3 +209,16 @@ test("captureKind: + and - on a bill row stay the row's keys", () => {
   assert.equal(captureKind(row, "bill", "-"), "off");
   assert.equal(captureKind(el("BODY"), "bill", "-"), "buffer");
 });
+
+test("captureKind: Space on a focused button, link or tick presses it (never held for the scan box)", () => {
+  for (const control of [el("BUTTON"), el("A"), el("INPUT", { type: "checkbox" }), el("DIV", { role: "button" })]) {
+    assert.equal(captureKind(control, "bill", " "), "off", control.tagName);
+    assert.equal(captureKind(control, "dropdown", " "), "off", control.tagName);
+  }
+  // Other keys on a button still go to the scan box, and Space with nothing focused still buffers.
+  assert.equal(captureKind(el("BUTTON"), "bill", "h"), "buffer");
+  assert.equal(captureKind(null, "bill", " "), "buffer");
+  assert.equal(captureKind(el("BODY"), "bill", " "), "buffer");
+  // A space inside a scanner's run that is already going stays in the run.
+  assert.equal(captureKind(el("BUTTON"), "bill", " ", true), "buffer");
+});

@@ -37,7 +37,7 @@ import NoInternetBanner from "@/components/pos/NoInternetBanner";
 import DoneScreen from "@/components/pos/DoneScreen";
 import CounterTopBar from "@/components/pos/counter/CounterTopBar";
 import ShortcutBar from "@/components/pos/counter/ShortcutBar";
-import type { BarAction } from "@/components/pos/counter/shortcuts";
+import { lessStep, type BarAction } from "@/components/pos/counter/shortcuts";
 import { usePosShortcuts, type ShortcutContext, type ShortcutHandlers } from "@/components/pos/counter/usePosShortcuts";
 import { useLeaveGuard } from "@/components/pos/counter/useLeaveGuard";
 import { useScanCapture } from "@/components/pos/counter/useScanCapture";
@@ -348,9 +348,10 @@ function POSPageContent() {
     less: (context) => {
       const item = lineOf(context);
       if (!item || isLooseUnit(item.unit_of_measure)) return;
-      // One less than 1 removes the line, as the − button does.
-      if (item.quantity <= 1) removeLine(item, "row");
-      else updateQuantity(item.product_id, item.variant_id, item.quantity - 1);
+      // One less than 1 removes the line, as the − button does; a held "-" stops at 1.
+      const step = lessStep(item.quantity, context.repeat);
+      if (step === "remove") removeLine(item, "row");
+      else if (step === "step") updateQuantity(item.product_id, item.variant_id, item.quantity - 1);
     },
     typeToScan: (context) => {
       // "Type anywhere to search": the character goes on the end of the scan box's text.
@@ -372,7 +373,7 @@ function POSPageContent() {
     onRefused: (code) => say(HELD_FULL_NOTE(code), "assertive"),
   });
   const heldNote = refusedScan ? HELD_FULL_NOTE(refusedScan) : heldScanNote(heldScans);
-  const handleShortcut = (action: BarAction) => shortcutHandlers[action]?.({ key: "", field: "none", target: null });
+  const handleShortcut = (action: BarAction) => shortcutHandlers[action]?.({ key: "", field: "none", target: null, repeat: false });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

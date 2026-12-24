@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { POSCartItem } from "@/services/pos.service";
 import { addQuantities, formatQuantity, isLooseUnit, quantityField, shortUnit } from "@/utils/quantity";
+import { typedQuantityToSend } from "./typedQuantity";
 
 type QtyCellProps = {
   item: POSCartItem;
@@ -44,6 +45,9 @@ function WholeQuantity({ item, error, errorId, focusSeq, onStep, onQuantityText,
   const inputRef = useRef<HTMLInputElement>(null);
   // Enter and Esc move the cursor away themselves; the blur that follows must not commit again.
   const skipBlurRef = useRef(false);
+  // The box's text when it took the cursor: a commit of that same text sends nothing (a scanner burst's
+  // restore puts it back while the scan adds 1, and the blur must not undo the scan).
+  const openedRef = useRef<string | null>(null);
 
   const asked = focusSeq !== null && focusSeq !== closedSeq;
   const editing = clicked || asked || !!error;
@@ -66,8 +70,9 @@ function WholeQuantity({ item, error, errorId, focusSeq, onStep, onQuantityText,
 
   /** Sends the box's text to the cart; answers true when the cart took it (or nothing changed). */
   const commit = (): boolean => {
-    if (text === null) return !error;
-    const answer = onQuantityText(text);
+    const send = typedQuantityToSend(text, openedRef.current);
+    if (send === null) return !error;
+    const answer = onQuantityText(send);
     if (typeof answer === "string") return false;
     return answer === null || !error;
   };
@@ -123,8 +128,9 @@ function WholeQuantity({ item, error, errorId, focusSeq, onStep, onQuantityText,
         autoComplete="off"
         value={value}
         onChange={(e) => setText(e.target.value)}
-        onFocus={() => {
+        onFocus={(e) => {
           skipBlurRef.current = false;
+          openedRef.current = e.currentTarget.value;
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") {

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
+import { confirmInitialFocus, confirmKeyAction } from "./confirmKeys";
 
 export type ConfirmDialogVariant = "default" | "danger";
 
@@ -49,21 +50,26 @@ export const ConfirmProvider: React.FC<ConfirmProviderProps> = ({ children }) =>
   // Use ref to store resolve function to avoid stale closure issues
   const resolveRef = useRef<((value: boolean) => void) | null>(null);
 
-  // The dialog takes the focus when it opens, so Enter and Esc answer it from the keyboard. When it
-  // closes, the focus goes back where it was, unless the answer already moved it somewhere else.
+  // The dialog takes the focus when it opens, so Esc answers it from the keyboard; Enter confirms on the
+  // dialog itself. A danger confirm opens on its Cancel button instead, so a stray Enter keeps things as
+  // they are. When it closes, the focus goes back where it was, unless the answer already moved it.
   const dialogRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (state.isOpen) {
       const active = document.activeElement;
       returnFocusRef.current = active instanceof HTMLElement ? active : null;
-      dialogRef.current?.focus();
+      if (confirmInitialFocus(state.variant) === "cancel" && cancelRef.current) cancelRef.current.focus();
+      else dialogRef.current?.focus();
       return;
     }
     const back = returnFocusRef.current;
     returnFocusRef.current = null;
     const active = document.activeElement;
     if (back?.isConnected && (!active || active === document.body)) back.focus();
+    // Only on open / close: the variant is set in the same update that opens the dialog.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.isOpen]);
 
   const confirm = useCallback((options: ConfirmOptions): Promise<boolean> => {
@@ -98,11 +104,10 @@ export const ConfirmProvider: React.FC<ConfirmProviderProps> = ({ children }) =>
   }, []);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      handleCancel();
-    } else if (e.key === "Enter" && !state.isLoading) {
-      handleConfirm();
-    }
+    // Enter on a button inside is that button's own click (Enter on Cancel cancels).
+    const action = confirmKeyAction(e.key, e.target === e.currentTarget, state.isLoading);
+    if (action === "cancel") handleCancel();
+    else if (action === "confirm") handleConfirm();
   };
 
   const isDanger = state.variant === "danger";
@@ -189,6 +194,7 @@ export const ConfirmProvider: React.FC<ConfirmProviderProps> = ({ children }) =>
           {/* Actions */}
           <div className="flex gap-3">
             <button
+              ref={cancelRef}
               type="button"
               onClick={handleCancel}
               disabled={state.isLoading}

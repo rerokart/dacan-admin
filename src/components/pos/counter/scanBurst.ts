@@ -95,7 +95,8 @@ type ElementLike = { tagName: string; isContentEditable?: boolean; getAttribute(
 /**
  * How a burst is caught where the key landed:
  * - off: not at all (the scan box's own Enter path; multi-line fields, selects, contenteditable; + and −
- *   on a bill row, which are the row's keys).
+ *   on a bill row, which are the row's keys; Space on a focused button, link or tick, unless `inRun`:
+ *   a fast run is already going).
  * - field: a single-line text box: the first characters land in it, the rest are held, and when the
  *   burst ends the box gets its text back.
  * - buffer: nothing focused on the bill: every character is held, so nothing lands anywhere; a run that
@@ -105,12 +106,20 @@ type ElementLike = { tagName: string; isContentEditable?: boolean; getAttribute(
  */
 export type CaptureKind = "off" | "field" | "buffer" | "loose";
 
-export function captureKind(element: ElementLike | null, screen: ShortcutMode, key: string): CaptureKind {
+export function captureKind(
+  element: ElementLike | null,
+  screen: ShortcutMode,
+  key: string,
+  inRun = false
+): CaptureKind {
   const name = element?.tagName.toUpperCase();
   if (name === "TEXTAREA" || name === "SELECT" || element?.isContentEditable) return "off";
   const field = fieldKindOf(element);
   if (field === "scan") return "off";
   if (name === "INPUT" && field !== "none") return "field";
   if (field === "row" && (key === "+" || key === "-")) return "off";
+  // Space on a focused button, link or tick presses it; it starts no run (a space inside a scanner's
+  // run that is already going stays in it).
+  if (key === " " && !inRun && field === "none" && name && name !== "BODY" && name !== "HTML") return "off";
   return screen === "bill" || screen === "dropdown" ? "buffer" : "loose";
 }

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { shortcutMode, type ShortcutMode } from "./shortcuts";
 import { OPEN_LAYERS } from "./usePosShortcuts";
 import {
+  CHAR_GAP_MS,
   EMPTY_BURST,
   QUIET_MS,
   captureKind,
@@ -185,7 +186,9 @@ export function useScanCapture({ mode, scanInputRef, scan, onRefused }: UseScanC
       if (event.isComposing) return;
       const target = event.target instanceof HTMLElement ? event.target : null;
       const screen = shortcutMode(latest.current.mode, document.querySelectorAll(OPEN_LAYERS).length);
-      const kind = captureKind(target, screen, event.key);
+      const last = burst.current.last;
+      const inRun = burst.current.run !== "" && last !== null && event.timeStamp - last <= CHAR_GAP_MS;
+      const kind = captureKind(target, screen, event.key, inRun);
       const input = target instanceof HTMLInputElement ? target : null;
 
       // A run belongs to one place: a key somewhere else (or not caught) ends it first.

@@ -145,3 +145,13 @@ export function posShortcut(input: KeyInput): PosAction | null {
   if (action && input.repeat && !REPEATABLE.has(action)) return null;
   return action;
 }
+
+/**
+ * What "-" on a bill row does to a whole-unit line: one less, or at 1 remove the line, as the − button
+ * does. A held key's repeat stops at 1 ("stay"), because a removal moves the focus to the next row and
+ * the repeats would run on through the bill.
+ */
+export function lessStep(quantity: number, repeat: boolean): "step" | "remove" | "stay" {
+  if (quantity > 1) return "step";
+  return repeat ? "stay" : "remove";
+}
