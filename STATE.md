@@ -1,6 +1,6 @@
 # dacan-admin — State
 
-_Last updated: 2026-12-24 (POS billing built on `feature/pos`)_
+_Last updated: 2026-12-24 (POS counter screen built on `feature/pos`)_
 
 ## Done
 - Next.js 16 + React 19 initialized from admin-dashboard template
@@ -17,6 +17,28 @@ _Last updated: 2026-12-24 (POS billing built on `feature/pos`)_
 - **Stage A bug sprint (merged into `main` 2026-10-04 @ `c690661`)**: POS posts to `pos/orders/offline` with cash/card/upi, receipt shows variant, amount paid and change, totals rounded to paise (B02); Inventory page and Dashboard low-stock widget wired to the real inventory list/overview and stock `adjustment` (B04, B05, B26); product delete shows the 409 "has orders" message (B08); banner move up/down reorder + link-format hint (B11); Cancel order sends a status update, "Refunded" removed, Cash/Card/UPI payment filters (B13, B16, B15); dashboard demo data replaced by `analytics/dashboard` + `analytics/sales` (B57); `pnpm build` now passes (B29, reviews rating filter typing). Needs backend `fix/stage-a`. Detail: `docs/BUGS.md`, `docs/SEQUENCE.md`.
 
 ## In Progress
+- **POS counter screen (Option B), built 2026-12-24 on `feature/pos` (`d64aa22` to `816ff06`, plan Tasks 1–12 and four review fixes). NOT merged, NOT pushed. No backend change; needs the backend `feature/pos` with Phase 18, then the real-Chrome pass and QA.** (decisions D-1176, D-1196 to D-1303; plan `.claude/plan/2026-12-24-admin-pos-counter-screen.md`; design review `.claude/design/2026-12-24-admin-pos-design-review.md`)
+  - **What changed:**
+    - **Route:** `/pos` moved to the new `(counter)` route group (full screen, no sidebar; `CounterTopBar`, `ShortcutBar`, `useLeaveGuard`, offline strip). `(admin)/pos/layout.tsx` gives Sales and Returns the numeral font and the `pos-*` tokens.
+    - **Look:** `pos-*` colour tokens and keyframes in `globals.css`; Barlow Condensed (`src/app/fonts/numeral.ts`) through `MoneyFigure` (the ₹ is drawn in Outfit).
+    - **Counter pieces** (`src/components/pos/counter/`): `BillTable` / `BillRow` / `QtyCell` (40 px rows, Amount from the quote, typed whole-unit quantity), `ScanBar` / `SearchDropdown` / `useScanSearch` / `useScanAdd`, `TotalsBlock`, `ChargeButton` (`chargeBlockReason`), `CouponField`, `usePosShortcuts` (`shortcuts.ts`), `useScanCapture` (`scanBurst.ts`, held scans).
+    - **Customer:** `pos/customer/CustomerBox.tsx` gained a compact look (F3 focus, Change).
+    - **Payment and done:** no corner ×, big total, C / U / K (`payment/paymentKeys.ts`), N / F2.
+    - **Quick items:** `src/components/pos/quick/` (12 pins in `rk_pos_quick_items`).
+    - **Exchange:** `ExchangePanel` reuses the scan bar, list and bill table. `cart/ProductSearchPanel.tsx`, `CartPanel.tsx` and `CartLine.tsx` are deleted.
+    - **Elsewhere:** `posInvalidation.ts` refreshes stock, products, bills, returns, reports and the dashboard after a sale, cancel or return. The quote has `staleTime` 0 and is fetched again after a refused sale. `useIndiaToday` rolls the Sales and Returns lists over at India midnight. The shared `ConfirmDialog` takes the focus, and a danger confirm opens on Cancel.
+  - **Checks (2026-12-24, at `816ff06`):** tsc 0; lint **7 errors / 10 warnings** (baseline, none in touched files); `pnpm test` **376/376** (202 before, 174 new in 15 files); `pnpm build` OK (`/pos` once, with `/pos/sales`, `/pos/returns`, `/pos/returns/new`). Each task was checked in headless Chromium only.
+  - **To check in QA:** the plan's 22 browser checks in real Chrome (F3 / F6 not taken by Chrome, focus rings, 1366×657 / 1366×768 / 1920×1080 / 1280×633, dark mode, zoom 125%). By hand: a real USB scanner (also into a loose quantity box), an 80 mm printer, a touch monitor.
+  - **Deferred minors (final review):**
+    - F9 from an uncommitted typed box opens Payment with the old quote.
+    - A burst Enter 80 to 100 ms late leaves the code unscanned in the scan box.
+    - A second quick tap during a lookup is dropped.
+    - Held scans are lost when leaving from the done screen.
+    - `focus:outline-none` may remove the 2 px ring.
+    - Screen-reader labels leave out the quantity and the variant.
+    - The row buttons add 4 tab stops per line.
+    - Six reviewer "declined to judge" points.
+    - All are listed in the decision file.
 - **POS billing, built 2026-12-24 on `feature/pos` (AD Tasks 26–41 and two final review fixes, head `fb512f5`). NOT merged, NOT pushed. Needs the backend `feature/pos` and Phase 18, then QA in a browser.** (decisions D-849 to D-1175)
   - **What changed:**
     - **POS:** the page is split into `components/pos/*` (cart, customer, payment, print, sales, returns). Decimal quantity box for loose units, "No return" on non-returnable lines, buyer details (GSTIN, business name, address, state from the 37-entry list), the ₹50,000 rule, a Payment window (cash with quick notes and change, UPI / card with a "Received" tick and reference), sale key across retries (`saleKey.ts`), no-internet banner (`useSalesOnline.ts`), done screen with Print, Email and New sale.
@@ -86,13 +108,14 @@ _Last updated: 2026-12-24 (POS billing built on `feature/pos`)_
 - Stage A is merged and awaiting user QA (checklist: `.claude/qa-report/2026-10-04-multi-stage-a-user-checklist.md`)
 
 ## Next Up
-- **User QA in a browser:** POS billing on `feature/pos` (after Phase 18, with the plan's "Things to check by hand in QA"); product form changes on `feature/pos` (after Phase 17: crop on a trackpad and a mouse, print preview on a 50×25 roll and an A4 sheet with margins "None", a USB scanner on the POS); pricing fields and hardware specs (after Phases 15 and 16 on the test deploy); the older C3 checklist, Stage R, C2.5, C2, C1 and Stage A passes. Then merge `feature/pos` into `main` after the backend.
+- **Counter screen:** the real-Chrome pass and the QA report `.claude/qa-report/2026-12-24-admin-pos-counter-screen-qa.md` (controller), then the deferred minors as the owner rules.
+- **User QA in a browser:** the POS counter screen and POS billing on `feature/pos` (after Phase 18, with the plan's "Things to check by hand in QA"); product form changes on `feature/pos` (after Phase 17: crop on a trackpad and a mouse, print preview on a 50×25 roll and an A4 sheet with margins "None", a USB scanner on the POS); pricing fields and hardware specs (after Phases 15 and 16 on the test deploy); the older C3 checklist, Stage R, C2.5, C2, C1 and Stage A passes. Then merge `feature/pos` into `main` after the backend.
 - **Small fixes:** QA-C4-06 to QA-C4-09; QA-C3-04, 05, 09, 12 (06 fixed in POS billing); labels with price and MRP for Warehouse Staff and Store Admin.
 - Template-derived components still need auditing: remove or replace demo / placeholder data.
 
 ## Blocked / Waiting on
-- None. (`pnpm build` passes; lint baseline is 7 errors / 12 warnings.)
+- None. (`pnpm build` passes; lint is 7 errors / 10 warnings, under the 7 / 12 baseline.)
 
 ## Notes for next session
-- `pnpm test` (Node's built-in test runner, `scripts/test/`, 48 tests) exists on `feature/pos`; no component tests yet.
+- `pnpm test` (Node's built-in test runner, `scripts/test/`, `*.test.ts` next to the code, 376 tests) exists on `feature/pos`; no component tests yet.
 - Confirm auth cookie format still matches backend JWT expectations after the login response shape change (`admin.role` is now an object `{key, name, is_super}`, not a string; `status` replaces `is_active`).
