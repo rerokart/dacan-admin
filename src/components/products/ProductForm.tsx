@@ -33,6 +33,9 @@ import SpecsTab from "./product-form/tabs/SpecsTab";
 import LimitsTab from "./product-form/tabs/LimitsTab";
 import PriceReasonModal from "./PriceReasonModal";
 import PriceHistoryTab from "./PriceHistoryTab";
+import ImageManager from "./ImageManager";
+import DraftImageList from "./images/DraftImageList";
+import { useDraftImages } from "./images/useDraftImages";
 
 /** The form tabs plus the edit-only Price history tab (no form fields, so no errors). */
 type FormTab = TabKey | "history";
@@ -155,6 +158,8 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
     setPickedMain(mainId);
     set("category_id", "");
   };
+  // Add Product: photos picked before the product exists (state kept in the form, not the tab).
+  const draftImages = useDraftImages();
   const { mutate: createProduct, isPending: isCreating } = useCreateProduct();
   const { mutate: updateProduct, isPending: isUpdating } = useUpdateProduct();
 
@@ -231,10 +236,18 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
     const payload = toPayload(form, hasPricing, canViewCost);
 
     if (isCreate) {
+      // Photos still uploading (or failed) would be lost: finish or remove them first.
+      if (draftImages.blocker) {
+        setTab("content");
+        toast.error(draftImages.blocker);
+        return;
+      }
       const data: CreateProductRequest = { ...payload, name: payload.name ?? "", category_id: form.category_id };
       if (data.price === null) delete data.price;
       const stock = num(form.stock_quantity);
       if (stock) data.stock_quantity = stock;
+      const images = draftImages.createImages();
+      if (images.length) data.images = images;
       createProduct(data, {
         onSuccess: (product) => {
           (product.warnings ?? []).forEach((w) => toast.warning(w));
@@ -336,13 +349,27 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
             <TabPanel value="identity" className="pt-6">
               <IdentityTab form={form} set={set} errors={shownErrors} rateHint={rateHint} />
             </TabPanel>
-            <TabPanel value="content" className="pt-6">
+            {/* Kept mounted: a photo upload batch (crop, upload, next crop) must survive a tab switch */}
+            <TabPanel value="content" className="pt-6" keepMounted>
               <ContentTab
                 form={form}
                 set={set}
                 errors={shownErrors}
                 baseline={isCreate ? undefined : baseline}
                 storyReadOnly={readOnly || isArchived || !can("products.edit")}
+                photosNote={
+                  isCreate
+                    ? "They are saved with the product when you click Create Product."
+                    : "Photo changes save straight away; Save Product is not needed for them."
+                }
+                photos={
+                  isCreate ? (
+                    <DraftImageList state={draftImages} />
+                  ) : initial ? (
+                    // The live product (follows refetches), not the last-saved baseline.
+                    <ImageManager product={initial} readOnly={readOnly || isArchived || !can("products.edit")} />
+                  ) : null
+                }
               />
             </TabPanel>
             <TabPanel value="specs" className="pt-6">
