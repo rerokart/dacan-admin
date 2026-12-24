@@ -1,6 +1,8 @@
 import { defaultAxios } from "@/utils/axios/default.axios";
 import { API_ROUTES } from "@/utils/axios/apiEndPoint";
 import { scanResponseItem, type POSScanResponse } from "@/components/pos/scanPick";
+import type { SalePaymentBody } from "@/components/pos/payment/saleBody";
+import type { Bill } from "@/services/posBills.service";
 
 // Types
 /** One variant in a POS search or scan answer. It carries the product's unit and Returnable switch. */
@@ -110,24 +112,32 @@ export interface POSCartItem {
   image?: string | null;
 }
 
+/** One payment row of the sale body (the Payment window's Received tick is not sent). */
+export type { SalePaymentBody } from "@/components/pos/payment/saleBody";
+
+/**
+ * Body of POST pos/orders/offline (the sale, design "API"): the items, the payment rows, the sale
+ * key and the bill's buyer copy. `payment_status` is never sent (the server saves counter bills as paid).
+ */
 export interface CreateOfflineOrderRequest {
   items: {
     product_id: string;
     variant_id?: string;
+    /** Up to 3 decimals for a loose unit */
     quantity: number;
   }[];
   customer_id?: string;
-  payment_method: "cash" | "card" | "upi";
-  payment_status?: "pending" | "paid" | "failed";
-  amount_paid?: number;
   coupon_code?: string;
-  notes?: string;
+  /** At most one row per method; they add up to the quoted total */
+  payments: SalePaymentBody[];
+  /** A UUID from saleKeyFor: the same key on a retry returns the bill already saved (200) */
+  sale_key: string;
   /** The bill's buyer copy: what the screen shows, a blank field as null (see saleBuyerFields) */
-  buyer_name?: string | null;
-  buyer_gstin?: string | null;
-  buyer_business_name?: string | null;
-  buyer_address?: string | null;
-  buyer_state_code?: string | null;
+  buyer_name: string | null;
+  buyer_gstin: string | null;
+  buyer_business_name: string | null;
+  buyer_address: string | null;
+  buyer_state_code: string | null;
 }
 
 /** Body of POST pos/quote: the same items (and coupon / customer) as the sale. */
@@ -189,41 +199,26 @@ export interface POSQuote {
   lines: POSQuoteLine[];
 }
 
-export interface OfflineOrderResponse {
-  id: string;
-  order_number: string;
-  items: {
-    product_id: string;
-    product_name: string;
-    variant_name?: string | null;
-    quantity: number;
-    unit_price: number;
-    subtotal: number;
-    discount_amount?: number;
-    hsn_code?: string | null;
-    gst_rate?: number | null;
-    taxable_value?: number;
-    tax_amount?: number;
-    line_total?: number;
-  }[];
-  subtotal: number;
-  discount_amount?: number;
-  coupon_code?: string | null;
-  taxable_amount?: number;
-  cgst_amount?: number;
-  sgst_amount?: number;
-  round_off?: number;
-  prices_include_gst?: boolean | null;
-  store_gstin?: string | null;
-  tax_amount: number;
-  total_amount: number;
-  payment_method: string;
-  payment_status?: string;
-  order_status?: string;
+/**
+ * The sale answer's `order`: the full Bill plus the old receipt keys, kept for a tab left open
+ * during the update. The screen reads the bill from here.
+ */
+export type OfflineOrderResponse = Bill & {
   amount_paid: number;
   change_amount: number;
-  created_at: string;
+  total_amount?: number;
+  payment_status?: string;
+};
+
+/** The sale's answer: 201 for a new bill, 200 for a sale key already saved (the same bill). */
+export interface OfflineOrderResult {
+  order: OfflineOrderResponse;
+  /** True when the server answered 200 with the bill saved by an earlier attempt */
+  replay: boolean;
 }
+
+/** How long the sale request may take before the screen treats it as unanswered. */
+export const SALE_TIMEOUT_MS = 30000;
 
 // API Response types
 interface ProductsApiResponse {
@@ -253,6 +248,7 @@ type QuoteApiResponse = POSQuote & { status: number };
 
 interface OrderApiResponse {
   status: number;
+  message?: string;
   order: OfflineOrderResponse;
 }
 
@@ -300,19 +296,15 @@ export const posService = {
     return { summary: response.summary, lines: response.lines || [] };
   },
 
-  createOfflineOrder: async (
-    data: CreateOfflineOrderRequest
-  ): Promise<OfflineOrderResponse> => {
-    const response: OrderApiResponse = await defaultAxios.post(API_ROUTES.POS.CREATE_ORDER, data);
-    return response.order;
+  /** Saves the sale. A replayed sale key answers the saved bill ("Bill already saved"). */
+  createOfflineOrder: async (data: CreateOfflineOrderRequest): Promise<OfflineOrderResult> => {
+    // A request still open after this long counts as "no answer": the screen keeps the sale key,
+    // so pressing Complete Sale again returns the bill if the first request did save it.
+    const response: OrderApiResponse = await defaultAxios.post(API_ROUTES.POS.CREATE_ORDER, data, {
+      timeout: SALE_TIMEOUT_MS,
+    });
+    return { order: response.order, replay: response.message === "Bill already saved" };
   },
-};
-
-export const formatReceiptDate = (date: Date = new Date()): string => {
-  return new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
 };
 
 export default posService;

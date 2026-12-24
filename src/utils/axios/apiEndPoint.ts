@@ -179,6 +179,8 @@ export const API_ROUTES = {
     CREATE_CUSTOMER: "pos/customers",
     CREATE_ORDER: "pos/orders/offline",
     QUOTE: "pos/quote",
+    /** POST { email }: the bill's A4 PDF by email (pos.create, 10 a minute) */
+    BILL_EMAIL: (id: string) => `pos/bills/${encodeURIComponent(id)}/email`,
   },
 
   // Banners

@@ -1,6 +1,8 @@
 // POS bill types: the server's Bill shape (sale answer and GET pos/bills/:id), as fixed by the design's
-// "Bill shape" and the backend `pos_bill_view.build_bill`. Types only for now; the API calls come with
-// the Sales list. Never any cost, purchase price, profit or margin.
+// "Bill shape" and the backend `pos_bill_view.build_bill`, and the bill API calls (email now; the
+// Sales list adds the rest). Never any cost, purchase price, profit or margin.
+import { defaultAxios } from "@/utils/axios/default.axios";
+import { API_ROUTES } from "@/utils/axios/apiEndPoint";
 
 /** Payment methods on a bill row; `credit_note` is exchange credit from a return. */
 export type BillPaymentMethod = "cash" | "upi" | "card" | "credit_note";
@@ -144,3 +146,24 @@ export interface Bill {
   return_window: BillReturnWindow;
   has_returnable_lines: boolean;
 }
+
+interface EmailBillApiResponse {
+  status: number;
+  message: string;
+  sent_to: string;
+}
+
+export const posBillsService = {
+  /**
+   * Emails the bill's A4 PDF. Answers the address it went to; the server refuses the placeholder
+   * `…@pos.rerokart.com` address (400) and answers 502 "Couldn't send the email…" on failure.
+   */
+  emailBill: async (id: string, email: string): Promise<{ sent_to: string }> => {
+    const response: EmailBillApiResponse = await defaultAxios.post(API_ROUTES.POS.BILL_EMAIL(id), {
+      email: email.trim(),
+    });
+    return { sent_to: response.sent_to };
+  },
+};
+
+export const emailBill = posBillsService.emailBill;

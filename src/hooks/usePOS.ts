@@ -11,6 +11,7 @@ import {
   type CreatePOSCustomerRequest,
   type POSQuoteRequest,
 } from "@/services/pos.service";
+import { posBillsService } from "@/services/posBills.service";
 import { useToast } from "@/components/ui/toast";
 import {
   addToCart as addToCartOp,
@@ -80,24 +81,27 @@ export const usePOSQuote = (request: POSQuoteRequest, enabled = true) => {
   });
 };
 
-// Create Offline Order
+// Save a sale. No error toast: the Payment window shows the message (and keeps the sale key).
+// The success toast names the invoice number (an older backend answers without one).
 export const useCreatePOSOrder = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: (data: CreateOfflineOrderRequest) =>
-      posService.createOfflineOrder(data),
-    onSuccess: (data) => {
+    mutationFn: (data: CreateOfflineOrderRequest) => posService.createOfflineOrder(data),
+    onSuccess: ({ order, replay }) => {
       queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
-      toast.success(`Order ${data.order_number} created successfully!`);
-      return data;
-    },
-    onError: (error: Error) => {
-      toast.error(error?.message || "Failed to create order");
+      const number = order.invoice_number || order.order_number;
+      toast.success(replay ? `Bill ${number} was already saved` : `Bill ${number} saved`);
     },
   });
 };
+
+// Email a bill's PDF. No toast: the email window shows "Bill sent to …" or the server's message.
+export const useEmailBill = () =>
+  useMutation({
+    mutationFn: ({ id, email }: { id: string; email: string }) => posBillsService.emailBill(id, email),
+  });
 
 // POS Cart Hook
 // Every cart change goes through the pure cartOps helpers (new arrays, the old
@@ -227,6 +231,9 @@ export const usePOSCart = () => {
     isFetching,
     isPlaceholderData,
     isError,
+    error: quoteFailure,
+    dataUpdatedAt: quoteUpdatedAt,
+    refetch: refetchQuote,
   } = usePOSQuote(debounced.request, hasCart);
   const isStale = hasCart && debounced.key !== liveKey;
   // An empty cart must never show the last cart's totals; a placeholder is the
@@ -271,5 +278,7 @@ export const usePOSCart = () => {
     removeFromCart,
     clearCart,
     totals,
+    /** For the no-internet rule: when the last quote arrived, its error, and a way to ask again */
+    quoteStatus: { updatedAt: hasCart ? quoteUpdatedAt : 0, error: hasCart ? quoteFailure : null, refetch: refetchQuote },
   };
 };

@@ -1,33 +1,48 @@
 "use client";
 
 import React, { useState, useCallback, useRef, useEffect } from "react";
+import Link from "next/link";
 import { usePOSProductSearch, usePOSCart, useCreatePOSOrder } from "@/hooks/usePOS";
 import type { BuyerDraft, OfflineOrderResponse } from "@/services/pos.service";
-import { formatReceiptDate } from "@/services/pos.service";
 import { formatCurrency } from "@/utils/helpers/helperfn";
 import { priceWithGst } from "@/utils/margin";
 import { useTaxSettings } from "@/hooks/useTaxSettings";
+import { useInvoiceSettings } from "@/hooks/usePosSettings";
 import { usePermissions } from "@/context/AuthContext";
 import { TAX_READ_PERMISSIONS } from "@/components/products/product-form/tabs/PricingTab";
 import PermissionGuard from "@/components/auth/PermissionGuard";
 import Can from "@/components/auth/Can";
 import ProductSearchPanel from "@/components/pos/cart/ProductSearchPanel";
 import CartPanel from "@/components/pos/cart/CartPanel";
-import { formatQuantity } from "@/utils/quantity";
+import { cartSignature } from "@/components/pos/cart/cartOps";
 import CustomerBox from "@/components/pos/customer/CustomerBox";
 import { EMPTY_BUYER, saleBuyerFields } from "@/components/pos/customer/buyerDraft";
 import { firstBuyerProblem } from "@/utils/buyerRules";
+import PaymentWindow from "@/components/pos/payment/PaymentWindow";
+import { formatRupeesShort, type PaymentRow } from "@/components/pos/payment/paymentMath";
+import { paymentsBody } from "@/components/pos/payment/saleBody";
+import { isNoAnswer, saleKeyFor, saleSignature, type SaleKeyState } from "@/components/pos/saleKey";
+import { useSalesOnline } from "@/components/pos/useSalesOnline";
+import NoInternetBanner from "@/components/pos/NoInternetBanner";
+import DoneScreen from "@/components/pos/DoneScreen";
 
-type PaymentMethod = "cash" | "card" | "upi";
+const NO_ANSWER_MESSAGE = "No answer from the server. Check the connection and press Complete Sale again.";
+/** While sales are paused by a request with no answer, the quote is asked again this often. */
+const RECHECK_MS = 5000;
 
 function POSPageContent() {
   const [productSearch, setProductSearch] = useState("");
   // The bill's buyer details (the customer itself lives in usePOSCart, which the quote reads).
   const [buyer, setBuyer] = useState<BuyerDraft>(EMPTY_BUYER);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
-  const [amountPaid, setAmountPaid] = useState<number>(0);
-  const [showReceipt, setShowReceipt] = useState(false);
-  const [completedOrder, setCompletedOrder] = useState<OfflineOrderResponse | null>(null);
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  // The total the Payment window opened with; the window waits while the quote reads otherwise.
+  const [paymentTotal, setPaymentTotal] = useState<number | null>(null);
+  const [payError, setPayError] = useState<string | null>(null);
+  // The saved bill: the done screen shows while it is set.
+  const [doneBill, setDoneBill] = useState<OfflineOrderResponse | null>(null);
+  // The sale key (saleKeyFor): kept across a failed or unanswered attempt, renewed after a
+  // success or when the cart or the quoted total changes. Read only in handlers.
+  const saleKeyRef = useRef<SaleKeyState | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -49,7 +64,30 @@ function POSPageContent() {
     removeFromCart,
     clearCart,
     totals,
+    quoteStatus,
   } = usePOSCart();
+
+  // Online only: the banner shows when the browser is offline or a request got no answer, and
+  // clears once the browser is online and the next quote succeeds.
+  const { online, browserOnline, markNoAnswer, markQuoteOk } = useSalesOnline();
+  const { updatedAt: quoteUpdatedAt, error: quoteFailure, refetch: refetchQuote } = quoteStatus;
+  useEffect(() => {
+    if (quoteUpdatedAt) markQuoteOk();
+  }, [quoteUpdatedAt, markQuoteOk]);
+  useEffect(() => {
+    if (quoteFailure && isNoAnswer(quoteFailure)) markNoAnswer();
+  }, [quoteFailure, markNoAnswer]);
+  const hasCart = cart.length > 0;
+  useEffect(() => {
+    // Paused with the browser online: ask for the quote again until the server answers.
+    if (online || !browserOnline || !hasCart) return;
+    const timer = setInterval(() => void refetchQuote(), RECHECK_MS);
+    return () => clearInterval(timer);
+  }, [online, browserOnline, hasCart, refetchQuote]);
+
+  // Bills print "Tax Invoice" only with a store GSTIN (Settings → Tax).
+  const { data: invoiceSettings } = useInvoiceSettings();
+  const missingGstin = !!invoiceSettings && !invoiceSettings.gstin;
 
   const { data: searchData, isLoading: loadingProducts } = usePOSProductSearch(productSearch);
   const products = searchData?.products;
@@ -78,61 +116,88 @@ function POSPageContent() {
     setBuyer(EMPTY_BUYER);
   }, [clearCart]);
 
-  const handleCompleteSale = useCallback(() => {
-    if (cart.length === 0 || !totals.canCharge) return;
-    if (firstBuyerProblem(buyer, totals.quote?.summary.total_amount ?? 0) !== null) return;
+  // Change and the payment checks use only the server quote's total.
+  const quotedTotal = totals.canCharge ? totals.total : null;
+  const quoteFresh = totals.canCharge && !totals.isQuoting && quotedTotal !== null;
+  const summary = totals.quote?.summary;
+  // The buyer details must pass the bill's rules (GSTIN, ₹50,000) before the sale can complete.
+  const buyerProblem = firstBuyerProblem(buyer, quotedTotal ?? 0);
+  const signature = saleSignature(cartSignature(cart, couponCode), quotedTotal);
 
-    createOrder(
-      {
-        items: cart.map((item) => ({
-          product_id: item.product_id,
-          variant_id: item.variant_id,
-          quantity: item.quantity,
-        })),
-        customer_id: selectedCustomer?.id || undefined,
-        // Send the coupon the server just priced
-        ...(totals.quote?.summary.coupon_code
-          ? { coupon_code: totals.quote.summary.coupon_code }
-          : {}),
-        // The buyer details as the screen shows them (blank as null)
-        ...saleBuyerFields(buyer),
-        payment_method: paymentMethod,
-        // Card/UPI: omit amount_paid so the server defaults it to its own total.
-        ...(paymentMethod === "cash" ? { amount_paid: amountPaid } : {}),
-      },
-      {
-        onSuccess: (order) => {
-          setCompletedOrder(order);
-          setShowReceipt(true);
+  const openPayment = useCallback(() => {
+    if (cart.length === 0 || !quoteFresh) return;
+    saleKeyRef.current = saleKeyFor(saleKeyRef.current, signature);
+    setPaymentTotal(quotedTotal);
+    setPayError(null);
+    setPaymentOpen(true);
+  }, [cart.length, quoteFresh, signature, quotedTotal]);
+
+  const handleCompleteSale = useCallback(
+    (rows: PaymentRow[]) => {
+      if (cart.length === 0 || !quoteFresh || quotedTotal !== paymentTotal || !online || creatingOrder) return;
+      // Same signature and not yet saved: the same key, so a retry returns the bill already saved.
+      const keyState = saleKeyFor(saleKeyRef.current, signature);
+      saleKeyRef.current = keyState;
+      setPayError(null);
+      createOrder(
+        {
+          items: cart.map((item) => ({
+            product_id: item.product_id,
+            variant_id: item.variant_id,
+            quantity: item.quantity,
+          })),
+          customer_id: selectedCustomer?.id || undefined,
+          // Send the coupon the server just priced
+          ...(summary?.coupon_code ? { coupon_code: summary.coupon_code } : {}),
+          payments: paymentsBody(rows),
+          sale_key: keyState.key,
+          // The buyer details as the screen shows them (blank as null)
+          ...saleBuyerFields(buyer),
         },
-      }
-    );
-  }, [cart, selectedCustomer, buyer, paymentMethod, amountPaid, createOrder, totals.canCharge, totals.quote]);
+        {
+          onSuccess: ({ order }) => {
+            saleKeyRef.current = { ...keyState, settled: true };
+            setPaymentOpen(false);
+            setDoneBill(order);
+          },
+          onError: (error: Error) => {
+            // Keep the key and the window either way: pressing again is safe.
+            if (isNoAnswer(error)) {
+              markNoAnswer();
+              setPayError(NO_ANSWER_MESSAGE);
+              return;
+            }
+            setPayError(error?.message || "Couldn't save the sale. Try again.");
+          },
+        }
+      );
+    },
+    [cart, quoteFresh, quotedTotal, paymentTotal, online, creatingOrder, signature, selectedCustomer, summary, buyer, createOrder, markNoAnswer]
+  );
 
   const handleNewSale = useCallback(() => {
     clearCart();
     setBuyer(EMPTY_BUYER);
-    setCompletedOrder(null);
-    setShowReceipt(false);
-    setPaymentMethod("cash");
-    setAmountPaid(0);
+    setDoneBill(null);
+    setPaymentOpen(false);
+    setPayError(null);
+    saleKeyRef.current = null;
     searchInputRef.current?.focus();
   }, [clearCart]);
 
-  // Change due and the cash check use only the server quote's total.
-  const quotedTotal = totals.canCharge ? totals.total : null;
-  const changeAmount =
-    paymentMethod === "cash" && quotedTotal !== null && amountPaid > quotedTotal
-      ? amountPaid - quotedTotal
-      : 0;
-  const cashShort =
-    paymentMethod === "cash" && quotedTotal !== null && amountPaid < quotedTotal;
-  const summary = totals.quote?.summary;
-  // The buyer details must pass the bill's rules (GSTIN, ₹50,000) before the sale can complete.
-  const buyerProblem = firstBuyerProblem(buyer, quotedTotal ?? 0);
-
   return (
-    <div className="flex h-[calc(100vh-80px)] gap-6">
+    <div className="flex h-[calc(100vh-80px)] flex-col">
+      <NoInternetBanner show={!online} />
+      {missingGstin && (
+        <p className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
+          Add the store GSTIN in{" "}
+          <Link href="/settings/tax" className="font-medium underline">
+            Settings → Tax
+          </Link>{" "}
+          to print tax invoices
+        </p>
+      )}
+    <div className="flex min-h-0 flex-1 gap-6">
       {/* Left Panel - Products */}
       <ProductSearchPanel
         inputRef={searchInputRef}
@@ -169,44 +234,6 @@ function POSPageContent() {
         }
         footer={
           <>
-            {/* Payment Method */}
-            <div className="mb-4">
-              <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Payment Method
-              </p>
-              <div className="grid grid-cols-3 gap-2">
-                {(["cash", "card", "upi"] as PaymentMethod[]).map((method) => (
-                  <button
-                    key={method}
-                    onClick={() => setPaymentMethod(method)}
-                    className={`rounded-lg py-2 text-sm font-medium capitalize transition-colors ${
-                      paymentMethod === method
-                        ? "bg-brand-500 text-white"
-                        : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300"
-                    }`}
-                  >
-                    {method}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Cash Received (only for cash payment) */}
-            {paymentMethod === "cash" && (
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Cash Received
-                </label>
-                <input
-                  type="number"
-                  value={amountPaid || ""}
-                  onChange={(e) => setAmountPaid(Number(e.target.value))}
-                  placeholder="Enter amount"
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                />
-              </div>
-            )}
-
             {/* Coupon */}
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -289,168 +316,39 @@ function POSPageContent() {
                   <span>{formatCurrency(0)}</span>
                 </div>
               )}
-              {paymentMethod === "cash" && changeAmount > 0 && (
-                <div className="flex justify-between text-green-600 font-medium">
-                  <span>Change</span>
-                  <span>{formatCurrency(changeAmount)}</span>
-                </div>
-              )}
             </div>
 
-            {/* Complete Sale Button */}
+            {/* Charge: opens the Payment window */}
             <Can permission="pos.create">
               <button
-                onClick={handleCompleteSale}
-                disabled={
-                  cart.length === 0 ||
-                  creatingOrder ||
-                  totals.isQuoting ||
-                  !totals.canCharge ||
-                  cashShort ||
-                  buyerProblem !== null
-                }
+                type="button"
+                onClick={openPayment}
+                disabled={cart.length === 0 || !quoteFresh}
                 className="mt-4 w-full rounded-xl bg-green-600 py-3 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {creatingOrder
-                  ? "Processing..."
-                  : quotedTotal !== null
-                    ? `Complete Sale - ${formatCurrency(quotedTotal)}`
-                    : "Complete Sale"}
+                {quotedTotal !== null ? `Charge ${formatRupeesShort(quotedTotal)}` : "Charge"}
               </button>
             </Can>
           </>
         }
       />
 
-      {/* Receipt Modal */}
-      {showReceipt && completedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 dark:bg-gray-900">
-            <div className="text-center border-b border-dashed border-gray-300 pb-4 dark:border-gray-700">
-              <h3 className="text-xl font-bold text-gray-900 dark:text-white">
-                Rerokart
-              </h3>
-              <p className="text-sm text-gray-500 mt-1">Tax Invoice</p>
-              {completedOrder.store_gstin && (
-                <p className="text-sm text-gray-500">GSTIN: {completedOrder.store_gstin}</p>
-              )}
-              <p className="text-sm text-gray-500">{formatReceiptDate(new Date(completedOrder.created_at))}</p>
-              <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mt-2">
-                Order #{completedOrder.order_number}
-              </p>
-            </div>
+      </div>
 
-            <div className="py-4 border-b border-dashed border-gray-300 dark:border-gray-700">
-              {completedOrder.items.map((item, index) => (
-                <div key={index} className="flex justify-between text-sm py-1">
-                  <div>
-                    <span className="text-gray-900 dark:text-white">{item.product_name}</span>
-                    {item.variant_name && (
-                      <span className="text-gray-500"> ({item.variant_name})</span>
-                    )}
-                    <span className="text-gray-500"> x{formatQuantity(item.quantity)}</span>
-                    {(item.hsn_code || item.gst_rate != null) && (
-                      <p className="text-xs text-gray-500">
-                        {item.hsn_code ? `HSN ${item.hsn_code}` : ""}
-                        {item.hsn_code && item.gst_rate != null ? " · " : ""}
-                        {item.gst_rate != null ? `GST ${item.gst_rate}%` : ""}
-                      </p>
-                    )}
-                    {item.taxable_value != null && (
-                      <p className="text-xs text-gray-500">
-                        Taxable {formatCurrency(item.taxable_value)} · Tax {formatCurrency(item.tax_amount ?? 0)}
-                      </p>
-                    )}
-                  </div>
-                  <span className="text-gray-900 dark:text-white">{formatCurrency(item.subtotal)}</span>
-                </div>
-              ))}
-            </div>
+      <PaymentWindow
+        isOpen={paymentOpen && !doneBill}
+        onClose={() => setPaymentOpen(false)}
+        total={paymentTotal ?? 0}
+        quoteFresh={quoteFresh && quotedTotal === paymentTotal}
+        online={online}
+        buyerProblem={buyerProblem}
+        submitting={creatingOrder}
+        error={payError}
+        onComplete={handleCompleteSale}
+      />
 
-            <div className="py-4 space-y-1 text-sm">
-              <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                <span>Subtotal</span>
-                <span>{formatCurrency(completedOrder.subtotal)}</span>
-              </div>
-              {(completedOrder.discount_amount ?? 0) > 0 && (
-                <div className="flex justify-between text-green-600">
-                  <span>
-                    Coupon discount
-                    {completedOrder.coupon_code ? ` (${completedOrder.coupon_code})` : ""}
-                  </span>
-                  <span>-{formatCurrency(completedOrder.discount_amount ?? 0)}</span>
-                </div>
-              )}
-              {completedOrder.taxable_amount != null && (
-                <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                  <span>Taxable value</span>
-                  <span>{formatCurrency(completedOrder.taxable_amount)}</span>
-                </div>
-              )}
-              {completedOrder.cgst_amount != null && completedOrder.sgst_amount != null ? (
-                <>
-                  <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                    <span>CGST</span>
-                    <span>{formatCurrency(completedOrder.cgst_amount)}</span>
-                  </div>
-                  <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                    <span>SGST</span>
-                    <span>{formatCurrency(completedOrder.sgst_amount)}</span>
-                  </div>
-                </>
-              ) : (
-                <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                  <span>GST</span>
-                  <span>{formatCurrency(completedOrder.tax_amount)}</span>
-                </div>
-              )}
-              {(completedOrder.round_off ?? 0) !== 0 && (
-                <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                  <span>Round off</span>
-                  <span>{formatCurrency(completedOrder.round_off ?? 0)}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-lg font-bold text-gray-900 dark:text-white">
-                <span>Total</span>
-                <span>{formatCurrency(completedOrder.total_amount)}</span>
-              </div>
-              {completedOrder.prices_include_gst != null && (
-                <p className="text-xs text-gray-500">
-                  {completedOrder.prices_include_gst ? "Prices include GST" : "GST added on top"}
-                </p>
-              )}
-              <div className="flex justify-between text-gray-600 dark:text-gray-400 pt-2">
-                <span>Payment ({completedOrder.payment_method})</span>
-                <span>{formatCurrency(completedOrder.amount_paid)}</span>
-              </div>
-              {completedOrder.change_amount > 0 && (
-                <div className="flex justify-between text-green-600 font-medium">
-                  <span>Change</span>
-                  <span>{formatCurrency(completedOrder.change_amount)}</span>
-                </div>
-              )}
-            </div>
-
-            <div className="text-center text-sm text-gray-500 border-t border-dashed border-gray-300 pt-4 dark:border-gray-700">
-              <p>Thank you for your purchase!</p>
-            </div>
-
-            <div className="mt-6 flex gap-3">
-              <button
-                onClick={() => window.print()}
-                className="flex-1 rounded-lg border border-gray-300 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300"
-              >
-                Print
-              </button>
-              <button
-                onClick={handleNewSale}
-                className="flex-1 rounded-lg bg-brand-500 py-2 text-sm font-medium text-white hover:bg-brand-600"
-              >
-                New Sale
-              </button>
-            </div>
-          </div>
-        </div>
+      {doneBill && (
+        <DoneScreen bill={doneBill} online={online} onNoAnswer={markNoAnswer} onNewSale={handleNewSale} />
       )}
     </div>
   );
