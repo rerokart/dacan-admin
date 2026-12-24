@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { usePermissions } from "@/context/AuthContext";
 import { useRoles, usePermissionCatalog, useUpdateRolePermissions } from "@/hooks/useAdminAccess";
 import ConfirmActionDialog from "@/components/admin-access/ConfirmActionDialog";
+import { permissionLabel } from "@/components/admin-access/permissionLabels";
 import { LockIcon } from "@/icons";
 import type { Role } from "@/services/admin-access.service";
 
@@ -217,7 +218,9 @@ export default function RolesMatrixTab({ onDirtyChange }: RolesMatrixTabProps) {
                     className="border-b border-gray-100 last:border-b-0 dark:border-gray-800"
                   >
                     <td className="sticky left-0 z-10 bg-white px-4 py-2.5 text-sm text-gray-600 dark:bg-gray-900 dark:text-gray-300">
-                      <span title={perm.description}>{formatLabel(perm.action)}</span>
+                      <span title={perm.description}>
+                        {permissionLabel(perm.key, formatLabel(perm.action))}
+                      </span>
                     </td>
                     {roles.map((role) => {
                       const checked = role.is_super || effectiveKeys(role).includes(perm.key);
