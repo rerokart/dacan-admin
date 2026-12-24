@@ -139,6 +139,8 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
       { name: "Inventory", path: ROUTES.SETTINGS_INVENTORY, permission: "settings.view" },
       { name: "Product specifications", path: ROUTES.SETTINGS_PRODUCT_SPECS, permission: "settings.view" },
       { name: "Labels", path: ROUTES.SETTINGS_LABELS, permission: "settings.view" },
+      { name: "Invoice", path: ROUTES.SETTINGS_INVOICE, permission: "settings.view" },
+      { name: "Returns", path: ROUTES.SETTINGS_RETURNS, permission: "settings.view" },
     ],
   },
 ];
@@ -271,6 +273,8 @@ export const PAGE_TITLES: Record<string, string> = {
   [ROUTES.BANNERS]: "All Banners",
   [ROUTES.BANNERS_ADD]: "Add Banner",
   [ROUTES.WISHLISTS]: "Wishlists",
+  [ROUTES.SETTINGS_INVOICE]: "Invoice settings",
+  [ROUTES.SETTINGS_RETURNS]: "Return settings",
   [ROUTES.PROFILE]: "Profile",
   [ROUTES.SIGN_IN]: "Sign In",
   [ROUTES.SIGN_UP]: "Sign Up",

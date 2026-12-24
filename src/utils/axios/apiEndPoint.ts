@@ -198,6 +198,8 @@ export const API_ROUTES = {
     GST_RATE: (id: string | number) => `settings/gst-rates/${id}`,
     HSN_CODES: "settings/hsn-codes",
     HSN_CODE: (code: string) => `settings/hsn-codes/${encodeURIComponent(code)}`,
+    INVOICE: "settings/invoice",
+    RETURNS: "settings/returns",
   },
 
   // Wishlists

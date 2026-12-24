@@ -83,3 +83,9 @@ export const categoryKeys = {
   details: () => [...categoryKeys.all, "detail"] as const,
   detail: (id: string | number) => [...categoryKeys.details(), id] as const,
 };
+
+export const posSettingsKeys = {
+  all: ["pos-settings"] as const,
+  invoice: () => [...posSettingsKeys.all, "invoice"] as const,
+  returns: () => [...posSettingsKeys.all, "returns"] as const,
+};
