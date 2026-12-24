@@ -172,6 +172,14 @@ export const API_ROUTES = {
     SALES: "analytics/sales",
   },
 
+  // POS reports (analytics.view): counter (POS) sales only, India days
+  POS_REPORTS: {
+    /** GET: daily sales by payment method as JSON; date_from, date_to (YYYY-MM-DD) */
+    DAILY_SALES: "reports/pos/daily-sales",
+    /** GET: one report as .xlsx (daily-sales, returns, cancelled-bills); both dates required */
+    FILE: (key: string) => `reports/pos/${encodeURIComponent(key)}.xlsx`,
+  },
+
   // POS
   POS: {
     PRODUCTS: "pos/products",

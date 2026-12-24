@@ -107,3 +107,9 @@ export const posReturnKeys = {
   detail: (id: string) => [...posReturnKeys.details(), id] as const,
   quote: (body: ReturnQuoteRequest | null) => [...posReturnKeys.all, "quote", body] as const,
 };
+
+export const posReportKeys = {
+  all: ["pos-reports"] as const,
+  dailySales: (range: { date_from: string; date_to: string }) =>
+    [...posReportKeys.all, "daily-sales", range] as const,
+};
