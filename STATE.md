@@ -1,6 +1,6 @@
 # dacan-admin — State
 
-_Last updated: 2026-12-24 (POS counter screen built on `feature/pos`)_
+_Last updated: 2026-12-24 (custom specification fields and product photos built on `feature/pos`; final pre-merge checks passed)_
 
 ## Done
 - Next.js 16 + React 19 initialized from admin-dashboard template
@@ -17,6 +17,17 @@ _Last updated: 2026-12-24 (POS counter screen built on `feature/pos`)_
 - **Stage A bug sprint (merged into `main` 2026-10-04 @ `c690661`)**: POS posts to `pos/orders/offline` with cash/card/upi, receipt shows variant, amount paid and change, totals rounded to paise (B02); Inventory page and Dashboard low-stock widget wired to the real inventory list/overview and stock `adjustment` (B04, B05, B26); product delete shows the 409 "has orders" message (B08); banner move up/down reorder + link-format hint (B11); Cancel order sends a status update, "Refunded" removed, Cash/Card/UPI payment filters (B13, B16, B15); dashboard demo data replaced by `analytics/dashboard` + `analytics/sales` (B57); `pnpm build` now passes (B29, reviews rating filter typing). Needs backend `fix/stage-a`. Detail: `docs/BUGS.md`, `docs/SEQUENCE.md`.
 
 ## In Progress
+- **Final pre-merge checks of `feature/pos`, 2026-12-24 (head `5e90c4f`):** `pnpm exec tsc --noEmit` 0 errors; `pnpm lint` 7 errors / 10 warnings (baseline, exit 1 as before); `pnpm test` **422/422**; `pnpm build` OK (50 pages, with `/pos`, `/pos/sales`, `/pos/returns`, `/pos/returns/new`, `/settings/product-specs`). Ready for you to merge into `main` after the backend; not merged, not pushed.
+- **Custom specification fields, built 2026-12-24 on `feature/pos` (`44625d4` to `5e90c4f`, plan Tasks 8–11). NOT merged, NOT pushed. Needs the backend `feature/pos` with Phase 19, then QA in a browser.** (decisions D-1177 to D-1195, D-1305 to D-1363)
+  - **What changed:**
+    - **Data layer:** `specFieldsService` (list with `groups` and `unitFamilies`, create / update / delete / reorder fields, rename group), hooks, `utils/specFields.ts` helpers; no hard-coded field order or groups.
+    - **Specifications tab:** custom fields in their groups; a hidden field stays on a product that has it, marked "Hidden in Settings"; checks use each field's label and type.
+    - **Options editor:** field select grouped by specification group, custom fields included.
+    - **Settings → Product specifications:** "+ Add field" (pick list, number with units, whole number; at most 50), edit (rename, move to group, units), hide / show, Up / Down, delete (a 409 offers "Hide"), rename a custom group. Split into `components/settings/product-specs/` (FieldList, FieldPanel, ValuesPanel, dialogs, `fieldForm.ts`).
+  - **Checks:** tsc 0; lint baseline; `pnpm test` 422/422 (35 new); build OK. Review: no Critical or Important. Not run in a browser.
+- **Product photos in the Content tab, built 2026-12-24 on `feature/pos-images` (`3261098`, `f1be20c`, `b34f6f6`), merged into `feature/pos` (`ec97567`). NOT merged into `main`, NOT pushed. No backend change.** (decisions D-1364 to D-1368; plan `.claude/plan/2026-12-24-admin-product-photos-content-tab.md`)
+  - **What changed:** "Product photos" is the first section of the Content tab on Add and Edit Product. Add Product takes up to 8 cropped photos (`images/draftImages.ts`, `useDraftImages.ts`, `DraftImageList.tsx`: star, reorder, alt text, retry), sent as `images` with Create, which waits for running uploads or failed ones. The Content tab stays mounted so uploads survive a tab switch. The bottom "Images" card on the edit page is gone.
+  - **To check in QA:** the plan's "Browser check" (Add with 2 or 3 photos, Create while one uploads; Edit photos first, archived read-only).
 - **POS counter screen (Option B), built 2026-12-24 on `feature/pos` (`d64aa22` to `816ff06`, plan Tasks 1–12 and four review fixes). NOT merged, NOT pushed. No backend change; needs the backend `feature/pos` with Phase 18, then the real-Chrome pass and QA.** (decisions D-1176, D-1196 to D-1303; plan `.claude/plan/2026-12-24-admin-pos-counter-screen.md`; design review `.claude/design/2026-12-24-admin-pos-design-review.md`)
   - **What changed:**
     - **Route:** `/pos` moved to the new `(counter)` route group (full screen, no sidebar; `CounterTopBar`, `ShortcutBar`, `useLeaveGuard`, offline strip). `(admin)/pos/layout.tsx` gives Sales and Returns the numeral font and the `pos-*` tokens.
@@ -109,7 +120,8 @@ _Last updated: 2026-12-24 (POS counter screen built on `feature/pos`)_
 
 ## Next Up
 - **Counter screen:** the real-Chrome pass and the QA report `.claude/qa-report/2026-12-24-admin-pos-counter-screen-qa.md` (controller), then the deferred minors as the owner rules.
-- **User QA in a browser:** the POS counter screen and POS billing on `feature/pos` (after Phase 18, with the plan's "Things to check by hand in QA"); product form changes on `feature/pos` (after Phase 17: crop on a trackpad and a mouse, print preview on a 50×25 roll and an A4 sheet with margins "None", a USB scanner on the POS); pricing fields and hardware specs (after Phases 15 and 16 on the test deploy); the older C3 checklist, Stage R, C2.5, C2, C1 and Stage A passes. Then merge `feature/pos` into `main` after the backend.
+- **User:** merge `feature/pos` into `main` after the backend, then push after Phases 15 to 19 are on the databases; check Print 80 mm and A4 on a real printer.
+- **User QA in a browser:** custom specification fields (after Phase 19) and product photos on `feature/pos`; the POS counter screen and POS billing on `feature/pos` (after Phase 18, with the plan's "Things to check by hand in QA"); product form changes on `feature/pos` (after Phase 17: crop on a trackpad and a mouse, print preview on a 50×25 roll and an A4 sheet with margins "None", a USB scanner on the POS); pricing fields and hardware specs (after Phases 15 and 16 on the test deploy); the older C3 checklist, Stage R, C2.5, C2, C1 and Stage A passes. Then merge `feature/pos` into `main` after the backend.
 - **Small fixes:** QA-C4-06 to QA-C4-09; QA-C3-04, 05, 09, 12 (06 fixed in POS billing); labels with price and MRP for Warehouse Staff and Store Admin.
 - Template-derived components still need auditing: remove or replace demo / placeholder data.
 
