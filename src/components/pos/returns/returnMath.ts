@@ -299,3 +299,20 @@ export function exchangeProblem(state: ExchangeState): string | null {
   if (state.buyerProblem) return state.buyerProblem;
   return step === "refund" ? state.refundIssue : null;
 }
+
+/** How often the Return screen asks the server again while sales are paused (as the POS page does). */
+export const RETURN_RECHECK_MS = 5000;
+
+/**
+ * While sales are paused but the browser is online, what the Return screen asks again every
+ * RETURN_RECHECK_MS, so a good answer clears the pause: the bill always, and the return quote once
+ * one is asked. Not paused, or the browser offline (queries wait and resume on their own): nothing.
+ */
+export function pausedRecheck(state: {
+  online: boolean;
+  browserOnline: boolean;
+  quoteAsked: boolean;
+}): ("bill" | "quote")[] {
+  if (state.online || !state.browserOnline) return [];
+  return state.quoteAsked ? ["bill", "quote"] : ["bill"];
+}

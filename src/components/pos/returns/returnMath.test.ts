@@ -8,6 +8,8 @@ import {
   exchangeProblem,
   exchangeStep,
   overrideReasonProblem,
+  pausedRecheck,
+  RETURN_RECHECK_MS,
   returnSaveProblem,
   windowClosedMessage,
   prefillRefunds,
@@ -242,4 +244,15 @@ test("exchange problems in order", () => {
   assert.equal(exchangeProblem({ ...ok, difference: 0, refundIssue: "Refunds must add up to ₹590.00" }), null);
   assert.equal(exchangeProblem({ ...ok, difference: -590, refundIssue: "Refunds must add up to ₹590.00" }), "Refunds must add up to ₹590.00");
   assert.equal(exchangeProblem({ ...ok, difference: -590 }), null);
+});
+
+test("paused recheck: the bill, and the quote once one is asked, every 5 s", () => {
+  assert.equal(RETURN_RECHECK_MS, 5000);
+  // Paused with the browser online (a dropped request, or the offline event that ended).
+  assert.deepEqual(pausedRecheck({ online: false, browserOnline: true, quoteAsked: false }), ["bill"]);
+  assert.deepEqual(pausedRecheck({ online: false, browserOnline: true, quoteAsked: true }), ["bill", "quote"]);
+  // Not paused: nothing to ask.
+  assert.deepEqual(pausedRecheck({ online: true, browserOnline: true, quoteAsked: true }), []);
+  // The browser itself is offline: the queries wait and resume on their own.
+  assert.deepEqual(pausedRecheck({ online: false, browserOnline: false, quoteAsked: true }), []);
 });

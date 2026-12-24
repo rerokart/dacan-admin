@@ -35,9 +35,11 @@ import OverridePanel from "./OverridePanel";
 import ExchangePanel, { useExchangeCart } from "./ExchangePanel";
 import {
   RETURN_REASONS,
+  RETURN_RECHECK_MS,
   checkReturnQuantity,
   exchangeProblem,
   exchangeStep,
+  pausedRecheck,
   refundProblem,
   returnLineSignature,
   returnSaveProblem,
@@ -68,7 +70,7 @@ export default function ReturnScreen() {
   const searchParams = useSearchParams();
   const billId = searchParams.get("bill");
 
-  const { online, markNoAnswer, markQuoteOk } = useSalesOnline();
+  const { online, browserOnline, markNoAnswer, markQuoteOk } = useSalesOnline();
   const [lookupText, setLookupText] = useState("");
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [looking, setLooking] = useState(false);
@@ -150,6 +152,7 @@ export default function ReturnScreen() {
           key={billId}
           billId={billId}
           online={online}
+          browserOnline={browserOnline}
           markNoAnswer={markNoAnswer}
           markOk={markQuoteOk}
           onNewReturn={() => showBill(null)}
@@ -162,6 +165,8 @@ export default function ReturnScreen() {
 interface ReturnFormProps {
   billId: string;
   online: boolean;
+  /** The browser reports a connection (sales may still be paused after a request with no answer) */
+  browserOnline: boolean;
   markNoAnswer: () => void;
   markOk: () => void;
   onNewReturn: () => void;
@@ -173,9 +178,18 @@ interface SavedReturn {
   exchangeBill: Bill | null;
 }
 
-function ReturnForm({ billId, online, markNoAnswer, markOk, onNewReturn }: ReturnFormProps) {
-  const { data: bill, isLoading, error, dataUpdatedAt } = usePosBill(billId);
+function ReturnForm({ billId, online, browserOnline, markNoAnswer, markOk, onNewReturn }: ReturnFormProps) {
+  const { data: bill, isLoading, error, dataUpdatedAt, refetch: refetchBill } = usePosBill(billId);
   const [done, setDone] = useState<SavedReturn | null>(null);
+
+  // Paused with the browser online: ask for the bill again every 5 s, so a good answer clears the
+  // pause (nothing else fetches while the bill and quote are fresh). The quote is asked again too.
+  const recheckBill = !done && pausedRecheck({ online, browserOnline, quoteAsked: false }).includes("bill");
+  useEffect(() => {
+    if (!recheckBill) return;
+    const timer = setInterval(() => void refetchBill(), RETURN_RECHECK_MS);
+    return () => clearInterval(timer);
+  }, [recheckBill, refetchBill]);
 
   useEffect(() => {
     if (dataUpdatedAt) markOk();
@@ -196,7 +210,9 @@ function ReturnForm({ billId, online, markNoAnswer, markOk, onNewReturn }: Retur
     // The query waits (paused) while the browser is offline.
     return <Notice>{NO_INTERNET_MESSAGE}</Notice>;
   }
-  if (error || !bill) {
+  if (!bill) {
+    // A failed recheck of a loaded bill keeps the form (and what was typed); only a bill that never
+    // loaded shows the error.
     const message = error && isNoAnswer(error) ? "No answer from the server. Check the connection and try again." : error?.message;
     return <Notice>{message || "Bill not found"}</Notice>;
   }
@@ -205,7 +221,16 @@ function ReturnForm({ billId, online, markNoAnswer, markOk, onNewReturn }: Retur
   if (!bill.lines.some((line) => line.is_returnable)) {
     return <Notice bill={bill}>Nothing on this bill can be returned</Notice>;
   }
-  return <ReturnEditor bill={bill} online={online} markNoAnswer={markNoAnswer} markOk={markOk} onSaved={setDone} />;
+  return (
+    <ReturnEditor
+      bill={bill}
+      online={online}
+      browserOnline={browserOnline}
+      markNoAnswer={markNoAnswer}
+      markOk={markOk}
+      onSaved={setDone}
+    />
+  );
 }
 
 function BillHeading({ bill }: { bill: Bill }) {
@@ -235,12 +260,13 @@ function Notice({ bill, children }: { bill?: Bill; children: React.ReactNode }) 
 interface ReturnEditorProps {
   bill: Bill;
   online: boolean;
+  browserOnline: boolean;
   markNoAnswer: () => void;
   markOk: () => void;
   onSaved: (saved: SavedReturn) => void;
 }
 
-function ReturnEditor({ bill, online, markNoAnswer, markOk, onSaved }: ReturnEditorProps) {
+function ReturnEditor({ bill, online, browserOnline, markNoAnswer, markOk, onSaved }: ReturnEditorProps) {
   const { can } = usePermissions();
   const [drafts, setDrafts] = useState<Record<string, LineDraft>>({});
   const [reason, setReason] = useState<ReturnReason | "">("");
@@ -304,6 +330,19 @@ function ReturnEditor({ bill, online, markNoAnswer, markOk, onSaved }: ReturnEdi
   useEffect(() => {
     if (quoteError && isNoAnswer(quoteError)) markNoAnswer();
   }, [quoteError, markNoAnswer]);
+  // Paused with the browser online: ask for the quote again every 5 s (only a settled body, never
+  // one still waiting for its debounce), so a good answer clears the pause.
+  const { refetch: refetchQuote } = quoteQuery;
+  const recheckQuote = pausedRecheck({
+    online,
+    browserOnline,
+    quoteAsked: !!quoteBody && !quoteQuery.isStale,
+  }).includes("quote");
+  useEffect(() => {
+    if (!recheckQuote) return;
+    const timer = setInterval(() => void refetchQuote(), RETURN_RECHECK_MS);
+    return () => clearInterval(timer);
+  }, [recheckQuote, refetchQuote]);
 
   // The window: the quote's once lines are picked, the bill's before.
   const returnWindow = quote?.window ?? {
