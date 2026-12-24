@@ -7,7 +7,6 @@ import { useProduct, useRestoreProduct } from "@/hooks/useProducts";
 import ProductForm from "@/components/products/ProductForm";
 import OptionsEditor from "@/components/products/OptionsEditor";
 import VariantGrid from "@/components/products/VariantGrid";
-import ImageManager from "@/components/products/ImageManager";
 import PermissionGuard from "@/components/auth/PermissionGuard";
 import Can from "@/components/auth/Can";
 import PrintLabelsModal from "@/components/products/labels/PrintLabelsModal";
@@ -111,11 +110,6 @@ function EditProductPageContent() {
               <VariantGrid product={product} readOnly={readOnly} />
             </div>
           )}
-
-          <div className={card}>
-            <h3 className={cardTitle}>Images</h3>
-            <ImageManager product={product} readOnly={readOnly} />
-          </div>
         </Can>
       </div>
     </div>

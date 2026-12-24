@@ -20,10 +20,10 @@ function AddProductContent() {
   const handleCreated = (product: Product) => {
     const canView = can("products.view");
     if (canView && can("products.edit")) {
-      toast.success("Product created. Add options and images below.");
+      toast.success("Product created. Add options below.");
       router.push(`/products/${product.id}/edit`);
     } else if (canView) {
-      toast.success("Created. Ask an editor to add options and images");
+      toast.success("Created. Ask an editor to add options");
       router.push("/products");
     } else {
       toast.success("Product created");
@@ -40,7 +40,7 @@ function AddProductContent() {
             Product Information
           </h3>
           <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">
-            Options (size, colour…) and images are added on the next page, after the product is created.
+            Options (size, colour…) are added on the next page, after the product is created.
           </p>
           <ProductForm key={formKey} mode="create" onDone={handleCreated} />
         </div>
