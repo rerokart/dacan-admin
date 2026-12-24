@@ -16,6 +16,7 @@ import { useUsers, useToggleUserBlock } from "@/hooks/useUsers";
 import type { UserFilters } from "@/services/user.service";
 import PermissionGuard from "@/components/auth/PermissionGuard";
 import Can from "@/components/auth/Can";
+import { formatCurrency } from "@/utils/helpers/helperfn";
 
 const formatDate = (dateStr: string) => {
   return new Date(dateStr).toLocaleDateString("en-IN", {
@@ -209,7 +210,7 @@ function UsersPageContent() {
                         {user.total_orders || 0}
                       </TableCell>
                       <TableCell className="px-6 py-4 text-right font-medium text-gray-900 dark:text-white">
-                        ₹{(user.total_spent || 0).toLocaleString()}
+                        {formatCurrency(user.total_spent || 0)}
                       </TableCell>
                       <TableCell className="px-6 py-4 text-center">
                         <Badge
