@@ -1,14 +1,58 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { posReturnsService, type CreateReturnRequest, type ReturnQuoteRequest } from "@/services/posReturns.service";
+import { useMutation, useQuery, useQueryClient, type Query } from "@tanstack/react-query";
+import {
+  posReturnsService,
+  type CreateReturnRequest,
+  type ReturnListParams,
+  type ReturnListResponse,
+  type ReturnQuoteRequest,
+} from "@/services/posReturns.service";
 import { useToast } from "@/components/ui/toast";
 import { invalidateCatalog } from "./catalogInvalidation";
 import { posBillKeys, posReturnKeys } from "./queryKeys";
 import { orderKeys } from "./useOrders";
 
 const QUOTE_DEBOUNCE_MS = 300;
+
+const returnListKey = (params: ReturnListParams) => [...posReturnKeys.lists(), params] as const;
+
+type ReturnListQuery = Query<ReturnListResponse, Error, ReturnListResponse, ReturnType<typeof returnListKey>>;
+
+/**
+ * The Returns list for one set of filters; the previous page stays on screen while the next loads.
+ * `refetchInterval` lets the page ask again while it waits for the server to answer.
+ */
+export const usePosReturnsList = (
+  params: ReturnListParams,
+  refetchInterval?: number | false | ((query: ReturnListQuery) => number | false)
+) =>
+  useQuery({
+    queryKey: returnListKey(params),
+    queryFn: () => posReturnsService.listReturns(params),
+    placeholderData: (previous) => previous,
+    refetchInterval,
+  });
+
+/** One credit note (print shape) for a reprint; off while `id` is null. */
+export const usePosReturn = (id: string | null) =>
+  useQuery({
+    queryKey: posReturnKeys.detail(id ?? ""),
+    queryFn: () => posReturnsService.getReturn(id as string),
+    enabled: !!id,
+  });
+
+/** Download PDF of a credit note. A failure shows the server's message as a toast. */
+export const useDownloadReturnPdf = () => {
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: ({ id, number }: { id: string; number: string }) => posReturnsService.downloadReturnPdf(id, number),
+    onError: (error: Error) => {
+      toast.error(error?.message || "Couldn't download the PDF. Try again.");
+    },
+  });
+};
 
 /**
  * The return quote for the screen's current lines (and exchange items), asked 300 ms after the last

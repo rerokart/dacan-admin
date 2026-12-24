@@ -1,9 +1,11 @@
 // POS returns: the credit note (backend `PosReturnService.load_credit_note`, turned into the print
-// sheets' keys by `creditNoteFromApi`), the return quote and the save. Never any cost, purchase
-// price, profit or margin.
+// sheets' keys by `creditNoteFromApi`), the return quote, the save, the Returns list and the credit
+// note's PDF. Never any cost, purchase price, profit or margin.
 import { defaultAxios } from "@/utils/axios/default.axios";
 import { API_ROUTES } from "@/utils/axios/apiEndPoint";
+import { downloadBlob } from "@/utils/helpers/helperfn";
 import { creditNoteFromApi } from "@/components/pos/returns/returnMath";
+import { pdfFileName } from "@/components/pos/print/billText";
 import type { Bill, Buyer, BillTotals, InvoiceHeader, PlaceOfSupply } from "./posBills.service";
 import type { POSQuote, POSQuoteRequest } from "./pos.service";
 import type { SalePaymentBody } from "@/components/pos/payment/saleBody";
@@ -191,7 +193,87 @@ interface CreateReturnApiResponse {
   exchange_bill: Bill | null;
 }
 
+/** One row of the Returns list (GET pos/returns). */
+export interface ReturnListRow {
+  id: string;
+  credit_note_number: string;
+  created_at: string;
+  /** The original bill */
+  order_id: string;
+  invoice_number: string | null;
+  customer: { id: string; full_name: string | null; mobile: string | null } | null;
+  kind: ReturnKind;
+  /** The credit note total */
+  total: number;
+  /** The new bill of an exchange, else null */
+  exchange_order_id: string | null;
+  exchange_invoice_number: string | null;
+}
+
+/**
+ * Returns list filters, as the Sales list: India days (YYYY-MM-DD); with no dates and no search the
+ * server shows today, and a search with no dates looks on every day.
+ */
+export interface ReturnListParams {
+  date_from?: string;
+  date_to?: string;
+  q?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface ReturnListResponse {
+  returns: ReturnListRow[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+/** Drops empty filters, so the server applies its own defaults (today). */
+function returnListQuery(params: ReturnListParams): Record<string, string | number> {
+  const query: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null) continue;
+    if (typeof value === "string") {
+      const text = value.trim();
+      if (text) query[key] = text;
+    } else {
+      query[key] = value;
+    }
+  }
+  return query;
+}
+
 export const posReturnsService = {
+  /** The Returns list (credit notes), newest first. */
+  listReturns: async (params: ReturnListParams = {}): Promise<ReturnListResponse> => {
+    const response: ReturnListResponse = await defaultAxios.get(API_ROUTES.POS.RETURNS, {
+      params: returnListQuery(params),
+    });
+    return {
+      returns: response.returns ?? [],
+      total: response.total ?? 0,
+      page: response.page ?? 1,
+      limit: response.limit ?? 20,
+    };
+  },
+
+  /** One credit note for a reprint, in the print sheets' shape. 404 "Credit note not found". */
+  getReturn: async (id: string): Promise<CreditNote> => {
+    const response: { credit_note: Parameters<typeof creditNoteFromApi>[0] } = await defaultAxios.get(
+      API_ROUTES.POS.RETURN(id)
+    );
+    return creditNoteFromApi(response.credit_note);
+  },
+
+  /** Downloads the credit note's A4 PDF as "CN-26-27-00001.pdf". */
+  downloadReturnPdf: async (id: string, number: string): Promise<void> => {
+    const blob = (await defaultAxios.get(API_ROUTES.POS.RETURN_PDF(id), {
+      responseType: "blob",
+    })) as unknown as Blob;
+    downloadBlob(blob, pdfFileName(number));
+  },
+
   /** What a return would credit; refuses bad lines with the server's message (400). */
   quoteReturn: async (body: ReturnQuoteRequest): Promise<ReturnQuote> => {
     const response: ReturnQuote & { status: number } = await defaultAxios.post(API_ROUTES.POS.RETURN_QUOTE, body);
@@ -212,5 +294,8 @@ export const posReturnsService = {
   },
 };
 
+export const listReturns = posReturnsService.listReturns;
+export const getReturn = posReturnsService.getReturn;
+export const downloadReturnPdf = posReturnsService.downloadReturnPdf;
 export const quoteReturn = posReturnsService.quoteReturn;
 export const createReturn = posReturnsService.createReturn;

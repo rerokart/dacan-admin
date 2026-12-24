@@ -191,8 +191,15 @@ export const API_ROUTES = {
     BILL_EMAIL: (id: string) => `pos/bills/${encodeURIComponent(id)}/email`,
     /** POST: what a return would credit, before saving (pos.return; not audited) */
     RETURN_QUOTE: "pos/returns/quote",
-    /** POST: save a return with its credit note (pos.return; a late return also needs settings.edit) */
+    /**
+     * POST: save a return with its credit note (pos.return; a late return also needs settings.edit).
+     * GET: the Returns list (pos.view); India-day dates, q, page, limit, as the Sales list.
+     */
     RETURNS: "pos/returns",
+    /** GET: one credit note for a reprint (pos.view) */
+    RETURN: (id: string) => `pos/returns/${encodeURIComponent(id)}`,
+    /** GET: the credit note's A4 PDF as a download (pos.view) */
+    RETURN_PDF: (id: string) => `pos/returns/${encodeURIComponent(id)}/pdf`,
   },
 
   // Banners
