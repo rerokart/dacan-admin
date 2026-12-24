@@ -163,6 +163,29 @@ test("posShortcut: payment window: C / U / K add or focus Cash / UPI / Card", ()
   }
 });
 
+test("posShortcut: payment window: C / U / K from the Received tick, a button, or a money box with text", () => {
+  const tick = fieldKindOf(el("INPUT", { type: "checkbox" }));
+  const button = fieldKindOf(el("BUTTON"));
+  for (const field of [tick, button]) {
+    assert.equal(press("c", { mode: "payment", field }), "payCash", field);
+    assert.equal(press("k", { mode: "payment", field }), "payCard", field);
+  }
+  assert.equal(press("u", { mode: "payment", field: "money", fieldEmpty: false }), "payUpi");
+});
+
+test("posShortcut: payment window: a held C / U / K doesn't repeat", () => {
+  for (const key of ["c", "u", "k"]) {
+    assert.equal(press(key, { mode: "payment", field: "money", repeat: true }), null, key);
+  }
+});
+
+test("posShortcut: payment window: N and other letters are not taken", () => {
+  for (const key of ["n", "N", "a", "x", "1"]) {
+    assert.equal(press(key, { mode: "payment" }), null, key);
+    assert.equal(press(key, { mode: "payment", field: "money" }), null, `${key} money`);
+  }
+});
+
 test("posShortcut: payment window: C / U / K in a reference box give null", () => {
   for (const key of ["c", "u", "k", "C"]) {
     assert.equal(press(key, { mode: "payment", field: "reference", fieldEmpty: false }), null, key);
@@ -182,7 +205,7 @@ test("posShortcut: done screen: F2 or N starts a new sale; Enter stays with the 
   assert.equal(press("n", { mode: "done" }), "newSale");
   assert.equal(press("N", { mode: "done", shift: true }), "newSale");
   assert.equal(press("Enter", { mode: "done" }), null);
-  for (const key of ["F3", "F4", "F9", "Escape", "Delete", "h", "c"]) {
+  for (const key of ["F3", "F4", "F9", "Escape", "Delete", "h", "c", "u", "k"]) {
     assert.equal(press(key, { mode: "done" }), null, key);
   }
 });
@@ -190,6 +213,14 @@ test("posShortcut: done screen: F2 or N starts a new sale; Enter stays with the 
 test("posShortcut: done screen: N in a text field is typing", () => {
   assert.equal(press("n", { mode: "done", field: "other-text", fieldEmpty: false }), null);
   assert.equal(press("F2", { mode: "done", field: "other-text" }), "newSale");
+});
+
+test("posShortcut: done screen: N or F2 with the focus on a print button; a held N doesn't repeat", () => {
+  const button = fieldKindOf(el("BUTTON"));
+  assert.equal(press("n", { mode: "done", field: button }), "newSale");
+  assert.equal(press("F2", { mode: "done", field: button }), "newSale");
+  assert.equal(press("n", { mode: "done", repeat: true }), null);
+  assert.equal(press("F2", { mode: "done", repeat: true }), null);
 });
 
 test("posShortcut: nothing fires while another window is open (modal mode)", () => {

@@ -1,65 +1,69 @@
 "use client";
 
 import React from "react";
-import { cashChange, formatRupeesShort, quickNotes } from "./paymentMath";
+import MoneyFigure from "@/components/pos/counter/MoneyFigure";
+import { cashChange, quickNotes } from "./paymentMath";
 import { moneyFromText } from "./saleBody";
 import { moneyText, type PaymentDraft } from "./paymentDraft";
-
-const boxClass =
-  "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white";
+import { labelClass, moneyBoxClass, removeClass, rowClass } from "./rowStyles";
 
 interface CashRowProps {
   draft: PaymentDraft;
   onChange: (patch: Partial<PaymentDraft>) => void;
   onRemove: () => void;
   autoFocus?: boolean;
+  /** The Received box: C puts the cursor here when the cash row already exists */
+  receivedRef?: React.Ref<HTMLInputElement>;
 }
 
 /**
  * The cash row: the cash part (what cash pays of the bill), the notes received, quick note buttons,
  * and "Return ₹479" or "₹121 still due". The calculator only ever works on the cash part.
  */
-export default function CashRow({ draft, onChange, onRemove, autoFocus }: CashRowProps) {
+export default function CashRow({ draft, onChange, onRemove, autoFocus, receivedRef }: CashRowProps) {
   const cashPart = moneyFromText(draft.amountText);
   const received = draft.receivedText.trim() === "" ? null : moneyFromText(draft.receivedText);
   const notes = cashPart !== null && cashPart > 0 ? quickNotes(cashPart) : [];
   const result = cashPart !== null && received !== null ? cashChange(received, cashPart) : null;
 
   return (
-    <div className="rounded-xl border border-gray-200 p-3 dark:border-gray-800">
+    <div className={rowClass}>
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-sm font-semibold text-gray-800 dark:text-white/90">Cash</span>
-        <button type="button" onClick={onRemove} className="text-xs text-red-600 hover:text-red-700">
+        <span className="text-sm font-semibold">Cash</span>
+        <button type="button" onClick={onRemove} className={removeClass}>
           Remove
         </button>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label htmlFor="pay-cash-part" className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
+          <label htmlFor="pay-cash-part" className={labelClass}>
             Cash part (₹)
           </label>
           <input
             id="pay-cash-part"
             type="text"
             inputMode="decimal"
+            data-pos-field="money"
             value={draft.amountText}
             onChange={(e) => onChange({ amountText: e.target.value })}
-            className={boxClass}
+            className={moneyBoxClass}
           />
         </div>
         <div>
-          <label htmlFor="pay-cash-received" className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
+          <label htmlFor="pay-cash-received" className={labelClass}>
             Received (₹)
           </label>
           <input
             id="pay-cash-received"
+            ref={receivedRef}
             type="text"
             inputMode="decimal"
+            data-pos-field="money"
             autoFocus={autoFocus}
             placeholder="Exact"
             value={draft.receivedText}
             onChange={(e) => onChange({ receivedText: e.target.value })}
-            className={boxClass}
+            className={moneyBoxClass}
           />
         </div>
       </div>
@@ -70,21 +74,23 @@ export default function CashRow({ draft, onChange, onRemove, autoFocus }: CashRo
               key={note}
               type="button"
               onClick={() => onChange({ receivedText: moneyText(note) })}
-              className="rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200"
+              className="pos-focus-ring inline-flex h-10 min-w-16 items-center justify-center rounded-md border border-pos-rule bg-pos-desk px-3 text-sm font-medium text-pos-text transition-colors hover:border-pos-muted/60"
             >
-              {index === 0 ? "Exact" : formatRupeesShort(note)}
+              {index === 0 ? "Exact" : <MoneyFigure amount={note} format="short" className="text-[17px] font-semibold leading-none" />}
             </button>
           ))}
         </div>
       )}
       {result && result.change > 0 && (
-        <p className="mt-3 text-2xl font-bold text-green-600" aria-live="polite">
-          Return {formatRupeesShort(result.change)}
+        <p className="mt-3 flex items-baseline gap-2 text-success-700 dark:text-success-400" aria-live="polite">
+          <span className="text-base font-semibold">Return</span>{" "}
+          <MoneyFigure amount={result.change} format="short" className="text-[36px] font-bold leading-[40px]" />
         </p>
       )}
       {result && result.stillDue > 0 && (
-        <p className="mt-3 text-lg font-semibold text-red-600" aria-live="polite">
-          {formatRupeesShort(result.stillDue)} still due
+        <p className="mt-3 flex items-baseline gap-1.5 text-pos-error" aria-live="polite">
+          <MoneyFigure amount={result.stillDue} format="short" className="text-[20px] font-semibold leading-6" />{" "}
+          <span className="text-sm font-semibold">still due</span>
         </p>
       )}
     </div>
