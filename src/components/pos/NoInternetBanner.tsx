@@ -5,9 +5,26 @@ import React from "react";
 /** The message the banner and the blocked buttons show. */
 export const NO_INTERNET_MESSAGE = "No internet. Sales are paused until the connection is back.";
 
+type NoInternetBannerProps = {
+  show: boolean;
+  /** "card" (default): the rounded banner on admin pages. "strip": the counter's 32 px full-width strip. */
+  variant?: "card" | "strip";
+};
+
 /** Red banner over the POS while sales are paused (useSalesOnline). */
-export default function NoInternetBanner({ show }: { show: boolean }) {
+export default function NoInternetBanner({ show, variant = "card" }: NoInternetBannerProps) {
   if (!show) return null;
+  if (variant === "strip") {
+    return (
+      <div
+        role="alert"
+        className="flex h-8 shrink-0 items-center gap-2 bg-pos-error px-4 text-[13px] font-semibold text-white dark:text-pos-ink"
+      >
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+        {NO_INTERNET_MESSAGE}
+      </div>
+    );
+  }
   return (
     <div
       role="alert"

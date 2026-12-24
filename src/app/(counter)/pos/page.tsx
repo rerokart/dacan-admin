@@ -25,6 +25,9 @@ import { isNoAnswer, saleKeyFor, saleSignature, type SaleKeyState } from "@/comp
 import { useSalesOnline } from "@/components/pos/useSalesOnline";
 import NoInternetBanner from "@/components/pos/NoInternetBanner";
 import DoneScreen from "@/components/pos/DoneScreen";
+import CounterTopBar from "@/components/pos/counter/CounterTopBar";
+import ShortcutBar, { type PosAction } from "@/components/pos/counter/ShortcutBar";
+import { useLeaveGuard } from "@/components/pos/counter/useLeaveGuard";
 
 const NO_ANSWER_MESSAGE = "No answer from the server. Check the connection and press Complete Sale again.";
 /** While sales are paused by a request with no answer, the quote is asked again this often. */
@@ -47,7 +50,7 @@ function POSPageContent() {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Prices shown with GST (what the customer pays per unit). Totals still come from the server quote.
-  const { can } = usePermissions();
+  const { can, admin } = usePermissions();
   const { data: taxSettings } = useTaxSettings({ enabled: can(TAX_READ_PERMISSIONS) });
   const {
     cart,
@@ -178,6 +181,23 @@ function POSPageContent() {
     [cart, quoteFresh, quotedTotal, paymentTotal, online, creatingOrder, signature, selectedCustomer, summary, buyer, createOrder, markNoAnswer, refetchQuote]
   );
 
+  // Leaving with lines asks first (top bar links, the GSTIN link, reload or close). The done screen's
+  // bill is already saved, so it doesn't ask there.
+  const { confirmLeave } = useLeaveGuard(cart.length > 0 && !doneBill);
+
+  const canCharge = can("pos.create") && cart.length > 0 && quoteFresh;
+  const handleShortcut = useCallback(
+    (action: PosAction) => {
+      if (action === "scan" || action === "back") {
+        searchInputRef.current?.focus();
+        if (action === "scan") searchInputRef.current?.select();
+      } else if (action === "charge") {
+        openPayment();
+      }
+    },
+    [openPayment]
+  );
+
   const handleNewSale = useCallback(() => {
     clearCart();
     setBuyer(EMPTY_BUYER);
@@ -189,18 +209,25 @@ function POSPageContent() {
   }, [clearCart]);
 
   return (
-    <div className="flex h-[calc(100vh-80px)] flex-col">
-      <NoInternetBanner show={!online} />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <CounterTopBar adminName={admin?.full_name} online={online} confirmLeave={confirmLeave} />
+      <NoInternetBanner show={!online} variant="strip" />
       {missingGstin && (
-        <p className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
-          Add the store GSTIN in{" "}
-          <Link href="/settings/tax" className="font-medium underline">
-            Settings → Tax
-          </Link>{" "}
-          to print tax invoices
+        <p className="flex h-8 shrink-0 items-center bg-pos-warn-bg px-4 text-[13px] text-pos-warn-text">
+          <span>
+            Add the store GSTIN in{" "}
+            <Link
+              href="/settings/tax"
+              onClick={(e) => confirmLeave("/settings/tax", e)}
+              className="pos-focus-ring rounded-sm font-semibold underline underline-offset-2"
+            >
+              Settings → Tax
+            </Link>{" "}
+            to print tax invoices
+          </span>
         </p>
       )}
-    <div className="flex min-h-0 flex-1 gap-6">
+    <main className="flex min-h-0 flex-1 flex-col gap-3 p-3 lg:flex-row">
       {/* Left Panel - Products */}
       <ProductSearchPanel
         inputRef={searchInputRef}
@@ -336,7 +363,12 @@ function POSPageContent() {
         }
       />
 
-      </div>
+      </main>
+
+      <ShortcutBar
+        enabled={{ scan: true, back: true, charge: canCharge }}
+        onAction={handleShortcut}
+      />
 
       <PaymentWindow
         isOpen={paymentOpen && !doneBill}
