@@ -176,11 +176,13 @@ function POSPageContent() {
   }, []);
 
   // Clearing the cart also clears the customer (usePOSCart), so the buyer goes with it.
+  // The "Added …" note belongs to the old bill: it goes too (QA 2026-12-24 ISSUE-010).
   const handleClearCart = useCallback(() => {
     clearCart();
     setBuyer(EMPTY_BUYER);
+    notifyScan(null);
     searchInputRef.current?.focus();
-  }, [clearCart]);
+  }, [clearCart, notifyScan]);
   // Clear bill asks first when the bill has lines ("Clear this bill? Its lines will be lost.").
   const { askClear } = useClearBill(cart.length > 0, handleClearCart);
 
@@ -266,12 +268,13 @@ function POSPageContent() {
   const handleNewSale = useCallback(() => {
     clearCart();
     setBuyer(EMPTY_BUYER);
+    notifyScan(null);
     setDoneBill(null);
     setPaymentOpen(false);
     setPayError(null);
     saleKeyRef.current = null;
     searchInputRef.current?.focus();
-  }, [clearCart]);
+  }, [clearCart, notifyScan]);
 
   // ---- Keyboard shortcuts (plan "Keyboard map"); the shortcut bar's buttons run the same handlers. ----
   const focusScan = (select = false) => {
