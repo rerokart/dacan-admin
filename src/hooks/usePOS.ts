@@ -118,6 +118,15 @@ export const usePOSCart = () => {
   const [focus, setFocus] = useState<{ lineId: string | null; seq: number }>({ lineId: null, seq: 0 });
   // Messages under the quantity boxes (the cart keeps the last good quantity meanwhile).
   const [quantityErrors, setQuantityErrors] = useState<Record<string, string>>({});
+  // The last line added or changed (the bill's left bar, and the line F6 goes to). `flashSeq` changes
+  // on every add only, so a repeat scan of the same line flashes it again but typing doesn't.
+  const [last, setLast] = useState<{ lineId: string | null; flashSeq: number }>({ lineId: null, flashSeq: 0 });
+  const markChanged = useCallback((lineId: string) => {
+    setLast((prev) => (prev.lineId === lineId ? prev : { ...prev, lineId }));
+  }, []);
+  const forgetLast = useCallback((lineId: string | null) => {
+    setLast((prev) => (lineId === null || prev.lineId === lineId ? { ...prev, lineId: null } : prev));
+  }, []);
 
   const commit = useCallback((next: POSCartItem[]) => {
     cartRef.current = next;
@@ -138,7 +147,11 @@ export const usePOSCart = () => {
       // A variant id the answer doesn't list is never sold as the product itself.
       if (variantId && !variant) return { focusLineId: null };
       const result = addToCartOp(cartRef.current, product, variant);
-      if (result.cart !== cartRef.current) commit(result.cart);
+      if (result.cart !== cartRef.current) {
+        commit(result.cart);
+        const lineId = lineIdOf(product.id, variant?.id);
+        setLast((prev) => ({ lineId, flashSeq: prev.flashSeq + 1 }));
+      }
       if (result.focusLineId) {
         const lineId = result.focusLineId;
         setFocus((prev) => ({ lineId, seq: prev.seq + 1 }));
@@ -155,27 +168,40 @@ export const usePOSCart = () => {
       if (quantity <= 0) {
         commit(removeLine(cartRef.current, lineId));
         dropErrors((id) => id !== lineId);
+        forgetLast(lineId);
         return;
       }
       const result = setLineQuantity(cartRef.current, lineId, String(quantity));
-      if (!result.error) commit(result.cart);
+      if (!result.error) {
+        commit(result.cart);
+        // A good quantity replaces whatever was typed in the line's box before.
+        dropErrors((id) => id !== lineId);
+        markChanged(lineId);
+      }
     },
-    [commit, dropErrors]
+    [commit, dropErrors, forgetLast, markChanged]
   );
 
-  /** Text typed in a loose line's quantity box ("2.5"). */
+  /**
+   * Text typed in a line's quantity box ("2.5", or a whole number in the typed box of a whole-unit line).
+   * Answers the message when the cart didn't take it (the line keeps its last good quantity), else null.
+   */
   const setQuantityText = useCallback(
-    (lineId: string, text: string) => {
+    (lineId: string, text: string): string | null => {
       const result = setLineQuantity(cartRef.current, lineId, text);
       if (result.error) {
         const error = result.error;
         setQuantityErrors((prev) => (prev[lineId] === error ? prev : { ...prev, [lineId]: error }));
-        return;
+        return error;
       }
-      if (result.cart !== cartRef.current) commit(result.cart);
+      if (result.cart !== cartRef.current) {
+        commit(result.cart);
+        markChanged(lineId);
+      }
       dropErrors((id) => id !== lineId);
+      return null;
     },
-    [commit, dropErrors]
+    [commit, dropErrors, markChanged]
   );
 
   const removeFromCart = useCallback(
@@ -183,17 +209,19 @@ export const usePOSCart = () => {
       const lineId = lineIdOf(productId, variantId);
       commit(removeLine(cartRef.current, lineId));
       dropErrors((id) => id !== lineId);
+      forgetLast(lineId);
     },
-    [commit, dropErrors]
+    [commit, dropErrors, forgetLast]
   );
 
   const clearCart = useCallback(() => {
     commit([]);
     setQuantityErrors({});
     setFocus((prev) => ({ lineId: null, seq: prev.seq }));
+    forgetLast(null);
     setSelectedCustomer(null);
     setCouponCode("");
-  }, [commit]);
+  }, [commit, forgetLast]);
 
   // Totals come from the server quote, never from a local GST calculation.
   // The request is debounced (300 ms); until the quote for the current cart,
@@ -274,6 +302,12 @@ export const usePOSCart = () => {
     quantityErrors,
     focusLineId: focus.lineId,
     focusSeq: focus.seq,
+    /** The last line added or changed (null after it is removed or the bill is cleared) */
+    lastLineId: last.lineId,
+    /** Changes on every add (a repeat add of the same line too): the bill flashes that row again */
+    lastFlashSeq: last.flashSeq,
+    /** The last answered quote's lines, also while a newer quote is on its way (for muted Amounts) */
+    lastQuoteLines: hasCart ? quoteData?.lines : undefined,
     removeFromCart,
     clearCart,
     totals,

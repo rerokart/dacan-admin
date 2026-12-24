@@ -3,6 +3,8 @@ import { ROUTES } from "@/utils/constants/NavigationRoutes";
 /** The question asked before leaving the counter with lines on the bill: "Leave this bill? Its lines will be lost." */
 export const LEAVE_TITLE = "Leave this bill?";
 export const LEAVE_DETAIL = "Its lines will be lost.";
+/** The question asked before Clear bill (and F2) empties a bill with lines; the detail is LEAVE_DETAIL. */
+export const CLEAR_TITLE = "Clear this bill?";
 
 /** The parts of a click that decide whether it leaves this tab. */
 export type ClickInfo = {

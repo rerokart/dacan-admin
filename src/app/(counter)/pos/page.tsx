@@ -13,7 +13,8 @@ import { TAX_READ_PERMISSIONS } from "@/components/products/product-form/tabs/Pr
 import PermissionGuard from "@/components/auth/PermissionGuard";
 import Can from "@/components/auth/Can";
 import ProductSearchPanel from "@/components/pos/cart/ProductSearchPanel";
-import CartPanel from "@/components/pos/cart/CartPanel";
+import BillTable from "@/components/pos/counter/BillTable";
+import { useClearBill } from "@/components/pos/counter/useClearBill";
 import { cartSignature } from "@/components/pos/cart/cartOps";
 import CustomerBox from "@/components/pos/customer/CustomerBox";
 import { EMPTY_BUYER, saleBuyerFields } from "@/components/pos/customer/buyerDraft";
@@ -64,11 +65,17 @@ function POSPageContent() {
     quantityErrors,
     focusLineId,
     focusSeq,
+    lastLineId,
+    lastFlashSeq,
+    lastQuoteLines,
     removeFromCart,
     clearCart,
     totals,
     quoteStatus,
   } = usePOSCart();
+  // The bill row picked with a click or the arrows (Del removes it, task 8). A removed line just
+  // stops matching any row.
+  const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
 
   // Online only: the banner shows when the browser is offline or a request got no answer, and
   // clears once the browser is online and the next quote succeeds.
@@ -117,7 +124,10 @@ function POSPageContent() {
   const handleClearCart = useCallback(() => {
     clearCart();
     setBuyer(EMPTY_BUYER);
+    searchInputRef.current?.focus();
   }, [clearCart]);
+  // Clear bill asks first when the bill has lines ("Clear this bill? Its lines will be lost.").
+  const { askClear } = useClearBill(cart.length > 0, handleClearCart);
 
   // Change and the payment checks use only the server quote's total.
   const quotedTotal = totals.canCharge ? totals.total : null;
@@ -227,142 +237,150 @@ function POSPageContent() {
           </span>
         </p>
       )}
-    <main className="flex min-h-0 flex-1 flex-col gap-3 p-3 lg:flex-row">
-      {/* Left Panel - Products */}
-      <ProductSearchPanel
-        inputRef={searchInputRef}
-        search={productSearch}
-        onSearchChange={setProductSearch}
-        products={products}
-        loading={loadingProducts}
-        priceText={priceText}
-        onAdd={addToCart}
-      />
-
-      {/* Right Panel - Cart */}
-      <CartPanel
-        cart={cart}
-        quoteLines={totals.quote?.lines}
-        quantityErrors={quantityErrors}
-        focusLineId={focusLineId}
-        focusSeq={focusSeq}
-        priceText={priceText}
-        onClear={handleClearCart}
-        onStep={(item, qty) => updateQuantity(item.product_id, item.variant_id, qty)}
-        onQuantityText={setQuantityText}
-        onQuantityDone={() => searchInputRef.current?.focus()}
-        onRemove={(item) => removeFromCart(item.product_id, item.variant_id)}
-        customer={
-          <CustomerBox
-            value={{ customer: selectedCustomer, buyer }}
-            onChange={(next) => {
-              setSelectedCustomer(next.customer);
-              setBuyer(next.buyer);
-            }}
-            total={totals.lastKnownTotal ?? 0}
+      <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_clamp(400px,34vw,600px)]">
+        {/* Left: the search (until task 6 brings the scan bar and dropdown) above the bill. */}
+        <div className="grid min-h-0 grid-rows-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
+          <ProductSearchPanel
+            inputRef={searchInputRef}
+            search={productSearch}
+            onSearchChange={setProductSearch}
+            products={products}
+            loading={loadingProducts}
+            priceText={priceText}
+            onAdd={addToCart}
           />
-        }
-        footer={
-          <>
-            {/* Coupon */}
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Coupon
-              </label>
-              <input
-                type="text"
-                value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                placeholder="Enter coupon code"
-                disabled={cart.length === 0}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm uppercase focus:border-brand-500 focus:outline-none disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-              />
-              {totals.couponError && (
-                <p className="mt-1 text-xs text-red-600">{totals.couponError}</p>
-              )}
-              {summary && !totals.couponError && summary.coupon_code && (
-                <p className="mt-1 text-xs text-green-600">
-                  {summary.coupon_code} applied: you save {formatCurrency(summary.discount_amount)}
-                </p>
-              )}
-              {summary?.coupon_note && !totals.couponError && (
-                <p className="mt-1 text-xs text-gray-500">{summary.coupon_note}</p>
-              )}
-            </div>
+          <BillTable
+            cart={cart}
+            quoteLines={totals.quote?.lines}
+            lastQuoteLines={lastQuoteLines}
+            quantityErrors={quantityErrors}
+            focusLineId={focusLineId}
+            focusSeq={focusSeq}
+            lastLineId={lastLineId}
+            lastFlashSeq={lastFlashSeq}
+            selectedLineId={selectedLineId}
+            priceText={priceText}
+            onClear={askClear}
+            onStep={(item, qty) => updateQuantity(item.product_id, item.variant_id, qty)}
+            onQuantityText={setQuantityText}
+            onQuantityDone={() => searchInputRef.current?.focus()}
+            onRemove={(item) => removeFromCart(item.product_id, item.variant_id)}
+            onSelectRow={setSelectedLineId}
+          />
+        </div>
 
-            {/* Totals (server quote) */}
-            <div className="space-y-2 text-sm">
-              {cart.length > 0 && totals.quoteError ? (
-                <p className="text-red-600">Could not price this sale. Change the cart or try again.</p>
-              ) : cart.length > 0 && !summary ? (
-                <p className="text-gray-500">Calculating totals...</p>
-              ) : summary ? (
-                <>
-                  <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                    <span>Subtotal ({totals.itemCount} items)</span>
-                    <span>{formatCurrency(summary.subtotal)}</span>
-                  </div>
-                  {summary.discount_amount > 0 && (
-                    <div className="flex justify-between text-green-600">
-                      <span>Coupon discount</span>
-                      <span>-{formatCurrency(summary.discount_amount)}</span>
-                    </div>
-                  )}
-                  {summary.delivery_charge > 0 && (
+        {/* Right: customer, coupon, totals and Charge (task 7 brings the new column). */}
+        <aside className="flex min-h-0 flex-col overflow-y-auto rounded-md border border-pos-rule bg-pos-paper">
+          <div className="p-4">
+            <CustomerBox
+              value={{ customer: selectedCustomer, buyer }}
+              onChange={(next) => {
+                setSelectedCustomer(next.customer);
+                setBuyer(next.buyer);
+              }}
+              total={totals.lastKnownTotal ?? 0}
+            />
+          </div>
+          <div className="shrink-0 border-t border-pos-rule p-4">
+            <>
+              {/* Coupon */}
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Coupon
+                </label>
+                <input
+                  type="text"
+                  value={couponCode}
+                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                  placeholder="Enter coupon code"
+                  disabled={cart.length === 0}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm uppercase focus:border-brand-500 focus:outline-none disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                />
+                {totals.couponError && (
+                  <p className="mt-1 text-xs text-red-600">{totals.couponError}</p>
+                )}
+                {summary && !totals.couponError && summary.coupon_code && (
+                  <p className="mt-1 text-xs text-green-600">
+                    {summary.coupon_code} applied: you save {formatCurrency(summary.discount_amount)}
+                  </p>
+                )}
+                {summary?.coupon_note && !totals.couponError && (
+                  <p className="mt-1 text-xs text-gray-500">{summary.coupon_note}</p>
+                )}
+              </div>
+
+              {/* Totals (server quote) */}
+              <div className="space-y-2 text-sm">
+                {cart.length > 0 && totals.quoteError ? (
+                  <p className="text-red-600">Could not price this sale. Change the cart or try again.</p>
+                ) : cart.length > 0 && !summary ? (
+                  <p className="text-gray-500">Calculating totals...</p>
+                ) : summary ? (
+                  <>
                     <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                      <span>Delivery</span>
-                      <span>{formatCurrency(summary.delivery_charge)}</span>
+                      <span>Subtotal ({totals.itemCount} items)</span>
+                      <span>{formatCurrency(summary.subtotal)}</span>
                     </div>
-                  )}
-                  <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                    <span>Taxable value</span>
-                    <span>{formatCurrency(summary.taxable_amount)}</span>
-                  </div>
-                  <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                    <span>CGST</span>
-                    <span>{formatCurrency(summary.cgst_amount)}</span>
-                  </div>
-                  <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                    <span>SGST</span>
-                    <span>{formatCurrency(summary.sgst_amount)}</span>
-                  </div>
-                  {summary.round_off !== 0 && (
+                    {summary.discount_amount > 0 && (
+                      <div className="flex justify-between text-green-600">
+                        <span>Coupon discount</span>
+                        <span>-{formatCurrency(summary.discount_amount)}</span>
+                      </div>
+                    )}
+                    {summary.delivery_charge > 0 && (
+                      <div className="flex justify-between text-gray-600 dark:text-gray-400">
+                        <span>Delivery</span>
+                        <span>{formatCurrency(summary.delivery_charge)}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                      <span>Round off</span>
-                      <span>{formatCurrency(summary.round_off)}</span>
+                      <span>Taxable value</span>
+                      <span>{formatCurrency(summary.taxable_amount)}</span>
                     </div>
-                  )}
+                    <div className="flex justify-between text-gray-600 dark:text-gray-400">
+                      <span>CGST</span>
+                      <span>{formatCurrency(summary.cgst_amount)}</span>
+                    </div>
+                    <div className="flex justify-between text-gray-600 dark:text-gray-400">
+                      <span>SGST</span>
+                      <span>{formatCurrency(summary.sgst_amount)}</span>
+                    </div>
+                    {summary.round_off !== 0 && (
+                      <div className="flex justify-between text-gray-600 dark:text-gray-400">
+                        <span>Round off</span>
+                        <span>{formatCurrency(summary.round_off)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between text-lg font-bold text-gray-900 dark:text-white">
+                      <span>Total</span>
+                      <span>{formatCurrency(summary.total_amount)}</span>
+                    </div>
+                    <p className="text-xs text-gray-500">
+                      {summary.prices_include_gst ? "Prices include GST" : "GST added on top"}
+                    </p>
+                  </>
+                ) : (
                   <div className="flex justify-between text-lg font-bold text-gray-900 dark:text-white">
                     <span>Total</span>
-                    <span>{formatCurrency(summary.total_amount)}</span>
+                    <span>{formatCurrency(0)}</span>
                   </div>
-                  <p className="text-xs text-gray-500">
-                    {summary.prices_include_gst ? "Prices include GST" : "GST added on top"}
-                  </p>
-                </>
-              ) : (
-                <div className="flex justify-between text-lg font-bold text-gray-900 dark:text-white">
-                  <span>Total</span>
-                  <span>{formatCurrency(0)}</span>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
 
-            {/* Charge: opens the Payment window */}
-            <Can permission="pos.create">
-              <button
-                type="button"
-                onClick={openPayment}
-                disabled={cart.length === 0 || !quoteFresh}
-                className="mt-4 w-full rounded-xl bg-green-600 py-3 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {quotedTotal !== null ? `Charge ${formatRupeesShort(quotedTotal)}` : "Charge"}
-              </button>
-            </Can>
-          </>
-        }
-      />
-
+              {/* Charge: opens the Payment window */}
+              <Can permission="pos.create">
+                <button
+                  type="button"
+                  onClick={openPayment}
+                  disabled={cart.length === 0 || !quoteFresh}
+                  className="mt-4 w-full rounded-xl bg-green-600 py-3 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {quotedTotal !== null ? `Charge ${formatRupeesShort(quotedTotal)}` : "Charge"}
+                </button>
+              </Can>
+            </>
+          </div>
+        </aside>
       </main>
 
       <ShortcutBar
