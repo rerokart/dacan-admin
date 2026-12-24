@@ -1,8 +1,10 @@
 // POS bill types: the server's Bill shape (sale answer and GET pos/bills/:id), as fixed by the design's
-// "Bill shape" and the backend `pos_bill_view.build_bill`, and the bill API calls (email now; the
-// Sales list adds the rest). Never any cost, purchase price, profit or margin.
+// "Bill shape" and the backend `pos_bill_view.build_bill`, and the bill API calls (Sales list, one
+// bill, its PDF, cancel, email). Never any cost, purchase price, profit or margin.
 import { defaultAxios } from "@/utils/axios/default.axios";
 import { API_ROUTES } from "@/utils/axios/apiEndPoint";
+import { downloadBlob } from "@/utils/helpers/helperfn";
+import { pdfFileName } from "@/components/pos/print/billText";
 
 /** Payment methods on a bill row; `credit_note` is exchange credit from a return. */
 export type BillPaymentMethod = "cash" | "upi" | "card" | "credit_note";
@@ -147,6 +149,60 @@ export interface Bill {
   has_returnable_lines: boolean;
 }
 
+/** One row of the Sales list (GET pos/bills). */
+export interface BillListRow {
+  id: string;
+  /** null for bills made before Phase 18 (show the order number) */
+  invoice_number: string | null;
+  order_number: string;
+  created_at: string;
+  customer: { id: string; full_name: string | null; mobile: string | null } | null;
+  /** Number of lines on the bill */
+  items: number;
+  total: number;
+  /** Methods in the order paid ("cash", "upi", "card", "credit_note") */
+  payment_methods: string[];
+  status: "completed" | "cancelled";
+  /** Credit note numbers of the bill's returns */
+  credit_notes: string[];
+}
+
+export type BillStatusFilter = "all" | "completed" | "cancelled";
+
+/** Sales list filters. Dates are India days (YYYY-MM-DD); with no dates and no search the server shows today. */
+export interface BillListParams {
+  date_from?: string;
+  date_to?: string;
+  q?: string;
+  status?: BillStatusFilter;
+  payment_method?: BillPaymentLabel;
+  page?: number;
+  limit?: number;
+}
+
+export interface BillListResponse {
+  bills: BillListRow[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+/** Drops empty filters, so the server applies its own defaults (today, all statuses). */
+function listQuery(params: BillListParams): Record<string, string | number> {
+  const query: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null) continue;
+    if (typeof value === "string") {
+      const text = value.trim();
+      if (!text || (key === "status" && text === "all")) continue;
+      query[key] = text;
+    } else {
+      query[key] = value;
+    }
+  }
+  return query;
+}
+
 interface EmailBillApiResponse {
   status: number;
   message: string;
@@ -154,6 +210,45 @@ interface EmailBillApiResponse {
 }
 
 export const posBillsService = {
+  /** The Sales list, newest first. */
+  listBills: async (params: BillListParams = {}): Promise<BillListResponse> => {
+    const response: BillListResponse = await defaultAxios.get(API_ROUTES.POS.BILLS, {
+      params: listQuery(params),
+    });
+    return {
+      bills: response.bills ?? [],
+      total: response.total ?? 0,
+      page: response.page ?? 1,
+      limit: response.limit ?? 20,
+    };
+  },
+
+  /** One counter bill. 404 "Bill not found" also for an online order. */
+  getBill: async (id: string): Promise<Bill> => {
+    const response: { bill: Bill } = await defaultAxios.get(API_ROUTES.POS.BILL(id));
+    return response.bill;
+  },
+
+  /** Downloads the bill's A4 PDF as "RK-26-27-00001.pdf" (an older bill: its order number). */
+  downloadBillPdf: async (id: string, invoiceNumber: string): Promise<void> => {
+    const blob = (await defaultAxios.get(API_ROUTES.POS.BILL_PDF(id), {
+      responseType: "blob",
+    })) as unknown as Blob;
+    downloadBlob(blob, pdfFileName(invoiceNumber));
+  },
+
+  /**
+   * Same-day cancel with a reason (5 to 200 characters). Answers the bill, now cancelled.
+   * 400 with the rule's message (another day, a return, exchange credit), 409 "This bill was
+   * already cancelled".
+   */
+  cancelBill: async (id: string, reason: string): Promise<Bill> => {
+    const response: { bill: Bill } = await defaultAxios.post(API_ROUTES.POS.BILL_CANCEL(id), {
+      reason: reason.trim(),
+    });
+    return response.bill;
+  },
+
   /**
    * Emails the bill's A4 PDF. Answers the address it went to; the server refuses the placeholder
    * `…@pos.rerokart.com` address (400) and answers 502 "Couldn't send the email…" on failure.
@@ -166,4 +261,8 @@ export const posBillsService = {
   },
 };
 
+export const listBills = posBillsService.listBills;
+export const getBill = posBillsService.getBill;
+export const downloadBillPdf = posBillsService.downloadBillPdf;
+export const cancelBill = posBillsService.cancelBill;
 export const emailBill = posBillsService.emailBill;

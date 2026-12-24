@@ -112,8 +112,12 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
   {
     icon: "TableIcon",
     name: "POS",
-    path: ROUTES.POS,
     permission: "pos.view",
+    subItems: [
+      { name: "Billing", path: ROUTES.POS },
+      { name: "Sales", path: ROUTES.POS_SALES },
+      { name: "Returns", path: ROUTES.POS_RETURNS },
+    ],
   },
   {
     icon: "PageIcon",
@@ -232,6 +236,21 @@ export const BREADCRUMBS: Record<string, BreadcrumbItem[]> = {
     { label: "Dashboard", path: ROUTES.DASHBOARD },
     { label: "Point of Sale" },
   ],
+  [ROUTES.POS_SALES]: [
+    { label: "Dashboard", path: ROUTES.DASHBOARD },
+    { label: "Point of Sale", path: ROUTES.POS },
+    { label: "POS sales" },
+  ],
+  [ROUTES.POS_RETURNS]: [
+    { label: "Dashboard", path: ROUTES.DASHBOARD },
+    { label: "Point of Sale", path: ROUTES.POS },
+    { label: "POS returns" },
+  ],
+  [ROUTES.POS_RETURNS_NEW]: [
+    { label: "Dashboard", path: ROUTES.DASHBOARD },
+    { label: "POS returns", path: ROUTES.POS_RETURNS },
+    { label: "New return" },
+  ],
   [ROUTES.BANNERS]: [
     { label: "Dashboard", path: ROUTES.DASHBOARD },
     { label: "All Banners" },
@@ -270,6 +289,9 @@ export const PAGE_TITLES: Record<string, string> = {
   [ROUTES.INVENTORY]: "Inventory",
   [ROUTES.REPORTS]: "Reports",
   [ROUTES.POS]: "Point of Sale",
+  [ROUTES.POS_SALES]: "POS sales",
+  [ROUTES.POS_RETURNS]: "POS returns",
+  [ROUTES.POS_RETURNS_NEW]: "New return",
   [ROUTES.BANNERS]: "All Banners",
   [ROUTES.BANNERS_ADD]: "Add Banner",
   [ROUTES.WISHLISTS]: "Wishlists",

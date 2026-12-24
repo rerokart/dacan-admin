@@ -179,6 +179,14 @@ export const API_ROUTES = {
     CREATE_CUSTOMER: "pos/customers",
     CREATE_ORDER: "pos/orders/offline",
     QUOTE: "pos/quote",
+    /** GET: the Sales list (pos.view); India-day dates, q, status, payment_method, page, limit */
+    BILLS: "pos/bills",
+    /** GET: one counter bill, the Bill shape (pos.view) */
+    BILL: (id: string) => `pos/bills/${encodeURIComponent(id)}`,
+    /** GET: the bill's A4 PDF as a download (pos.view) */
+    BILL_PDF: (id: string) => `pos/bills/${encodeURIComponent(id)}/pdf`,
+    /** POST { reason }: same-day cancel (pos.cancel) */
+    BILL_CANCEL: (id: string) => `pos/bills/${encodeURIComponent(id)}/cancel`,
     /** POST { email }: the bill's A4 PDF by email (pos.create, 10 a minute) */
     BILL_EMAIL: (id: string) => `pos/bills/${encodeURIComponent(id)}/email`,
   },
