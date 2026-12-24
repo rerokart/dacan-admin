@@ -158,7 +158,7 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
     setPickedMain(mainId);
     set("category_id", "");
   };
-  // Add Product: photos picked before the product exists (kept here: hidden tabs unmount).
+  // Add Product: photos picked before the product exists (state kept in the form, not the tab).
   const draftImages = useDraftImages();
   const { mutate: createProduct, isPending: isCreating } = useCreateProduct();
   const { mutate: updateProduct, isPending: isUpdating } = useUpdateProduct();
@@ -349,7 +349,8 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
             <TabPanel value="identity" className="pt-6">
               <IdentityTab form={form} set={set} errors={shownErrors} rateHint={rateHint} />
             </TabPanel>
-            <TabPanel value="content" className="pt-6">
+            {/* Kept mounted: a photo upload batch (crop, upload, next crop) must survive a tab switch */}
+            <TabPanel value="content" className="pt-6" keepMounted>
               <ContentTab
                 form={form}
                 set={set}
