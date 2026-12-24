@@ -1,7 +1,19 @@
 // Run: pnpm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { prefillRefunds, refundCaps, returnableQuantity } from "./returnMath";
+import {
+  RETURN_REASONS,
+  checkReturnQuantity,
+  creditNoteFromApi,
+  overrideReasonProblem,
+  returnSaveProblem,
+  windowClosedMessage,
+  prefillRefunds,
+  refundCaps,
+  refundProblem,
+  returnLineSignature,
+  returnableQuantity,
+} from "./returnMath";
 
 test("returnable quantity", () => {
   assert.equal(returnableQuantity({ quantity: 2.5, returned_quantity: 1, is_returnable: true }), 1.5);
@@ -49,4 +61,160 @@ test("exchange credit merges into cash at its place in the payment order", () =>
     { method: "cash", amount: 1020 },
     { method: "card", amount: 180 },
   ]);
+});
+
+const wire = {
+  product_name: "Copper wire",
+  unit_of_measure: "metre",
+  quantity: 2.5,
+  returned_quantity: 1.25,
+  is_returnable: true,
+};
+
+test("return quantity", () => {
+  assert.deepEqual(checkReturnQuantity("1.25", wire), { value: 1.25 });
+  assert.deepEqual(checkReturnQuantity(" 0.5 ", wire), { value: 0.5 });
+  assert.deepEqual(checkReturnQuantity("1.5", wire), {
+    error: "Only 1.25 m of Copper wire can be returned from this bill",
+  });
+  const hinge = { product_name: "Hinge", unit_of_measure: "piece", quantity: 4, returned_quantity: 0, is_returnable: true };
+  assert.deepEqual(checkReturnQuantity("0.5", hinge), { error: "This product is sold in whole units" });
+  assert.deepEqual(checkReturnQuantity("5", hinge), { error: "Only 4 of Hinge can be returned from this bill" });
+  assert.deepEqual(checkReturnQuantity("1", { ...hinge, is_returnable: false }), { error: "This item can't be returned" });
+  assert.deepEqual(checkReturnQuantity("1.2345", wire), { error: "Enter up to 3 decimal places" });
+  assert.deepEqual(checkReturnQuantity("", wire), { error: "Enter a number" });
+  assert.deepEqual(checkReturnQuantity("0", wire), { error: "Enter more than 0" });
+  // 0.1 + 0.2 returned of 0.3 leaves exactly 0: nothing more can come back
+  assert.deepEqual(checkReturnQuantity("0.001", { ...wire, quantity: 0.3, returned_quantity: 0.30000000000000004 }), {
+    error: "Only 0 m of Copper wire can be returned from this bill",
+  });
+});
+
+const caps = { cash: 2521, upi: 600, card: 0 };
+
+test("refund rows", () => {
+  assert.equal(
+    refundProblem([{ method: "cash", amount: 1100 }], 1180, caps),
+    "Refunds must add up to \u20b91,180.00"
+  );
+  assert.equal(
+    refundProblem(
+      [
+        { method: "upi", amount: 700, note: "UPI refund ref 1234" },
+        { method: "cash", amount: 480 },
+      ],
+      1180,
+      caps
+    ),
+    "UPI refunds can be at most \u20b9600.00 on this bill"
+  );
+  assert.equal(
+    refundProblem(
+      [
+        { method: "upi", amount: 600, note: "  " },
+        { method: "cash", amount: 580 },
+      ],
+      1180,
+      caps
+    ),
+    "Add a note for UPI and card refunds"
+  );
+  assert.equal(
+    refundProblem([{ method: "upi", amount: 600, note: "x".repeat(101) }, { method: "cash", amount: 580 }], 1180, caps),
+    "Refund note can be at most 100 characters"
+  );
+  assert.equal(
+    refundProblem(
+      [
+        { method: "upi", amount: 600, note: "UPI refund ref 1234" },
+        { method: "cash", amount: 580 },
+      ],
+      1180,
+      caps
+    ),
+    null
+  );
+  assert.equal(
+    refundProblem([{ method: "cash", amount: 580 }, { method: "cash", amount: 600 }], 1180, caps),
+    "Add one refund per method"
+  );
+  assert.equal(
+    refundProblem([{ method: "cash", amount: null }], 1180, caps),
+    "Refund amount must be more than 0, with up to 2 decimals"
+  );
+  assert.equal(refundProblem([{ method: "cash", amount: 0.1 }, { method: "upi", amount: 0.2, note: "ref" }], 0.3, caps), null);
+  // Nothing to refund (an exchange that costs as much): no rows is right
+  assert.equal(refundProblem([], 0, caps), null);
+});
+
+test("return reasons", () => {
+  assert.deepEqual(RETURN_REASONS, [
+    { value: "changed_mind", label: "Changed mind" },
+    { value: "wrong_item", label: "Wrong item given" },
+    { value: "defective", label: "Defective" },
+    { value: "other", label: "Other" },
+  ]);
+});
+
+test("return key signature follows lines, kind and refunds", () => {
+  const lines = [{ order_item_id: "a", quantity: 1.25, condition: "good" as const }];
+  const refunds = [{ method: "cash" as const, amount: 100 }];
+  const base = returnLineSignature(lines, "refund", refunds);
+  assert.equal(returnLineSignature([...lines], "refund", [...refunds]), base);
+  assert.notEqual(returnLineSignature([{ ...lines[0], condition: "damaged" }], "refund", refunds), base);
+  assert.notEqual(returnLineSignature(lines, "refund", [{ method: "cash", amount: 99 }]), base);
+  assert.notEqual(returnLineSignature(lines, "exchange", refunds), base);
+});
+
+test("credit note from the server's keys", () => {
+  const note = creditNoteFromApi({
+    id: "cn1",
+    credit_note_number: "CN/26-27/00001",
+    lines: [{ name: "Copper wire", option: "Red", quantity: 1.25, unit_of_measure: "metre" }],
+    totals: { taxable_value: 100, cgst_amount: 9, sgst_amount: 9, tax_amount: 18, round_off: 0, total: 118 },
+  });
+  assert.equal(note.lines[0].product_name, "Copper wire");
+  assert.equal(note.lines[0].variant_name, "Red");
+  assert.equal(note.totals.total_amount, 118);
+  assert.equal(note.totals.taxable_amount, 100);
+  assert.equal(note.totals.cgst_amount, 9);
+});
+
+test("late return reason and closed window", () => {
+  assert.equal(overrideReasonProblem(" abc "), "Give a reason for allowing a late return");
+  assert.equal(overrideReasonProblem("Customer was travelling"), null);
+  assert.equal(overrideReasonProblem("x".repeat(201)), "Give a reason for allowing a late return");
+  assert.equal(windowClosedMessage("2026-12-30", () => "30 Dec 2026"), "Return window ended on 30 Dec 2026");
+  assert.equal(windowClosedMessage(null, () => ""), "Returns are switched off in Settings \u2192 Returns");
+});
+
+test("why Save return is off", () => {
+  const ready = {
+    picked: 1,
+    lineError: null,
+    missingCondition: false,
+    reason: "defective" as const,
+    reasonNote: "",
+    windowOpen: true,
+    closedMessage: "Return window ended on 30 Dec 2026",
+    canOverride: false,
+    overrideAllowed: false,
+    overrideReason: "",
+    quoteReady: true,
+    refundIssue: null,
+  };
+  assert.equal(returnSaveProblem(ready), null);
+  assert.equal(returnSaveProblem({ ...ready, picked: 0 }), "Pick at least one item to return");
+  assert.equal(returnSaveProblem({ ...ready, missingCondition: true }), "Choose Good or Damaged for each item");
+  assert.equal(returnSaveProblem({ ...ready, reason: "" }), "Pick a reason for the return");
+  assert.equal(returnSaveProblem({ ...ready, reason: "other", reasonNote: " " }), "Add a note for Other");
+  assert.equal(returnSaveProblem({ ...ready, windowOpen: false }), "Return window ended on 30 Dec 2026");
+  assert.equal(returnSaveProblem({ ...ready, windowOpen: false, canOverride: true, overrideAllowed: true, overrideReason: "ok" }),
+    "Give a reason for allowing a late return");
+  assert.equal(
+    returnSaveProblem({ ...ready, windowOpen: false, canOverride: true, overrideAllowed: true, overrideReason: "Customer was travelling" }),
+    null
+  );
+  assert.equal(returnSaveProblem({ ...ready, quoteReady: false }), "Waiting for the latest credit value");
+  assert.equal(returnSaveProblem({ ...ready, refundIssue: "Refunds must add up to \u20b91,180.00" }), "Refunds must add up to \u20b91,180.00");
 });

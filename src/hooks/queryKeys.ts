@@ -8,6 +8,7 @@ import type { BrandFilters } from "@/services/brand.service";
 import type { HsnFilters } from "@/services/taxSettings.service";
 import type { CategoryFilters } from "@/services/category.service";
 import type { BillListParams } from "@/services/posBills.service";
+import type { ReturnQuoteRequest } from "@/services/posReturns.service";
 
 // Every TanStack Query key factory lives here so hooks (and catalogInvalidation)
 // can share them without importing each other.
@@ -97,4 +98,12 @@ export const posBillKeys = {
   list: (params?: BillListParams) => [...posBillKeys.lists(), params] as const,
   details: () => [...posBillKeys.all, "detail"] as const,
   detail: (id: string) => [...posBillKeys.details(), id] as const,
+};
+
+export const posReturnKeys = {
+  all: ["pos-returns"] as const,
+  lists: () => [...posReturnKeys.all, "list"] as const,
+  details: () => [...posReturnKeys.all, "detail"] as const,
+  detail: (id: string) => [...posReturnKeys.details(), id] as const,
+  quote: (body: ReturnQuoteRequest | null) => [...posReturnKeys.all, "quote", body] as const,
 };

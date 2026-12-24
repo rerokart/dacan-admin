@@ -189,6 +189,10 @@ export const API_ROUTES = {
     BILL_CANCEL: (id: string) => `pos/bills/${encodeURIComponent(id)}/cancel`,
     /** POST { email }: the bill's A4 PDF by email (pos.create, 10 a minute) */
     BILL_EMAIL: (id: string) => `pos/bills/${encodeURIComponent(id)}/email`,
+    /** POST: what a return would credit, before saving (pos.return; not audited) */
+    RETURN_QUOTE: "pos/returns/quote",
+    /** POST: save a return with its credit note (pos.return; a late return also needs settings.edit) */
+    RETURNS: "pos/returns",
   },
 
   // Banners
