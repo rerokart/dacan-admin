@@ -6,23 +6,38 @@ import { usePermissions } from "@/context/AuthContext";
 import { usePosBill } from "@/hooks/usePosBills";
 import { useCreateReturn, useReturnQuote } from "@/hooks/usePosReturns";
 import { posBillsService, type Bill } from "@/services/posBills.service";
-import type { CreditNote, ReturnQuoteRequest, ReturnReason } from "@/services/posReturns.service";
+import type {
+  CreateReturnRequest,
+  CreditNote,
+  ReturnKind,
+  ReturnQuoteRequest,
+  ReturnReason,
+} from "@/services/posReturns.service";
+import type { BuyerDraft } from "@/services/pos.service";
+import { exchangeBuyerBody, filledBuyer, firstBuyerProblem } from "@/utils/buyerRules";
 import { formatIndiaDateTime } from "@/utils/indiaTime";
 import NoInternetBanner, { NO_INTERNET_MESSAGE } from "../NoInternetBanner";
-import { isNoAnswer, saleKeyFor, type SaleKeyState } from "../saleKey";
+import { isNoAnswer, saleKeyFor, saleSignature, type SaleKeyState } from "../saleKey";
 import { useSalesOnline } from "../useSalesOnline";
-import { moneyFromText } from "../payment/saleBody";
+import { moneyFromText, paymentsBody, type SalePaymentBody } from "../payment/saleBody";
 import { moneyText } from "../payment/paymentDraft";
 import CreditNotePrintSheet from "../print/CreditNotePrintSheet";
+import BillPrintSheet from "../print/BillPrintSheet";
+import PaymentWindow from "../payment/PaymentWindow";
+import type { PaymentRow } from "../payment/paymentMath";
+import { EMPTY_BUYER } from "../customer/buyerDraft";
 import { getPrintChoice, setPrintChoice } from "../print/printChoice";
 import type { PrintSize } from "../print/receiptCss";
 import { dayText, rupees } from "../print/billText";
 import ReturnLines, { type LineDraft } from "./ReturnLines";
 import RefundRows, { type RefundRowDraft } from "./RefundRows";
 import OverridePanel from "./OverridePanel";
+import ExchangePanel, { useExchangeCart } from "./ExchangePanel";
 import {
   RETURN_REASONS,
   checkReturnQuantity,
+  exchangeProblem,
+  exchangeStep,
   refundProblem,
   returnLineSignature,
   returnSaveProblem,
@@ -152,9 +167,15 @@ interface ReturnFormProps {
   onNewReturn: () => void;
 }
 
+/** A saved return: its credit note and, for an exchange, the new bill. */
+interface SavedReturn {
+  note: CreditNote;
+  exchangeBill: Bill | null;
+}
+
 function ReturnForm({ billId, online, markNoAnswer, markOk, onNewReturn }: ReturnFormProps) {
   const { data: bill, isLoading, error, dataUpdatedAt } = usePosBill(billId);
-  const [done, setDone] = useState<CreditNote | null>(null);
+  const [done, setDone] = useState<SavedReturn | null>(null);
 
   useEffect(() => {
     if (dataUpdatedAt) markOk();
@@ -163,7 +184,7 @@ function ReturnForm({ billId, online, markNoAnswer, markOk, onNewReturn }: Retur
     if (error && isNoAnswer(error)) markNoAnswer();
   }, [error, markNoAnswer]);
 
-  if (done) return <ReturnDone note={done} onNewReturn={onNewReturn} />;
+  if (done) return <ReturnDone note={done.note} exchangeBill={done.exchangeBill} onNewReturn={onNewReturn} />;
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-16">
@@ -216,7 +237,7 @@ interface ReturnEditorProps {
   online: boolean;
   markNoAnswer: () => void;
   markOk: () => void;
-  onSaved: (note: CreditNote) => void;
+  onSaved: (saved: SavedReturn) => void;
 }
 
 function ReturnEditor({ bill, online, markNoAnswer, markOk, onSaved }: ReturnEditorProps) {
@@ -229,8 +250,18 @@ function ReturnEditor({ bill, online, markNoAnswer, markOk, onSaved }: ReturnEdi
   // Refund rows typed for one quote (its prefilled rows); a new quote starts from its own prefill.
   const [refundState, setRefundState] = useState<{ key: string; rows: RefundRowDraft[] } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // Money back or exchange; the exchange has its own cart, buyer fill-ins and Payment window.
+  const [kind, setKind] = useState<ReturnKind>("refund");
+  const exchangeCart = useExchangeCart();
+  const [fills, setFills] = useState<BuyerDraft>(EMPTY_BUYER);
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  // The new bill total the Payment window opened with; it waits while the quote reads otherwise.
+  const [paymentTotal, setPaymentTotal] = useState<number | null>(null);
   // The return key: kept across a failed or unanswered attempt, renewed after a change or a success.
   const returnKeyRef = useRef<SaleKeyState | null>(null);
+  // The exchange bill's own sale key (same rule, signature: the exchange cart and its total).
+  const saleKeyRef = useRef<SaleKeyState | null>(null);
+  const exchanging = kind === "exchange";
   const { mutate: createReturn, isPending: saving } = useCreateReturn();
 
   // Picked lines: a quantity typed. Each is checked here first (the server checks again).
@@ -252,7 +283,15 @@ function ReturnEditor({ bill, online, markNoAnswer, markOk, onSaved }: ReturnEdi
       ? {
           order_id: bill.id,
           lines: picked.map(({ order_item_id, quantity }) => ({ order_item_id, quantity, condition: null })),
-          kind: "refund",
+          kind,
+          ...(exchanging
+            ? {
+                exchange: {
+                  items: exchangeCart.items,
+                  ...(exchangeCart.couponCode.trim() ? { coupon_code: exchangeCart.couponCode.trim() } : {}),
+                },
+              }
+            : {}),
         }
       : null;
   const quoteQuery = useReturnQuote(quoteBody);
@@ -276,6 +315,14 @@ function ReturnEditor({ bill, online, markNoAnswer, markOk, onSaved }: ReturnEdi
   const canOverride = returnWindow.can_override || (!returnWindow.open && can("settings.edit"));
 
   const credit = quote?.totals.total ?? 0;
+  // Exchange: the new bill's quote and what the difference asks for.
+  const exchangeQuote = exchanging ? quote?.exchange ?? undefined : undefined;
+  const newBill = exchangeQuote?.new_bill_quote ?? null;
+  const newTotal = newBill?.summary.total_amount ?? null;
+  const difference = newBill ? exchangeQuote?.difference ?? null : null;
+  const step = exchanging ? exchangeStep(difference) : null;
+  // Money back: the whole credit; exchange: only what the new bill leaves of it.
+  const refundAmount = exchanging ? (step === "refund" ? -(difference as number) : 0) : credit;
   const prefillKey = quote ? JSON.stringify([quote.totals.total, quote.refunds.rows]) : "";
   const refundRows: RefundRowDraft[] =
     refundState && refundState.key === prefillKey
@@ -286,7 +333,24 @@ function ReturnEditor({ bill, online, markNoAnswer, markOk, onSaved }: ReturnEdi
     amount: moneyFromText(row.amountText),
     note: row.note,
   }));
-  const refundIssue = quote ? refundProblem(refundDrafts, credit, quote.refunds.caps) : null;
+  const refundIssue = quote ? refundProblem(refundDrafts, refundAmount, quote.refunds.caps) : null;
+  const buyerProblem =
+    exchanging && newTotal !== null ? firstBuyerProblem(filledBuyer(bill.buyer, fills, newTotal), newTotal) : null;
+  const newBillError = newBill
+    ? newBill.lines.find((line) => line.error)?.error ?? newBill.summary.coupon_error ?? null
+    : null;
+  const exchangeIssue = exchanging
+    ? exchangeProblem({
+        itemCount: exchangeCart.cart.length,
+        cartError: exchangeCart.quantityError,
+        newBillError,
+        difference: quote ? difference : null,
+        buyerProblem,
+        refundIssue,
+      })
+    : null;
+  // Before the quote, an empty exchange cart says so rather than "Waiting for the latest credit value".
+  const kindIssue = exchanging ? (quote || exchangeCart.cart.length === 0 ? exchangeIssue : null) : refundIssue;
 
   const saveLines: ReturnLineBody[] = picked;
   const problem = returnSaveProblem({
@@ -300,8 +364,8 @@ function ReturnEditor({ bill, online, markNoAnswer, markOk, onSaved }: ReturnEdi
     canOverride,
     overrideAllowed,
     overrideReason,
-    quoteReady: !!quote,
-    refundIssue,
+    quoteReady: !!quote || (exchanging && exchangeCart.cart.length === 0),
+    refundIssue: kindIssue,
   });
   const quoteMessage =
     quoteError && !isNoAnswer(quoteError) ? quoteError.message || "Couldn't work out the credit. Try again." : null;
@@ -312,30 +376,56 @@ function ReturnEditor({ bill, online, markNoAnswer, markOk, onSaved }: ReturnEdi
     setDrafts((prev) => ({ ...prev, [orderItemId]: draft }));
   };
 
-  const save = () => {
+  // The exchange bill's sale key follows its cart, coupon and total, like a POS sale.
+  const exchangeSignature = saleSignature(exchangeCart.signature, newTotal);
+  const sendsRefunds = !exchanging || step === "refund";
+
+  const submit = (payments: SalePaymentBody[]) => {
     if (blockReason || saving || !quote) return;
-    const keyState = saleKeyFor(returnKeyRef.current, returnLineSignature(saveLines, "refund", refundDrafts));
+    const refunds = sendsRefunds ? refundDrafts : [];
+    const keyState = saleKeyFor(
+      returnKeyRef.current,
+      returnLineSignature(saveLines, kind, refunds, exchanging ? exchangeSignature : "")
+    );
     returnKeyRef.current = keyState;
+    let saleKeyState: SaleKeyState | null = null;
+    if (exchanging) {
+      saleKeyState = saleKeyFor(saleKeyRef.current, exchangeSignature);
+      saleKeyRef.current = saleKeyState;
+    }
     setSaveError(null);
+    const body: CreateReturnRequest = {
+      return_key: keyState.key,
+      order_id: bill.id,
+      lines: saveLines,
+      reason: reason as ReturnReason,
+      reason_note: reasonNote.trim() || null,
+      kind,
+      refunds: refunds.map((row) => ({
+        method: row.method,
+        amount: row.amount as number,
+        note: (row.note ?? "").trim() || null,
+      })),
+      override_reason: !returnWindow.open && overrideAllowed ? overrideReason.trim() : null,
+    };
+    if (exchanging && saleKeyState && newTotal !== null) {
+      body.exchange = {
+        items: exchangeCart.items,
+        // Send the coupon the server just priced
+        ...(newBill?.summary.coupon_code ? { coupon_code: newBill.summary.coupon_code } : {}),
+        payments: step === "pay" ? payments : [],
+        sale_key: saleKeyState.key,
+        ...exchangeBuyerBody(bill.buyer, fills, newTotal),
+      };
+    }
     createReturn(
+      body,
       {
-        return_key: keyState.key,
-        order_id: bill.id,
-        lines: saveLines,
-        reason: reason as ReturnReason,
-        reason_note: reasonNote.trim() || null,
-        kind: "refund",
-        refunds: refundDrafts.map((row) => ({
-          method: row.method,
-          amount: row.amount as number,
-          note: (row.note ?? "").trim() || null,
-        })),
-        override_reason: !returnWindow.open && overrideAllowed ? overrideReason.trim() : null,
-      },
-      {
-        onSuccess: ({ credit_note }) => {
+        onSuccess: ({ credit_note, exchange_bill }) => {
           returnKeyRef.current = { ...keyState, settled: true };
-          onSaved(credit_note);
+          if (saleKeyState) saleKeyRef.current = { ...saleKeyState, settled: true };
+          setPaymentOpen(false);
+          onSaved({ note: credit_note, exchangeBill: exchange_bill });
         },
         onError: (error: Error) => {
           // Keep the key either way: pressing again with the same return is safe.
@@ -348,6 +438,28 @@ function ReturnEditor({ bill, online, markNoAnswer, markOk, onSaved }: ReturnEdi
         },
       }
     );
+  };
+
+  // Save return: straight away, or through the Payment window when the new bill costs more.
+  const save = () => {
+    if (blockReason || saving || !quote) return;
+    if (step === "pay" && newTotal !== null) {
+      setPaymentTotal(newTotal);
+      setSaveError(null);
+      setPaymentOpen(true);
+      return;
+    }
+    submit([]);
+  };
+
+  const completePayment = (rows: PaymentRow[]) => {
+    if (step !== "pay" || newTotal !== paymentTotal) return;
+    submit(paymentsBody(rows));
+  };
+
+  const changeKind = (next: ReturnKind) => {
+    setSaveError(null);
+    setKind(next);
   };
 
   return (
@@ -404,7 +516,29 @@ function ReturnEditor({ bill, online, markNoAnswer, markOk, onSaved }: ReturnEdi
 
       <div className="space-y-3 border-t border-gray-100 pt-4 dark:border-gray-800">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-sm font-semibold text-gray-800 dark:text-white/90">Money back</h4>
+          <div className="inline-flex rounded-lg border border-gray-300 p-0.5 dark:border-gray-700" role="group" aria-label="Money back or exchange">
+            {(
+              [
+                ["refund", "Money back"],
+                ["exchange", "Exchange"],
+              ] as [ReturnKind, string][]
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={kind === value}
+                disabled={saving}
+                onClick={() => changeKind(value)}
+                className={`rounded-md px-4 py-1.5 text-sm font-medium ${
+                  kind === value
+                    ? "bg-brand-500 text-white"
+                    : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           {quote && (
             <p className="text-sm text-gray-600 dark:text-gray-400">
               Credit value <span className="font-semibold text-gray-900 dark:text-white">{rupees(credit)}</span>
@@ -412,19 +546,36 @@ function ReturnEditor({ bill, online, markNoAnswer, markOk, onSaved }: ReturnEdi
             </p>
           )}
         </div>
-        {quote ? (
-          <RefundRows
-            rows={refundRows}
-            onChange={(rows) => {
+        {exchanging && (
+          <ExchangePanel
+            bill={bill}
+            cart={exchangeCart}
+            quote={exchangeQuote}
+            credit={quote ? credit : null}
+            fills={fills}
+            onFillsChange={(next) => {
               setSaveError(null);
-              setRefundState({ key: prefillKey, rows });
+              setFills(next);
             }}
-            caps={quote.refunds.caps}
-            amount={credit}
             disabled={saving}
           />
+        )}
+        {quote && sendsRefunds ? (
+          <>
+            {exchanging && <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Money back for the rest</p>}
+            <RefundRows
+              rows={refundRows}
+              onChange={(rows) => {
+                setSaveError(null);
+                setRefundState({ key: prefillKey, rows });
+              }}
+              caps={quote.refunds.caps}
+              amount={refundAmount}
+              disabled={saving}
+            />
+          </>
         ) : (
-          quoteBody && !quoteMessage && <p className="text-sm text-gray-500">Working out the credit…</p>
+          !quote && quoteBody && !quoteMessage && <p className="text-sm text-gray-500">Working out the credit…</p>
         )}
       </div>
 
@@ -438,24 +589,55 @@ function ReturnEditor({ bill, online, markNoAnswer, markOk, onSaved }: ReturnEdi
           disabled={!!blockReason || saving}
           className="rounded-lg bg-green-600 px-6 py-3 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {saving ? "Saving…" : "Save return"}
+          {saving && !paymentOpen
+            ? "Saving…"
+            : step === "pay" && difference !== null
+              ? `Take payment ${rupees(difference)}`
+              : "Save return"}
         </button>
       </div>
+
+      {exchanging && (
+        <PaymentWindow
+          isOpen={paymentOpen}
+          onClose={() => setPaymentOpen(false)}
+          total={paymentTotal ?? 0}
+          exchangeCredit={credit}
+          quoteFresh={!!quote && step === "pay" && newTotal === paymentTotal}
+          online={online}
+          buyerProblem={buyerProblem}
+          submitting={saving}
+          error={paymentOpen ? saveError : null}
+          onComplete={completePayment}
+          submitLabel="Save return"
+        />
+      )}
     </div>
   );
 }
 
-function ReturnDone({ note, onNewReturn }: { note: CreditNote; onNewReturn: () => void }) {
+interface ReturnDoneProps {
+  note: CreditNote;
+  /** The exchange's new bill, else null */
+  exchangeBill: Bill | null;
+  onNewReturn: () => void;
+}
+
+function ReturnDone({ note, exchangeBill, onNewReturn }: ReturnDoneProps) {
   const [lastChoice, setLastChoice] = useState<PrintSize>(() => getPrintChoice());
-  const [printing, setPrinting] = useState<PrintSize | null>(null);
+  // An exchange prints the credit note, then the new bill, in the same size.
+  const [printing, setPrinting] = useState<{ size: PrintSize; doc: "note" | "bill" } | null>(null);
+  const change = Number(exchangeBill?.change_given ?? 0);
   const cash = (note.refunds ?? []).find((r) => r.method === "cash");
   const others = (note.refunds ?? []).filter((r) => r.method !== "cash");
 
   const print = (size: PrintSize) => {
     setPrintChoice(size);
     setLastChoice(size);
-    setPrinting(size);
+    setPrinting({ size, doc: "note" });
   };
+  const notePrinted = () =>
+    setPrinting((current) => (current && exchangeBill ? { size: current.size, doc: "bill" } : null));
 
   return (
     <div className="mx-auto max-w-md space-y-4 rounded-2xl border border-gray-200 bg-white p-6 text-center dark:border-gray-800 dark:bg-white/[0.03]">
@@ -465,6 +647,20 @@ function ReturnDone({ note, onNewReturn }: { note: CreditNote; onNewReturn: () =
         <p className="text-2xl font-bold text-gray-900 dark:text-white">{note.credit_note_number}</p>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Credit {rupees(note.totals.total_amount)}</p>
       </div>
+      {exchangeBill && (
+        <div>
+          <p className="text-xs text-gray-500">New bill</p>
+          <p className="text-xl font-bold text-gray-900 dark:text-white">
+            {exchangeBill.invoice_number ?? exchangeBill.order_number}
+          </p>
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Total {rupees(exchangeBill.totals.total_amount)}</p>
+        </div>
+      )}
+      {change > 0 && (
+        <p className="rounded-xl bg-green-50 py-3 text-3xl font-bold text-green-700 dark:bg-green-500/10 dark:text-green-400">
+          Return {rupees(change)}
+        </p>
+      )}
       {cash && (
         <p className="rounded-xl bg-green-50 py-3 text-3xl font-bold text-green-700 dark:bg-green-500/10 dark:text-green-400">
           Give back {rupees(cash.amount)}
@@ -490,6 +686,7 @@ function ReturnDone({ note, onNewReturn }: { note: CreditNote; onNewReturn: () =
             }
           >
             {size === "a4" ? "Print A4" : "Print 80 mm"}
+            {exchangeBill ? " (both)" : ""}
           </button>
         ))}
       </div>
@@ -500,7 +697,10 @@ function ReturnDone({ note, onNewReturn }: { note: CreditNote; onNewReturn: () =
       >
         New return
       </button>
-      {printing && <CreditNotePrintSheet note={note} size={printing} onDone={() => setPrinting(null)} />}
+      {printing?.doc === "note" && <CreditNotePrintSheet note={note} size={printing.size} onDone={notePrinted} />}
+      {printing?.doc === "bill" && exchangeBill && (
+        <BillPrintSheet bill={exchangeBill} size={printing.size} onDone={() => setPrinting(null)} />
+      )}
     </div>
   );
 }

@@ -4,7 +4,16 @@ import React from "react";
 import type { BuyerDraft } from "@/services/pos.service";
 import { cleanGstin } from "@/utils/gstin";
 import { INDIA_STATES } from "@/utils/indiaStates";
-import { BUYER_DETAILS_THRESHOLD, firstBuyerProblem, problemField, requiredBuyerFields, type BuyerField } from "@/utils/buyerRules";
+import {
+  BUYER_DETAILS_THRESHOLD,
+  fillableFields,
+  filledBuyer,
+  firstBuyerProblem,
+  problemField,
+  requiredBuyerFields,
+  type BuyerField,
+  type BuyerInput,
+} from "@/utils/buyerRules";
 
 export const THRESHOLD_MESSAGE = "Bills of ₹50,000 or more need the customer's name and address";
 
@@ -16,8 +25,14 @@ interface BuyerFieldsProps {
   onChange: (next: BuyerDraft) => void;
   /** The bill's payable total (₹50,000 rule) */
   total: number;
-  /** 'full' (default): every field can be typed. Task 39 adds 'fillMissing' for exchange bills. */
-  mode?: "full";
+  /**
+   * 'full' (default): every field can be typed. 'fillMissing' (exchange bill): only the name, address
+   * or state the `original` bill lacks, and only at ₹50,000 or more (`fillableFields`); the rest of
+   * the buyer is the original's and isn't shown here. `value` then holds only what was filled.
+   */
+  mode?: "full" | "fillMissing";
+  /** fillMissing only: the original bill's buyer copy */
+  original?: BuyerInput | null;
   /** A saved customer's name is read from the customer, not typed (walk-in only types it) */
   nameReadOnly?: boolean;
   /** Prefix for the input ids, so two boxes on one page don't clash */
@@ -31,9 +46,23 @@ export const isBigBill = (total: number) => Math.round(total * 100) >= BUYER_DET
  * The buyer details of one bill: Name (walk-in), Buyer GSTIN, Business name, Address and State.
  * Required marks follow `requiredBuyerFields`; the first problem shows under its field.
  */
-export default function BuyerFields({ value, onChange, total, nameReadOnly = false, idPrefix = "buyer" }: BuyerFieldsProps) {
-  const required = new Set<BuyerField>(requiredBuyerFields({ gstin: value.gstin, total }));
-  const problem = firstBuyerProblem(value, total);
+export default function BuyerFields({
+  value,
+  onChange,
+  total,
+  mode = "full",
+  original = null,
+  nameReadOnly = false,
+  idPrefix = "buyer",
+}: BuyerFieldsProps) {
+  const fillMissing = mode === "fillMissing";
+  const fillable = fillMissing ? new Set<BuyerField>(fillableFields(original, total)) : null;
+  // The rules read the whole buyer: in fillMissing mode the original's copy plus what was filled.
+  const buyer: BuyerInput = fillMissing ? filledBuyer(original, value, total) : value;
+  const required = fillable ?? new Set<BuyerField>(requiredBuyerFields({ gstin: buyer.gstin, total }));
+  const shows = (key: BuyerField | "gstin") =>
+    fillable ? key !== "gstin" && fillable.has(key) : key !== "name" || !nameReadOnly;
+  const problem = firstBuyerProblem(buyer, total);
   const field = problemField(problem);
   // The ₹50,000 notice already shows above the fields; don't repeat it under the address.
   const fieldProblem = (name: BuyerField | "gstin") =>
@@ -51,9 +80,11 @@ export default function BuyerFields({ value, onChange, total, nameReadOnly = fal
   );
   const id = (key: string) => `${idPrefix}-${key}`;
 
+  if (fillable && fillable.size === 0) return null;
+
   return (
     <div className="space-y-3">
-      {!nameReadOnly && (
+      {shows("name") && (
         <div>
           {label("Name", "name", id("name"))}
           <input
@@ -68,6 +99,7 @@ export default function BuyerFields({ value, onChange, total, nameReadOnly = fal
           {fieldProblem("name")}
         </div>
       )}
+      {shows("gstin") && (
       <div>
         {label("Buyer GSTIN", null, id("gstin"))}
         <input
@@ -84,6 +116,8 @@ export default function BuyerFields({ value, onChange, total, nameReadOnly = fal
         />
         {fieldProblem("gstin")}
       </div>
+      )}
+      {shows("business_name") && (
       <div>
         {label("Business name", "business_name", id("business-name"))}
         <input
@@ -96,6 +130,8 @@ export default function BuyerFields({ value, onChange, total, nameReadOnly = fal
         />
         {fieldProblem("business_name")}
       </div>
+      )}
+      {shows("address") && (
       <div>
         {label("Address", "address", id("address"))}
         <textarea
@@ -109,6 +145,8 @@ export default function BuyerFields({ value, onChange, total, nameReadOnly = fal
         />
         {fieldProblem("address")}
       </div>
+      )}
+      {shows("state_code") && (
       <div>
         {label("State", "state_code", id("state"))}
         <select
@@ -130,6 +168,7 @@ export default function BuyerFields({ value, onChange, total, nameReadOnly = fal
         </select>
         {fieldProblem("state_code")}
       </div>
+      )}
     </div>
   );
 }

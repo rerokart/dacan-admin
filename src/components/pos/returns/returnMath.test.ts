@@ -5,6 +5,8 @@ import {
   RETURN_REASONS,
   checkReturnQuantity,
   creditNoteFromApi,
+  exchangeProblem,
+  exchangeStep,
   overrideReasonProblem,
   returnSaveProblem,
   windowClosedMessage,
@@ -217,4 +219,27 @@ test("why Save return is off", () => {
   );
   assert.equal(returnSaveProblem({ ...ready, quoteReady: false }), "Waiting for the latest credit value");
   assert.equal(returnSaveProblem({ ...ready, refundIssue: "Refunds must add up to \u20b91,180.00" }), "Refunds must add up to \u20b91,180.00");
+});
+
+test("exchange: what happens to the difference", () => {
+  assert.equal(exchangeStep(1180), "pay");
+  assert.equal(exchangeStep(0), "even");
+  assert.equal(exchangeStep(-590), "refund");
+  assert.equal(exchangeStep(0.001), "even");
+  assert.equal(exchangeStep(null), null);
+});
+
+test("exchange problems in order", () => {
+  const ok = { itemCount: 1, cartError: null, newBillError: null, difference: 1180, buyerProblem: null, refundIssue: null };
+  assert.equal(exchangeProblem(ok), null);
+  assert.equal(exchangeProblem({ ...ok, itemCount: 0, cartError: "Only 2 left" }), "Add the new items for the exchange");
+  assert.equal(exchangeProblem({ ...ok, cartError: "This product is sold in whole units", newBillError: "x" }), "This product is sold in whole units");
+  assert.equal(exchangeProblem({ ...ok, newBillError: "Only 1 left of Lock", difference: null }), "Only 1 left of Lock");
+  assert.equal(exchangeProblem({ ...ok, difference: null, buyerProblem: "Enter the buyer's state" }), "Waiting for the latest total");
+  assert.equal(exchangeProblem({ ...ok, buyerProblem: "Enter the buyer's state" }), "Enter the buyer's state");
+  // Refund rows count only when the new bill costs less.
+  assert.equal(exchangeProblem({ ...ok, refundIssue: "Refunds must add up to ₹590.00" }), null);
+  assert.equal(exchangeProblem({ ...ok, difference: 0, refundIssue: "Refunds must add up to ₹590.00" }), null);
+  assert.equal(exchangeProblem({ ...ok, difference: -590, refundIssue: "Refunds must add up to ₹590.00" }), "Refunds must add up to ₹590.00");
+  assert.equal(exchangeProblem({ ...ok, difference: -590 }), null);
 });

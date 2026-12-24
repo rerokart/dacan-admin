@@ -1,7 +1,17 @@
 // Run: pnpm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addPaymentRow, cashChange, paymentSummary, quickNotes, saleBlockReason, type PaymentRow } from "./paymentMath";
+import {
+  addPaymentRow,
+  cashChange,
+  exchangeCreditRow,
+  paymentProgressText,
+  paymentSummary,
+  quickNotes,
+  saleBlockReason,
+  withExchangeCredit,
+  type PaymentRow,
+} from "./paymentMath";
 
 test("quick notes for 4,521", () => {
   assert.deepEqual(quickNotes(4521), [4521, 4530, 4550, 4600, 5000]);
@@ -91,4 +101,37 @@ test("block reasons in order", () => {
 
 test("cash with nothing typed in Received counts as exact", () => {
   assert.equal(saleBlockReason({ rows: [{ method: "cash", amount: 4521 }], total: 4521, buyerProblem: null, quoteFresh: true, online: true }), null);
+});
+
+test("exchange credit counts as paid", () => {
+  const credit = exchangeCreditRow(1000);
+  assert.deepEqual(credit, { method: "credit_note", amount: 1000 });
+  const rows: PaymentRow[] = [credit, { method: "cash", amount: 3521 }];
+  assert.equal(paymentSummary(rows, 4521).addsUp, true);
+  assert.equal(paymentProgressText(rows, 4521), "Paid ₹4,521 of ₹4,521");
+  assert.equal(paymentSummary([credit], 4521).addsUp, false);
+  assert.equal(paymentProgressText([credit], 4521), "₹3,521 left to pay");
+  // The next row starts with what the credit leaves.
+  const withCash = addPaymentRow([credit], "cash", 4521);
+  assert.deepEqual(withCash[1], { method: "cash", amount: 3521 });
+  // Never a second exchange credit row.
+  const same = [credit];
+  assert.equal(addPaymentRow(same, "credit_note", 4521), same);
+  assert.equal(addPaymentRow(withCash, "credit_note", 4521), withCash);
+  // Nor a first one: only the exchange screen's fixed row is exchange credit.
+  const none: PaymentRow[] = [];
+  assert.equal(addPaymentRow(none, "credit_note", 4521), none);
+  // The credit is not a typed payment: it blocks nothing by itself.
+  assert.equal(saleBlockReason({ rows, total: 4521, buyerProblem: null, quoteFresh: true, online: true }), null);
+});
+
+test("the exchange credit row is fixed and first", () => {
+  const typed: PaymentRow[] = [{ method: "cash", amount: 3521 }];
+  assert.deepEqual(withExchangeCredit(typed, 1000), [{ method: "credit_note", amount: 1000 }, { method: "cash", amount: 3521 }]);
+  // A stray credit row is replaced, never doubled.
+  const stray: PaymentRow[] = [{ method: "credit_note", amount: 5 }, ...typed];
+  assert.deepEqual(withExchangeCredit(stray, 1000), [{ method: "credit_note", amount: 1000 }, { method: "cash", amount: 3521 }]);
+  // No credit (a normal sale): the rows as they are.
+  assert.equal(withExchangeCredit(typed, undefined), typed);
+  assert.equal(withExchangeCredit(typed, 0), typed);
 });

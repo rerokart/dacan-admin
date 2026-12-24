@@ -69,9 +69,30 @@ export function paymentSummary(rows: PaymentRow[], total: number): { paid: numbe
   return { paid: toRupees(paid), left: toRupees(Math.max(0, due - paid)), addsUp: paid === due };
 }
 
-/** A new array with a row for `method` filled with what is still to pay; the same rows when the method has one. */
+/** "₹3,521 left to pay", or "Paid ₹4,521 of ₹4,521" once nothing is left (exchange credit counts as paid). */
+export function paymentProgressText(rows: PaymentRow[], total: number): string {
+  const { paid, left } = paymentSummary(rows, total);
+  return left > 0 ? `${formatRupeesShort(left)} left to pay` : `Paid ${formatRupeesShort(paid)} of ${formatRupeesShort(total)}`;
+}
+
+/** The fixed "Exchange credit" row of an exchange bill: the credit note's value, paid before anything else. */
+export const exchangeCreditRow = (credit: number): PaymentRow => ({ method: "credit_note", amount: credit });
+
+/**
+ * The typed rows with the exchange credit row first (exactly one, for `credit`); any other
+ * credit_note row is dropped. No credit (a normal sale, or 0): the same rows back.
+ */
+export function withExchangeCredit(rows: PaymentRow[], credit: number | null | undefined): PaymentRow[] {
+  if (!credit || toPaise(credit) <= 0) return rows;
+  return [exchangeCreditRow(credit), ...rows.filter((row) => row.method !== "credit_note")];
+}
+
+/**
+ * A new array with a row for `method` filled with what is still to pay; the same rows when the method
+ * has one. Never adds exchange credit: that row is fixed by `withExchangeCredit`.
+ */
 export function addPaymentRow(rows: PaymentRow[], method: PaymentMethod, total: number): PaymentRow[] {
-  if (rows.some((row) => row.method === method)) return rows;
+  if (method === "credit_note" || rows.some((row) => row.method === method)) return rows;
   const row: PaymentRow = { method, amount: paymentSummary(rows, total).left };
   if (method === "upi" || method === "card") row.received = false;
   return [...rows, row];

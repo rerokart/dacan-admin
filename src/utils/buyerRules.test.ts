@@ -1,7 +1,16 @@
 // Run: pnpm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BUYER_DETAILS_THRESHOLD, firstBuyerProblem, prefillEmail, problemField, requiredBuyerFields } from "./buyerRules";
+import {
+  BUYER_DETAILS_THRESHOLD,
+  exchangeBuyerBody,
+  fillableFields,
+  filledBuyer,
+  firstBuyerProblem,
+  prefillEmail,
+  problemField,
+  requiredBuyerFields,
+} from "./buyerRules";
 import { GSTIN_MESSAGE } from "./gstin";
 
 const GSTIN = "29ABCDE1234F1Z5";
@@ -82,4 +91,36 @@ test("a retired GSTIN code is accepted for its current state", () => {
   assert.equal(firstBuyerProblem({ ...full, gstin: "25ABCDE1234F1Z5", state_code: "26" }, 100), null);
   assert.equal(firstBuyerProblem({ ...full, gstin: "28ABCDE1234F1Z5", state_code: "37" }, 100), null);
   assert.equal(firstBuyerProblem({ ...full, gstin: "28ABCDE1234F1Z5", state_code: "36" }, 100), "GSTIN and state don't match");
+});
+
+test("only missing fields can be filled", () => {
+  const original = { name: "Ravi Kumar", gstin: null, business_name: null, address: null, state_code: null };
+  assert.deepEqual(fillableFields(original, 50000), ["address", "state_code"]);
+  assert.deepEqual(fillableFields(original, 49999.99), []);
+  const complete = { name: "Ravi Kumar", address: "12 MG Road", state_code: "29" };
+  assert.deepEqual(fillableFields(complete, 60000), []);
+  // A walk-in bill with nothing: all three, in screen order; blank text counts as missing.
+  assert.deepEqual(fillableFields({ name: "  ", address: "\n ", state_code: "" }, 60000), ["name", "address", "state_code"]);
+  assert.deepEqual(fillableFields(null, 60000), ["name", "address", "state_code"]);
+});
+
+test("the original's details stay; only the fillable ones are taken", () => {
+  const original = { name: "Ravi Kumar", gstin: null, business_name: null, address: null, state_code: null };
+  const fills = { name: "Someone Else", gstin: "29ABCDE1234F1Z5", business_name: "X", address: " 12 MG Road \n\n Bengaluru ", state_code: "29" };
+  assert.deepEqual(filledBuyer(original, fills, 50000), {
+    name: "Ravi Kumar",
+    gstin: null,
+    business_name: null,
+    address: " 12 MG Road \n\n Bengaluru ",
+    state_code: "29",
+  });
+  // Below ₹50,000 nothing is filled.
+  assert.deepEqual(filledBuyer(original, fills, 1000), original);
+  // The body sends only the filled fields, cleaned the server's way.
+  assert.deepEqual(exchangeBuyerBody(original, fills, 50000), { buyer_address: "12 MG Road\nBengaluru", buyer_state_code: "29" });
+  assert.deepEqual(exchangeBuyerBody(original, fills, 1000), {});
+  assert.deepEqual(exchangeBuyerBody(null, { name: " Asha ", address: "", state_code: "" }, 60000), { buyer_name: "Asha" });
+  // The rules read the merged buyer.
+  assert.equal(firstBuyerProblem(filledBuyer(original, { address: "12 MG Road" }, 50000), 50000), "Enter the buyer's state");
+  assert.equal(firstBuyerProblem(filledBuyer(original, fills, 50000), 50000), null);
 });

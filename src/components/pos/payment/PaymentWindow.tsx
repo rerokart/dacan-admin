@@ -2,7 +2,14 @@
 
 import React, { useState } from "react";
 import { Modal } from "@/components/ui/modal";
-import { addPaymentRow, formatRupeesShort, paymentSummary, saleBlockReason, type PaymentRow } from "./paymentMath";
+import {
+  addPaymentRow,
+  formatRupeesShort,
+  paymentProgressText,
+  saleBlockReason,
+  withExchangeCredit,
+  type PaymentRow,
+} from "./paymentMath";
 import { draftFromRow, METHOD_LABELS, rowProblem, rowsFromDrafts, type PaymentDraft, type SaleMethod } from "./paymentDraft";
 import CashRow from "./CashRow";
 import MethodRow from "./MethodRow";
@@ -20,8 +27,15 @@ interface PaymentWindowProps {
   submitting: boolean;
   /** The last attempt's message (the server's, or the no-answer text); cleared on the next attempt */
   error: string | null;
-  /** Complete Sale: the rows as the maths reads them */
+  /** Complete Sale: the rows as the maths reads them (with the exchange credit row first, if any) */
   onComplete: (rows: PaymentRow[]) => void;
+  /**
+   * Exchange bill: the credit note's value, shown as a fixed "Exchange credit" row that can't be
+   * removed and counts as paid; the customer pays the rest. Left out for a normal sale.
+   */
+  exchangeCredit?: number;
+  /** The button's text (default "Complete Sale") */
+  submitLabel?: string;
 }
 
 /**
@@ -38,12 +52,28 @@ export default function PaymentWindow(props: PaymentWindowProps) {
   );
 }
 
-function Body({ onClose, total, quoteFresh, online, buyerProblem, submitting, error, onComplete }: PaymentWindowProps) {
-  // Starts with one cash row for the whole total (most counter sales are cash).
-  const [drafts, setDrafts] = useState<PaymentDraft[]>(() => addPaymentRow([], "cash", total).map(draftFromRow));
+function Body({
+  onClose,
+  total,
+  quoteFresh,
+  online,
+  buyerProblem,
+  submitting,
+  error,
+  onComplete,
+  exchangeCredit,
+  submitLabel = "Complete Sale",
+}: PaymentWindowProps) {
+  // Starts with one cash row for what is left to pay (the whole total, or what the exchange credit
+  // leaves): most counter sales are cash. The credit row itself is never a typed draft.
+  const [drafts, setDrafts] = useState<PaymentDraft[]>(() =>
+    addPaymentRow(withExchangeCredit([], exchangeCredit), "cash", total)
+      .filter((row) => row.method !== "credit_note")
+      .map(draftFromRow)
+  );
 
-  const rows = rowsFromDrafts(drafts);
-  const summary = paymentSummary(rows, total);
+  const rows = withExchangeCredit(rowsFromDrafts(drafts), exchangeCredit);
+  const creditRow = rows.find((row) => row.method === "credit_note");
   const blockState = { rows, total, buyerProblem, quoteFresh, online };
   const base = saleBlockReason(blockState);
   // Offline and a stale quote come first; then a box the server would refuse; then the rest.
@@ -88,6 +118,12 @@ function Body({ onClose, total, quoteFresh, online, buyerProblem, submitting, er
       </div>
 
       <div className="space-y-3">
+        {creditRow && (
+          <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-white/[0.03]">
+            <span className="text-sm font-semibold text-gray-800 dark:text-white/90">Exchange credit</span>
+            <span className="text-sm font-semibold text-gray-900 dark:text-white">{formatRupeesShort(creditRow.amount)}</span>
+          </div>
+        )}
         {drafts.map((draft, index) =>
           draft.method === "cash" ? (
             <CashRow
@@ -109,9 +145,7 @@ function Body({ onClose, total, quoteFresh, online, buyerProblem, submitting, er
       </div>
 
       <p className="text-sm font-medium text-gray-700 dark:text-gray-300" aria-live="polite">
-        {summary.left > 0
-          ? `${formatRupeesShort(summary.left)} left to pay`
-          : `Paid ${formatRupeesShort(summary.paid)} of ${formatRupeesShort(total)}`}
+        {paymentProgressText(rows, total)}
       </p>
 
       {error && (
@@ -134,7 +168,7 @@ function Body({ onClose, total, quoteFresh, online, buyerProblem, submitting, er
           disabled={!!reason || submitting}
           className="flex-[2] rounded-xl bg-green-600 py-3 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {submitting ? "Saving…" : "Complete Sale"}
+          {submitting ? "Saving…" : submitLabel}
         </button>
       </div>
       {reason && !submitting && <p className="text-sm text-gray-600 dark:text-gray-400">{reason}</p>}

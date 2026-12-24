@@ -86,6 +86,56 @@ export function firstBuyerProblem(buyer: BuyerInput, total: number): string | nu
   return null;
 }
 
+const FILLABLE: BuyerField[] = ["name", "address", "state_code"];
+
+const isBlank = (buyer: BuyerInput | null | undefined, field: BuyerField) =>
+  field === "address" ? addressLines(buyer?.address).length === 0 : oneLine(buyer?.[field]) === "";
+
+/**
+ * Exchange bill: the name, address or state the original bill's buyer copy lacks, in screen order,
+ * and only when the new bill's total is ₹50,000 or more (below that nothing is asked). The GSTIN and
+ * business name are never filled: they come from the original bill as they are.
+ */
+export function fillableFields(original: BuyerInput | null | undefined, total: number): BuyerField[] {
+  if (!overThreshold(total)) return [];
+  return FILLABLE.filter((field) => isBlank(original, field));
+}
+
+/** The exchange bill's buyer as the server will keep it: the original's copy with only the fillable fields taken from `fills`. */
+export function filledBuyer(original: BuyerInput | null | undefined, fills: BuyerInput, total: number): BuyerInput {
+  const merged: BuyerInput = {
+    name: original?.name ?? null,
+    gstin: original?.gstin ?? null,
+    business_name: original?.business_name ?? null,
+    address: original?.address ?? null,
+    state_code: original?.state_code ?? null,
+  };
+  for (const field of fillableFields(original, total)) merged[field] = fills[field] ?? null;
+  return merged;
+}
+
+/** The `exchange` body's buyer keys: only the fillable fields that were typed, cleaned as the server keeps them. */
+export function exchangeBuyerBody(
+  original: BuyerInput | null | undefined,
+  fills: BuyerInput,
+  total: number
+): { buyer_name?: string; buyer_address?: string; buyer_state_code?: string } {
+  const body: { buyer_name?: string; buyer_address?: string; buyer_state_code?: string } = {};
+  for (const field of fillableFields(original, total)) {
+    if (field === "name") {
+      const name = oneLine(fills.name);
+      if (name) body.buyer_name = name;
+    } else if (field === "address") {
+      const address = addressLines(fills.address).join("\n");
+      if (address) body.buyer_address = address;
+    } else {
+      const stateCode = (fills.state_code ?? "").trim();
+      if (stateCode) body.buyer_state_code = stateCode;
+    }
+  }
+  return body;
+}
+
 const FIELD_OF: Record<string, BuyerField | "gstin"> = {
   [GSTIN_MESSAGE]: "gstin",
   [MSG.businessName]: "business_name",

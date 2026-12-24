@@ -6,6 +6,7 @@ import { API_ROUTES } from "@/utils/axios/apiEndPoint";
 import { creditNoteFromApi } from "@/components/pos/returns/returnMath";
 import type { Bill, Buyer, BillTotals, InvoiceHeader, PlaceOfSupply } from "./posBills.service";
 import type { POSQuote, POSQuoteRequest } from "./pos.service";
+import type { SalePaymentBody } from "@/components/pos/payment/saleBody";
 
 export type ReturnKind = "refund" | "exchange";
 export type ReturnCondition = "good" | "damaged";
@@ -66,10 +67,34 @@ export interface ReturnLineRequest {
   condition: ReturnCondition | null;
 }
 
-/** The new items of an exchange (Task 39 fills the rest of the exchange body). */
+/** The new items of an exchange, as the quote takes them. */
 export interface ReturnExchangeRequest {
   items: POSQuoteRequest["items"];
   coupon_code?: string;
+}
+
+/**
+ * The `exchange` of a saved return: the new items, the customer's payments for what the credit
+ * doesn't cover (only when the new bill costs more; the server makes the exchange credit row
+ * itself), the new bill's sale key, and only the buyer fields the original bill lacks (₹50,000 or
+ * more). GSTIN and business name are never sent: the new bill keeps the original's.
+ */
+export interface ReturnExchangeSaveRequest extends ReturnExchangeRequest {
+  payments: SalePaymentBody[];
+  sale_key: string;
+  buyer_name?: string;
+  buyer_address?: string;
+  buyer_state_code?: string;
+}
+
+/** The exchange part of a return quote. */
+export interface ExchangeQuote {
+  /** The `POST pos/quote` answer for the new items; null without items */
+  new_bill_quote: POSQuote | null;
+  /** New total T minus the credit C: above 0 the customer pays, below 0 money back; null without items */
+  difference: number | null;
+  /** The credit note total C */
+  credit: number;
 }
 
 /** Body of POST pos/returns/quote: the return without its keys. */
@@ -129,12 +154,7 @@ export interface ReturnQuote {
     rows: { method: RefundMethod; amount: number }[];
   };
   /** null for money back */
-  exchange: {
-    new_bill_quote: POSQuote | null;
-    /** New total minus the credit; negative = money back; null without new items */
-    difference: number | null;
-    credit: number;
-  } | null;
+  exchange: ExchangeQuote | null;
 }
 
 export interface ReturnRefundRequest {
@@ -144,7 +164,9 @@ export interface ReturnRefundRequest {
 }
 
 /** Body of POST pos/returns. */
-export interface CreateReturnRequest extends ReturnQuoteRequest {
+export interface CreateReturnRequest extends Omit<ReturnQuoteRequest, "exchange"> {
+  /** kind "exchange" only */
+  exchange?: ReturnExchangeSaveRequest;
   /** A UUID: a retry with the same key answers the credit note already saved */
   return_key: string;
   reason: ReturnReason;

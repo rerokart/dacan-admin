@@ -254,3 +254,48 @@ export function returnSaveProblem(state: ReturnSaveState): string | null {
   if (!state.quoteReady) return "Waiting for the latest credit value";
   return state.refundIssue;
 }
+
+// -- exchange --------------------------------------------------------------------------------------
+
+export const EXCHANGE_ITEMS_MESSAGE = "Add the new items for the exchange";
+
+/**
+ * What the difference (new bill total minus the credit) asks for: "pay" (the customer pays the rest
+ * in the Payment window), "refund" (money back for the rest) or "even" (nothing changes hands);
+ * null while there is no new-bill quote. Compared in paise.
+ */
+export function exchangeStep(difference: number | null | undefined): "pay" | "refund" | "even" | null {
+  if (typeof difference !== "number" || !Number.isFinite(difference)) return null;
+  const paise = toPaise(difference);
+  return paise > 0 ? "pay" : paise < 0 ? "refund" : "even";
+}
+
+export interface ExchangeState {
+  /** Lines in the exchange cart */
+  itemCount: number;
+  /** The first quantity box the cart didn't take */
+  cartError: string | null;
+  /** A new-bill quote line error or its coupon error */
+  newBillError: string | null;
+  /** The quote's difference; null while the new bill is being priced */
+  difference: number | null;
+  /** firstBuyerProblem of the exchange bill's buyer (the original's copy plus the filled fields) */
+  buyerProblem: string | null;
+  /** refundProblem for the money back (read only when the new bill costs less) */
+  refundIssue: string | null;
+}
+
+/**
+ * The exchange's first problem (after the return's own checks), or null: new items, the cart's
+ * boxes, the new bill's pricing, the latest total, the buyer, then the refund rows when the new
+ * bill costs less. When it costs more, the Payment window does the payment checks.
+ */
+export function exchangeProblem(state: ExchangeState): string | null {
+  if (state.itemCount === 0) return EXCHANGE_ITEMS_MESSAGE;
+  if (state.cartError) return state.cartError;
+  if (state.newBillError) return state.newBillError;
+  const step = exchangeStep(state.difference);
+  if (step === null) return "Waiting for the latest total";
+  if (state.buyerProblem) return state.buyerProblem;
+  return step === "refund" ? state.refundIssue : null;
+}
