@@ -343,10 +343,23 @@ export interface CreateProductRequest extends VariantDetailFields, PriceFields {
   /** Product with options (create only; later use saveOptions + variants) */
   options?: CreateProductOptionInput[];
   variants?: CreateProductVariantInput[];
+  /** Photos uploaded before create; the server makes the first one primary and keeps the order */
+  images?: CreateImageRequest[];
+}
+
+/** A photo sent with a product create (no variant link: variants come after create). */
+export interface CreateImageRequest {
+  image_url: string;
+  thumb_url: string | null;
+  card_url: string | null;
+  width: number | null;
+  height: number | null;
+  alt_text: string | null;
+  image_type: string | null;
 }
 
 export type UpdateProductRequest = Partial<
-  Omit<CreateProductRequest, "options" | "variants" | "stock_quantity">
+  Omit<CreateProductRequest, "options" | "variants" | "stock_quantity" | "images">
 >;
 
 /** Product returned by create / update / archive / restore / options */
