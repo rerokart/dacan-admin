@@ -37,6 +37,8 @@ export type OrderStatus =
 export interface RecentOrder {
   id: string;
   orderNumber: string;
+  /** A counter (POS) bill's invoice number (RK/26-27/00001); null for online orders */
+  invoiceNumber: string | null;
   customer: {
     name: string;
     avatar?: string;
@@ -68,6 +70,8 @@ export interface DashboardResponse {
   recent_orders: {
     id: string;
     order_number: string;
+    invoice_number?: string | null;
+    source?: string | null;
     total_amount: number;
     order_status: OrderStatus;
     created_at: string;
@@ -112,6 +116,7 @@ export const dashboardService = {
     (res.recent_orders ?? []).map((o) => ({
       id: o.id,
       orderNumber: o.order_number,
+      invoiceNumber: o.source === "offline" ? o.invoice_number ?? null : null,
       customer: { name: o.customer_name || "Guest" },
       amount: Number(o.total_amount) || 0,
       status: o.order_status,

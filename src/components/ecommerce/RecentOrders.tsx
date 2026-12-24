@@ -124,9 +124,13 @@ function RecentOrdersContent() {
               {orders?.map((order) => (
                 <TableRow key={order.id}>
                   <TableCell className="py-3">
+                    {/* A counter bill by its invoice number, as the Orders list shows it (QA ISSUE-013) */}
                     <p className="font-medium text-gray-800 text-theme-sm dark:text-white/90">
-                      {order.orderNumber}
+                      {order.invoiceNumber ?? order.orderNumber}
                     </p>
+                    {order.invoiceNumber && (
+                      <p className="text-theme-xs text-gray-500 dark:text-gray-400">Counter · {order.orderNumber}</p>
+                    )}
                   </TableCell>
                   <TableCell className="py-3">
                     <p className="text-gray-700 text-theme-sm dark:text-gray-300">
