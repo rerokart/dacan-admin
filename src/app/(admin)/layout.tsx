@@ -24,9 +24,10 @@ export default function AdminLayout({
       {/* Sidebar and Backdrop */}
       <AppSidebar />
       <Backdrop />
-      {/* Main Content Area */}
+      {/* Main Content Area. min-w-0: a wide table (the variant grid) scrolls inside its card
+          instead of stretching the page past the window (QA 2026-12-24 ISSUE-007). */}
       <div
-        className={`flex-1 transition-all duration-300 ease-in-out ${mainContentMargin}`}
+        className={`min-w-0 flex-1 transition-all duration-300 ease-in-out ${mainContentMargin}`}
       >
         {/* Mobile-only: the sidebar is off-canvas below lg, so it needs an opener */}
         <button
