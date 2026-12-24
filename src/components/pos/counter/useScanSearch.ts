@@ -49,7 +49,7 @@ export function useScanSearch({ onAdd, inputRef }: UseScanSearchOptions) {
     setNavigated(false);
   }, []);
 
-  const { scan, add, note, clearNote, scanning, flash } = useScanAdd({ onAdd, focusScan, setSearch, onChoose });
+  const { scan, add, note, setNote, clearNote, scanning, flash } = useScanAdd({ onAdd, focusScan, setSearch, onChoose });
 
   const searched = search.length >= MIN_QUERY;
   const products = useMemo<POSProduct[]>(
@@ -133,6 +133,30 @@ export function useScanSearch({ onAdd, inputRef }: UseScanSearchOptions) {
     setNavigated(true);
   };
 
+  // The pointer on a sellable chip makes it the active one, so "Pin {size}" pins the chip under the mouse.
+  const hoverChip = useCallback(
+    (index: number, chip: number) => {
+      const product = products[index];
+      const chips = rows[index]?.chips;
+      if (!product || !chips || chips[chip] !== false || expanded?.productId !== product.id) return;
+      setActive({ list: products, index });
+      setExpanded({ productId: product.id, chip });
+    },
+    [products, rows, expanded]
+  );
+
+  // A quick tile pinned on a product with options: the list shows that product alone with its chips
+  // (as a scan answer that doesn't say which size), and the cursor goes to the scan box for ← / → and Enter.
+  const chooseProduct = useCallback(
+    (product: POSProduct) => {
+      setSearch("");
+      clearNote();
+      onChoose(product);
+      focusScan();
+    },
+    [clearNote, onChoose, focusScan]
+  );
+
   const moveChip = (step: 1 | -1) => {
     const chips = rows[activeIndex]?.chips;
     if (!chips || !openRow) return;
@@ -207,6 +231,10 @@ export function useScanSearch({ onAdd, inputRef }: UseScanSearchOptions) {
     /** Scans a code as the box's Enter would (closes the list); settles when the answer is handled */
     scan: scanCode,
     add,
+    /** Opens a product's chips in the list (a quick tile on a product with options) */
+    choose: chooseProduct,
+    /** Shows a note in the scan row (the quick items' and pin star's messages) */
+    notify: setNote,
     bar: {
       search,
       onSearchChange: changeSearch,
@@ -231,6 +259,7 @@ export function useScanSearch({ onAdd, inputRef }: UseScanSearchOptions) {
       optionId,
       chipId,
       onPick: pick,
+      onHoverChip: hoverChip,
     },
   };
 }

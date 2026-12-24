@@ -23,8 +23,8 @@ type UseScanAddOptions = {
 /**
  * The scan path, moved from the old search panel without changing it: the box is cleared at once,
  * the code is looked up, a miss gives the code back to an empty box, and the same notes show.
- * `add` is used by every add (a scan, a list row, a chip, later a quick tile) so each one sets
- * "Added {name} ({variant})".
+ * `add` is used by every add (a scan, a list row, a chip, a quick tile) so each one sets
+ * "Added {name} ({variant})". `setNote` lets a quick tile or a pin star use the same note.
  */
 export function useScanAdd({ onAdd, focusScan, setSearch, onChoose }: UseScanAddOptions) {
   // Result of the last scan or add, shown at the right of the scan row until the text changes.
@@ -88,5 +88,5 @@ export function useScanAdd({ onAdd, focusScan, setSearch, onChoose }: UseScanAdd
 
   const clearNote = useCallback(() => setNote(null), []);
 
-  return { scan, add, note, clearNote, scanning, flash };
+  return { scan, add, note, setNote, clearNote, scanning, flash };
 }

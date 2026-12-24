@@ -41,6 +41,8 @@ import { usePosShortcuts, type ShortcutContext, type ShortcutHandlers } from "@/
 import { useLeaveGuard } from "@/components/pos/counter/useLeaveGuard";
 import { useScanCapture } from "@/components/pos/counter/useScanCapture";
 import { HELD_FULL_NOTE, heldScanNote } from "@/components/pos/counter/heldScans";
+import QuickItemsPanel from "@/components/pos/quick/QuickItemsPanel";
+import { useQuickItems } from "@/components/pos/quick/useQuickItems";
 
 const NO_ANSWER_MESSAGE = "No answer from the server. Check the connection and press Complete Sale again.";
 /** While sales are paused by a request with no answer, the quote is asked again this often. */
@@ -133,9 +135,26 @@ function POSPageContent() {
   const {
     searchData,
     scan: scanCode,
+    add: addFromSearch,
+    choose: chooseProduct,
+    notify: notifyScan,
     bar: scanBar,
     list: searchList,
   } = useScanSearch({ onAdd: addToCart, inputRef: searchInputRef });
+  // Quick items under the bill: pinned from the result list's star, added with one tap.
+  const {
+    paneRef: quickPaneRef,
+    visible: quickVisible,
+    panel: quickPanel,
+    isPinned,
+    togglePin,
+  } = useQuickItems({
+    searchEmpty: scanBar.search === "",
+    lineCount: cart.length,
+    add: addFromSearch,
+    choose: chooseProduct,
+    notify: notifyScan,
+  });
   const priceText = (price: number, rate?: number | null) => {
     // The store setting comes from the tax settings, the product search or the quote.
     // Until one of them has answered, show a placeholder, never a bare number.
@@ -372,11 +391,16 @@ function POSPageContent() {
         </p>
       )}
       <ScanBar inputRef={searchInputRef} {...scanBar} heldNote={heldNote}>
-        <SearchDropdown {...searchList} priceText={priceText} />
+        <SearchDropdown
+          {...searchList}
+          priceText={priceText}
+          isPinned={isPinned}
+          onTogglePin={togglePin}
+        />
       </ScanBar>
       <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_clamp(400px,34vw,600px)]">
-        {/* Left: the bill (quick items come in task 11). */}
-        <div className="flex min-h-0 flex-col">
+        {/* Left: the bill, with the quick items under it while the rows leave room. */}
+        <div ref={quickPaneRef} className="flex min-h-0 flex-col">
           <BillTable
             cart={cart}
             quoteLines={totals.quote?.lines}
@@ -394,6 +418,7 @@ function POSPageContent() {
             onQuantityDone={() => searchInputRef.current?.focus()}
             onRemove={(item) => removeFromCart(item.product_id, item.variant_id)}
             onSelectRow={setSelectedLineId}
+            footer={quickVisible ? <QuickItemsPanel {...quickPanel} /> : null}
           />
         </div>
 

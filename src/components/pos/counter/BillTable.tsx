@@ -29,6 +29,8 @@ type BillTableProps = {
   onQuantityDone: () => void;
   onRemove: (item: POSCartItem) => void;
   onSelectRow: (lineId: string) => void;
+  /** Drawn under the bill inside the same pane (the quick items) */
+  footer?: React.ReactNode;
 };
 
 /** Puts the focus on a bill row (it selects itself on focus); answers false when the row isn't there. */
@@ -62,6 +64,7 @@ export default function BillTable({
   onQuantityDone,
   onRemove,
   onSelectRow,
+  footer,
 }: BillTableProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -171,6 +174,7 @@ export default function BillTable({
           <span className="sr-only">)</span>
         </p>
       )}
+      {footer}
     </section>
   );
 }

@@ -128,6 +128,8 @@ export const posKeys = {
   all: ["pos"] as const,
   productSearches: () => [...posKeys.all, "products"] as const,
   products: (query: string) => [...posKeys.productSearches(), query] as const,
+  /** A quick item's fresh lookup by SKU (under the search prefix, so a POS change refreshes it too) */
+  pinLookup: (sku: string) => [...posKeys.productSearches(), "pin", sku] as const,
   customers: (phone: string) => [...posKeys.all, "customers", phone] as const,
   quote: (request: POSQuoteRequest) => [...posKeys.all, "quote", request] as const,
 };

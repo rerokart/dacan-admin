@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import type { POSProduct } from "@/services/pos.service";
+import type { POSProduct, POSVariant } from "@/services/pos.service";
 import { formatQuantity, isLooseUnit, shortUnit } from "@/utils/quantity";
 import { availableStock } from "@/components/pos/cart/cartOps";
 import MoneyFigure from "./MoneyFigure";
@@ -25,7 +25,24 @@ type SearchDropdownProps = {
   priceText: (price: number, rate?: number | null) => string;
   /** A row (a product with options opens its chips) or a chip (with its variant id) */
   onPick: (product: POSProduct, variantId?: string) => void;
+  /** The pointer on a sellable chip makes it the active one */
+  onHoverChip?: (index: number, chip: number) => void;
+  /** Quick items: whether the product (variantId null) or one size is pinned, and the star / "Pin size" */
+  isPinned?: (productId: string, variantId: string | null) => boolean;
+  onTogglePin?: (product: POSProduct, variant?: POSVariant) => void;
 };
+
+/** A 5-point star, outlined or filled (pinned). */
+function StarGlyph({ filled }: { filled: boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" className="h-[18px] w-[18px]" strokeWidth={1.6} stroke="currentColor" fill={filled ? "currentColor" : "none"}>
+      <path
+        strokeLinejoin="round"
+        d="M10 2.6l2.27 4.6 5.08.74-3.68 3.58.87 5.06L10 14.2l-4.54 2.38.87-5.06L2.65 7.94l5.08-.74L10 2.6z"
+      />
+    </svg>
+  );
+}
 
 const stockText = (stock: number, unit?: string | null) =>
   stock > 0 ? `${formatQuantity(stock, unit)} in stock` : "Out of stock";
@@ -54,6 +71,9 @@ export default function SearchDropdown({
   chipId,
   priceText,
   onPick,
+  onHoverChip,
+  isPinned,
+  onTogglePin,
 }: SearchDropdownProps) {
   const listRef = useRef<HTMLUListElement>(null);
   const activeId =
@@ -107,7 +127,9 @@ export default function SearchDropdown({
                   aria-disabled={row?.disabled || undefined}
                   title={product.name}
                   onClick={() => onPick(product)}
-                  className={`relative grid h-10 cursor-pointer grid-cols-[minmax(0,1fr)_minmax(0,auto)_112px] items-center gap-4 pl-4 pr-3 ${
+                  className={`relative grid h-10 cursor-pointer items-center gap-4 pl-4 ${
+                    onTogglePin ? "grid-cols-[minmax(0,1fr)_minmax(0,auto)_112px_40px] pr-0" : "grid-cols-[minmax(0,1fr)_minmax(0,auto)_112px] pr-3"
+                  } ${
                     active ? "bg-pos-flash" : "hover:bg-pos-rule/50"
                   } ${row?.disabled ? "cursor-not-allowed" : ""}`}
                 >
@@ -144,6 +166,13 @@ export default function SearchDropdown({
                       <span className="text-xs text-pos-muted">/ {shortUnit(unit)}</span>
                     )}
                   </span>
+                  {onTogglePin && (
+                    <PinButton
+                      pinned={!!isPinned?.(product.id, null)}
+                      name={product.name}
+                      onToggle={() => onTogglePin(product)}
+                    />
+                  )}
                 </div>
 
                 {expanded && variants.length > 0 && (
@@ -165,6 +194,9 @@ export default function SearchDropdown({
                           aria-selected={on}
                           aria-disabled={off || undefined}
                           title={`${variant.variant_name} · ${variant.sku} · ${stockText(vStock, vUnit)}`}
+                          onMouseEnter={() => {
+                            if (!off) onHoverChip?.(index, chip);
+                          }}
                           onClick={() => {
                             if (!off) onPick(product, variant.id);
                           }}
@@ -189,6 +221,13 @@ export default function SearchDropdown({
                         </div>
                       );
                     })}
+                    {onTogglePin && (
+                      <PinSizeButton
+                        variant={active && activeChip >= 0 ? variants[activeChip] : undefined}
+                        pinned={active && activeChip >= 0 && !!isPinned?.(product.id, variants[activeChip]?.id ?? null)}
+                        onToggle={(variant) => onTogglePin(product, variant)}
+                      />
+                    )}
                   </div>
                 )}
               </li>
@@ -197,5 +236,65 @@ export default function SearchDropdown({
         </ul>
       )}
     </div>
+  );
+}
+
+/** The row's star: pins the product to the quick items (a product with options then opens its chips on a tap). */
+function PinButton({ pinned, name, onToggle }: { pinned: boolean; name: string; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      // The cursor stays in the scan box, so the star is for the pointer; the box keeps the keys.
+      tabIndex={-1}
+      aria-pressed={pinned}
+      aria-label={pinned ? `Unpin ${name} from quick items` : `Pin ${name} to quick items`}
+      title={pinned ? "Unpin from quick items" : "Pin to quick items"}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle();
+      }}
+      className={`pos-focus-ring flex h-10 w-10 items-center justify-center rounded-[4px] transition-colors ${
+        pinned ? "text-brand-500 hover:text-brand-600 dark:text-brand-400" : "text-pos-muted/70 hover:bg-pos-rule/60 hover:text-pos-text"
+      }`}
+    >
+      <StarGlyph filled={pinned} />
+    </button>
+  );
+}
+
+/** "Pin size · 4 inch" at the end of the chips: pins (or unpins) the active chip, named on the button. */
+function PinSizeButton({
+  variant,
+  pinned,
+  onToggle,
+}: {
+  variant?: POSVariant;
+  pinned: boolean;
+  onToggle: (variant: POSVariant) => void;
+}) {
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      disabled={!variant}
+      aria-pressed={variant ? pinned : undefined}
+      title={variant ? undefined : "Pick a size first"}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (variant) onToggle(variant);
+      }}
+      className={`pos-focus-ring ml-auto flex h-10 items-center gap-1.5 rounded-[4px] px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:text-pos-muted/60 ${
+        pinned ? "text-brand-600 dark:text-brand-400" : "text-pos-muted hover:bg-pos-rule/60 hover:text-pos-text"
+      }`}
+    >
+      <StarGlyph filled={pinned} />
+      <span>{pinned ? "Unpin size" : "Pin size"}</span>
+      {variant && (
+        <span className="max-w-[12rem] truncate font-normal text-pos-muted">
+          <span aria-hidden="true">· </span>
+          {variant.variant_name}
+        </span>
+      )}
+    </button>
   );
 }
