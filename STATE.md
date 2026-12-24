@@ -1,6 +1,6 @@
 # dacan-admin — State
 
-_Last updated: 2026-12-23 (POS billing planned; Next Up rewritten)_
+_Last updated: 2026-12-24 (POS billing built on `feature/pos`)_
 
 ## Done
 - Next.js 16 + React 19 initialized from admin-dashboard template
@@ -17,8 +17,16 @@ _Last updated: 2026-12-23 (POS billing planned; Next Up rewritten)_
 - **Stage A bug sprint (merged into `main` 2026-10-04 @ `c690661`)**: POS posts to `pos/orders/offline` with cash/card/upi, receipt shows variant, amount paid and change, totals rounded to paise (B02); Inventory page and Dashboard low-stock widget wired to the real inventory list/overview and stock `adjustment` (B04, B05, B26); product delete shows the 409 "has orders" message (B08); banner move up/down reorder + link-format hint (B11); Cancel order sends a status update, "Refunded" removed, Cash/Card/UPI payment filters (B13, B16, B15); dashboard demo data replaced by `analytics/dashboard` + `analytics/sales` (B57); `pnpm build` now passes (B29, reviews rating filter typing). Needs backend `fix/stage-a`. Detail: `docs/BUGS.md`, `docs/SEQUENCE.md`.
 
 ## In Progress
-- **POS billing: design approved 2026-12-23, plan being written, build next on `feature/pos`.** Nothing built yet. Design `.claude/plan/2026-12-23-multi-pos-billing-design.md`; decisions D-849 to D-939; backlog step P.
-  - **Admin part:** POS with decimal quantities (m, ft, kg, g, L), coupons only (no manual discount, no PIN), retail price only, optional buyer GSTIN with business name, address and state, the ₹50,000 name-and-address rule, split payment (cash, UPI, card) with a change calculator; 80 mm and A4 print layouts picked after each sale (remembered per computer); email the bill; Sales list with reprint and same-day cancel; Returns screen (refund or exchange, credit note, Good / Damaged); settings for the invoice header, number prefixes and return window; Returnable tick on the product form; daily sales by payment method, returns and cancelled bills; decimal stock in Inventory.
+- **POS billing, built 2026-12-24 on `feature/pos` (AD Tasks 26–41 and two final review fixes, head `fb512f5`). NOT merged, NOT pushed. Needs the backend `feature/pos` and Phase 18, then QA in a browser.** (decisions D-849 to D-1175)
+  - **What changed:**
+    - **POS:** the page is split into `components/pos/*` (cart, customer, payment, print, sales, returns). Decimal quantity box for loose units, "No return" on non-returnable lines, buyer details (GSTIN, business name, address, state from the 37-entry list), the ₹50,000 rule, a Payment window (cash with quick notes and change, UPI / card with a "Received" tick and reference), sale key across retries (`saleKey.ts`), no-internet banner (`useSalesOnline.ts`), done screen with Print, Email and New sale.
+    - **Print:** 80 mm and A4 bill sheets and the credit note sheet, invoice barcode (Code 128), choice kept in `localStorage` (`rk_pos_print_size`); logout clears only the login data.
+    - **New pages:** `/pos/sales` (bill window: reprint, PDF, email, cancel with a reason), `/pos/returns`, `/pos/returns/new` (money back or exchange, Good / Damaged, refund rows, late override), `/settings/invoice`, `/settings/returns`; POS menu group (Billing, Sales, Returns); Reports → POS daily sales and Excel downloads.
+    - **Elsewhere:** decimal stock in Inventory, product form, variant window and grid ("Returned damaged" in History); Returnable tick on the Identity tab; orders list and detail for counter bills (invoice number, payments, cancel; "Download invoice" only for counter bills with `pos.view`); roles matrix labels (fixes QA-C3-06); shared `utils/gstin.ts` on the Tax tab.
+    - **Final review fixes:** the Return screen no longer stays on "No internet" after a blip or an unanswered save (rechecks every 5 s, `fb512f5`); the printed credit note shows the money given back on an exchange (`43cf61b`).
+  - **Checks (2026-12-24):** tsc 0; lint **7 errors / 10 warnings** (under the 7 / 12 baseline, none in touched files); `pnpm test` **202/202** (48 before); `pnpm build` OK. Not run in a browser.
+  - **To check in QA:** a real 80 mm printer (margins "None") and A4 from Chrome and Edge, the print choice after logout, split payment by mouse and keyboard, no internet mid-sale, slow 3G double press, decimals, cancel today / yesterday, buyer details, returns and exchange, Store Admin login, reports, QA-C3-04 at 1280×720.
+  - **Open:** no deferred minors recorded; the late-return override needs `settings.edit`.
 - **Product form changes, built 2026-12-22 on `feature/pos` (off `main`). NOT merged, NOT pushed. Needs the backend `feature/pos` and Phase 17, then QA in a browser.** (decisions D-812 to D-848)
   - **What changed:**
     - **Category picker:** Category and Subcategory dropdowns with "+ Add new…" (`categories.create`) and a hidden-category warning (`product-form/fields/CategoryPicker.tsx`, `CategoryQuickAddModal.tsx`, `utils/categoryOptions.ts`).
@@ -78,9 +86,8 @@ _Last updated: 2026-12-23 (POS billing planned; Next Up rewritten)_
 - Stage A is merged and awaiting user QA (checklist: `.claude/qa-report/2026-10-04-multi-stage-a-user-checklist.md`)
 
 ## Next Up
-- **POS billing (step P):** build the admin screens on `feature/pos` once the backend shapes are fixed (helpers, print layouts and settings first; POS, Sales and Returns after each backend part).
-- **User QA in a browser:** product form changes on `feature/pos` (after Phase 17: crop on a trackpad and a mouse, print preview on a 50×25 roll and an A4 sheet with margins "None", a USB scanner on the POS); pricing fields and hardware specs (after Phases 15 and 16 on the test deploy); the older C3 checklist, Stage R, C2.5, C2, C1 and Stage A passes. Then merge `feature/pos` into `main` after the backend.
-- **Small fixes:** QA-C4-06 to QA-C4-09; QA-C3-04, 05, 06, 09, 12; labels with price and MRP for Warehouse Staff and Store Admin.
+- **User QA in a browser:** POS billing on `feature/pos` (after Phase 18, with the plan's "Things to check by hand in QA"); product form changes on `feature/pos` (after Phase 17: crop on a trackpad and a mouse, print preview on a 50×25 roll and an A4 sheet with margins "None", a USB scanner on the POS); pricing fields and hardware specs (after Phases 15 and 16 on the test deploy); the older C3 checklist, Stage R, C2.5, C2, C1 and Stage A passes. Then merge `feature/pos` into `main` after the backend.
+- **Small fixes:** QA-C4-06 to QA-C4-09; QA-C3-04, 05, 09, 12 (06 fixed in POS billing); labels with price and MRP for Warehouse Staff and Store Admin.
 - Template-derived components still need auditing: remove or replace demo / placeholder data.
 
 ## Blocked / Waiting on
