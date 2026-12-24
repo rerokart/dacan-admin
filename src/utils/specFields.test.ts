@@ -12,6 +12,7 @@ import {
   labelProblem,
   matchGroup,
   oneLine,
+  optionFieldGroups,
   orderByCatalogue,
 } from "./specFields";
 
@@ -143,4 +144,40 @@ test("familyUnits keeps the ticked units in the family's order, each once", () =
   assert.deepEqual(familyUnits(length, ["inch", "mm", "inch"]), ["mm", "inch"]);
   assert.deepEqual(familyUnits(length, ["kg"]), []);
   assert.deepEqual(familyUnits(length, []), []);
+});
+
+test("optionFieldGroups offers active list and measure fields under their groups, never count fields", () => {
+  const fields = [...FIELDS, field("hole_count", "Number of holes", "Dimensions", { kind: "count" })];
+  const grouped = optionFieldGroups(fields, GROUPS, [], null);
+  assert.deepEqual(
+    grouped.map((g) => [g.group.name, g.fields.map((f) => f.key)]),
+    [
+      ["Material and finish", ["material"]],
+      ["Type", ["head_type"]],
+      ["Dimensions", ["length", "c_thread_pitch"]],
+    ]
+  );
+});
+
+test("optionFieldGroups leaves out fields other options use, but keeps the option's own field", () => {
+  const used = ["material", "c_thread_pitch"];
+  assert.deepEqual(
+    optionFieldGroups(FIELDS, GROUPS, used, "c_thread_pitch").flatMap((g) => g.fields.map((f) => f.key)),
+    ["head_type", "length", "c_thread_pitch"]
+  );
+  // A custom option (no field) sees neither used field
+  assert.deepEqual(
+    optionFieldGroups(FIELDS, GROUPS, used, null).flatMap((g) => g.fields.map((f) => f.key)),
+    ["head_type", "length"]
+  );
+});
+
+test("optionFieldGroups offers a hidden field only to the option that already uses it", () => {
+  const keys = (own: string | null, used: string[]) =>
+    optionFieldGroups(FIELDS, GROUPS, used, own).flatMap((g) => g.fields.map((f) => f.key));
+  assert.ok(!keys(null, []).includes("c_thread_type"));
+  assert.ok(!keys("material", ["material", "c_thread_type"]).includes("c_thread_type"));
+  const own = optionFieldGroups(FIELDS, GROUPS, ["c_thread_type"], "c_thread_type");
+  assert.deepEqual(own.at(-1)?.group.name, "Fasteners");
+  assert.deepEqual(own.at(-1)?.fields.map((f) => f.key), ["c_thread_type"]);
 });

@@ -145,3 +145,22 @@ export const familyUnits = (family: UnitFamily, ticked: Iterable<string>): strin
   const picked = new Set(ticked);
   return family.units.filter((u) => picked.has(u));
 };
+
+/**
+ * Fields an option may use, under their groups (the options editor's select):
+ * list and measure fields (a count can't be an option), active ones plus the
+ * option's own field even when hidden, and none another option already uses.
+ * `usedKeys`: the field keys of every option of the product; `ownKey`: this option's.
+ */
+export const optionFieldGroups = (
+  fields: readonly SpecField[],
+  groups: readonly SpecGroup[],
+  usedKeys: Iterable<string | null>,
+  ownKey: string | null
+): FieldGroup[] => {
+  const used = new Set(usedKeys);
+  const offered = fields.filter(
+    (f) => f.kind !== "count" && (f.key === ownKey || (f.is_active && !used.has(f.key)))
+  );
+  return groupFields(offered, groups);
+};
