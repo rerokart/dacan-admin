@@ -18,6 +18,8 @@ type ScanBarProps = {
   expanded: boolean;
   listId: string;
   activeOptionId?: string;
+  /** Scans waiting for the next bill ("Scanned {code}. It goes on the next bill."), shown over the last add */
+  heldNote?: string | null;
   /** The result list, drawn under the box and exactly as wide as the bill pane */
   children?: React.ReactNode;
 };
@@ -41,9 +43,10 @@ export default function ScanBar({
   expanded,
   listId,
   activeOptionId,
+  heldNote,
   children,
 }: ScanBarProps) {
-  const okText = scanning ? "Looking up barcode..." : note?.tone === "ok" ? note.text : "";
+  const okText = scanning ? "Looking up barcode..." : heldNote ? heldNote : note?.tone === "ok" ? note.text : "";
   const errorText = !scanning && note?.tone === "error" ? note.text : "";
   const shown = okText || errorText;
 
@@ -113,7 +116,14 @@ export default function ScanBar({
         className={`flex min-w-0 items-center gap-2 text-[13px] leading-5 lg:justify-end ${shown ? "" : "max-lg:hidden"}`}
         title={shown || undefined}
       >
-        {okText && !scanning && (
+        {okText && !scanning && heldNote && (
+          // Waiting: a clock, so a held scan never reads as added.
+          <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-brand-500" fill="none" stroke="currentColor" strokeWidth={2}>
+            <circle cx="10" cy="10" r="7" />
+            <path strokeLinecap="round" d="M10 6.2V10l2.6 1.6" />
+          </svg>
+        )}
+        {okText && !scanning && !heldNote && (
           <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-brand-500" fill="none" stroke="currentColor" strokeWidth={2.4}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5l3.5 3.5 7.5-8" />
           </svg>

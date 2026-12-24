@@ -16,7 +16,7 @@ type UsePosShortcutsOptions = {
 };
 
 /** Every open window: the shared Modal (class "modal") and the confirm dialog (aria-modal). */
-const OPEN_LAYERS = ".modal, [aria-modal='true']";
+export const OPEN_LAYERS = ".modal, [aria-modal='true']";
 
 /** The focused field's text is empty (anything that isn't a text field counts as empty). */
 function isEmptyField(target: HTMLElement | null): boolean {

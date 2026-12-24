@@ -17,6 +17,8 @@ interface DoneScreenProps {
   onNoAnswer: () => void;
   /** Clears the cart, customer, buyer and sale key */
   onNewSale: () => void;
+  /** Scans that arrived on this screen ("Scanned {code}. It goes on the next bill."); they go on after New sale */
+  heldNote?: string | null;
 }
 
 const SIZES: { size: PrintSize; label: string }[] = [
@@ -28,7 +30,7 @@ const SIZES: { size: PrintSize; label: string }[] = [
  * After a sale: the invoice number, "Return ₹X" when change was given, Print 80 mm / Print A4 (the
  * last choice highlighted and focused, so Enter prints it), Email bill and New sale.
  */
-export default function DoneScreen({ bill, online, onNoAnswer, onNewSale }: DoneScreenProps) {
+export default function DoneScreen({ bill, online, onNoAnswer, onNewSale, heldNote }: DoneScreenProps) {
   // Read once when the screen opens (the screen is mounted only after a sale, in the browser).
   const [lastChoice, setLastChoice] = useState<PrintSize>(() => getPrintChoice());
   const [printing, setPrinting] = useState<PrintSize | null>(null);
@@ -88,6 +90,10 @@ export default function DoneScreen({ bill, online, onNoAnswer, onNewSale }: Done
             Email bill
           </button>
           {!online && <p className="text-xs text-red-600">{NO_INTERNET_MESSAGE}</p>}
+          {/* Always mounted, so a new held scan is read out. */}
+          <p role="status" className={heldNote ? "rounded-lg bg-brand-50 px-3 py-2 text-sm font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-300" : "sr-only"}>
+            {heldNote ?? ""}
+          </p>
           <button
             type="button"
             onClick={onNewSale}

@@ -180,6 +180,15 @@ export function useScanSearch({ onAdd, inputRef }: UseScanSearchOptions) {
     }
   };
 
+  // A scan from outside the box (the global scan capture): the open list closes first, as the box's own Enter does.
+  const scanCode = useCallback(
+    (code: string) => {
+      resetList();
+      return scan(code);
+    },
+    [resetList, scan]
+  );
+
   const optionId = (index: number) => `${listId}-row-${index}`;
   const chipId = (index: number, chip: number) => `${listId}-row-${index}-chip-${chip}`;
   const activeOptionId = !live
@@ -195,7 +204,8 @@ export function useScanSearch({ onAdd, inputRef }: UseScanSearchOptions) {
     searchData,
     search,
     setSearch,
-    scan,
+    /** Scans a code as the box's Enter would (closes the list); settles when the answer is handled */
+    scan: scanCode,
     add,
     bar: {
       search,

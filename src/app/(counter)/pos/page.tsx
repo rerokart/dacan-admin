@@ -39,6 +39,8 @@ import ShortcutBar from "@/components/pos/counter/ShortcutBar";
 import type { BarAction } from "@/components/pos/counter/shortcuts";
 import { usePosShortcuts, type ShortcutContext, type ShortcutHandlers } from "@/components/pos/counter/usePosShortcuts";
 import { useLeaveGuard } from "@/components/pos/counter/useLeaveGuard";
+import { useScanCapture } from "@/components/pos/counter/useScanCapture";
+import { HELD_FULL_NOTE, heldScanNote } from "@/components/pos/counter/heldScans";
 
 const NO_ANSWER_MESSAGE = "No answer from the server. Check the connection and press Complete Sale again.";
 /** While sales are paused by a request with no answer, the quote is asked again this often. */
@@ -128,7 +130,12 @@ function POSPageContent() {
   const missingGstin = !!invoiceSettings && !invoiceSettings.gstin;
 
   // The scan box and its result list: the search, the scan path and the combobox keys.
-  const { searchData, bar: scanBar, list: searchList } = useScanSearch({ onAdd: addToCart, inputRef: searchInputRef });
+  const {
+    searchData,
+    scan: scanCode,
+    bar: scanBar,
+    list: searchList,
+  } = useScanSearch({ onAdd: addToCart, inputRef: searchInputRef });
   const priceText = (price: number, rate?: number | null) => {
     // The store setting comes from the tax settings, the product search or the quote.
     // Until one of them has answered, show a placeholder, never a bare number.
@@ -331,10 +338,18 @@ function POSPageContent() {
       scanBar.onSearchChange(input.value + context.key);
     },
   };
-  usePosShortcuts({
-    mode: doneBill ? "done" : paymentOpen ? "payment" : searchList.open ? "dropdown" : "bill",
-    handlers: shortcutHandlers,
+  const screen = doneBill ? "done" : paymentOpen ? "payment" : searchList.open ? "dropdown" : "bill";
+  usePosShortcuts({ mode: screen, handlers: shortcutHandlers });
+
+  // A scanner's burst anywhere on the screen: scanned now on the bill, held while Payment, the done
+  // screen or another window is open ("Scanned {code}. It goes on the next bill.").
+  const { held: heldScans, refused: refusedScan } = useScanCapture({
+    mode: screen,
+    scanInputRef: searchInputRef,
+    scan: scanCode,
+    onRefused: (code) => say(HELD_FULL_NOTE(code), "assertive"),
   });
+  const heldNote = refusedScan ? HELD_FULL_NOTE(refusedScan) : heldScanNote(heldScans);
   const handleShortcut = (action: BarAction) => shortcutHandlers[action]?.({ key: "", field: "none", target: null });
 
   return (
@@ -356,7 +371,7 @@ function POSPageContent() {
           </span>
         </p>
       )}
-      <ScanBar inputRef={searchInputRef} {...scanBar}>
+      <ScanBar inputRef={searchInputRef} {...scanBar} heldNote={heldNote}>
         <SearchDropdown {...searchList} priceText={priceText} />
       </ScanBar>
       <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_clamp(400px,34vw,600px)]">
@@ -461,10 +476,17 @@ function POSPageContent() {
         submitting={creatingOrder}
         error={payError}
         onComplete={handleCompleteSale}
+        heldNote={heldNote}
       />
 
       {doneBill && (
-        <DoneScreen bill={doneBill} online={online} onNoAnswer={markNoAnswer} onNewSale={handleNewSale} />
+        <DoneScreen
+          bill={doneBill}
+          online={online}
+          onNoAnswer={markNoAnswer}
+          onNewSale={handleNewSale}
+          heldNote={heldNote}
+        />
       )}
     </div>
   );

@@ -36,6 +36,12 @@ interface PaymentWindowProps {
   exchangeCredit?: number;
   /** The button's text (default "Complete Sale") */
   submitLabel?: string;
+  /**
+   * Scans that arrived while this window is open ("Scanned {code}. It goes on the next bill."). The
+   * counter's scan capture swallows a burst's Enter before it reaches this form, so a scan never
+   * completes the sale; this line says where the scan went.
+   */
+  heldNote?: string | null;
 }
 
 /**
@@ -63,6 +69,7 @@ function Body({
   onComplete,
   exchangeCredit,
   submitLabel = "Complete Sale",
+  heldNote,
 }: PaymentWindowProps) {
   // Starts with one cash row for what is left to pay (the whole total, or what the exchange credit
   // leaves): most counter sales are cash. The credit row itself is never a typed draft.
@@ -146,6 +153,11 @@ function Body({
 
       <p className="text-sm font-medium text-gray-700 dark:text-gray-300" aria-live="polite">
         {paymentProgressText(rows, total)}
+      </p>
+
+      {/* Always mounted, so a new held scan is read out. */}
+      <p role="status" className={heldNote ? "rounded-lg bg-brand-50 px-3 py-2 text-sm font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-300" : "sr-only"}>
+        {heldNote ?? ""}
       </p>
 
       {error && (

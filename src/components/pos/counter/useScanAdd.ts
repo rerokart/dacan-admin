@@ -48,13 +48,14 @@ export function useScanAdd({ onAdd, focusScan, setSearch, onChoose }: UseScanAdd
 
   // A USB scanner types the code and Enter. Codes of 8 to 14 digits, or typed barcodes
   // (isScannableCode), are looked up exactly (barcode, then GTIN); no match stays a normal search.
+  // The promise settles once the answer is handled (held scans use it to go on the bill in order).
   const scan = useCallback(
-    (code: string) => {
+    (code: string): Promise<void> => {
       // Clear the box now, not when the answer comes: the next scan may be typed while
       // this one is still being looked up. Each scan has its own promise, so none is lost.
       setSearch("");
       setNote(null);
-      scanCode(code)
+      return scanCode(code)
         .then((item) => {
           if (!item) {
             // Give the text back as a search, unless the next code is already being typed.
