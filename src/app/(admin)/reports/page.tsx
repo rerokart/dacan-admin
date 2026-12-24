@@ -136,11 +136,10 @@ function ReportsPageContent() {
         ) : analytics ? (
           <>
             {/* Summary Cards */}
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
               <SummaryCard
                 title="Total Revenue"
                 value={formatCurrency(analytics.summary.total_revenue)}
-                change={analytics.summary.revenue_change}
                 icon={
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -151,7 +150,6 @@ function ReportsPageContent() {
               <SummaryCard
                 title="Total Orders"
                 value={formatNumber(analytics.summary.total_orders)}
-                change={analytics.summary.orders_change}
                 icon={
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
@@ -168,16 +166,6 @@ function ReportsPageContent() {
                   </svg>
                 }
                 color="green"
-              />
-              <SummaryCard
-                title="Conversion Rate"
-                value="3.2%"
-                icon={
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                }
-                color="amber"
               />
             </div>
 
@@ -300,7 +288,7 @@ function ReportsPageContent() {
                 </div>
                 <div className="mt-4 space-y-2">
                   {analytics.sales_by_category.slice(0, 5).map((cat, index) => (
-                    <div key={cat.category_id} className="flex items-center justify-between text-sm">
+                    <div key={cat.category_name} className="flex items-center justify-between text-sm">
                       <div className="flex items-center gap-2">
                         <div
                           className="h-3 w-3 rounded-full"
@@ -340,27 +328,15 @@ function ReportsPageContent() {
                     </TableHeader>
                     <TableBody>
                       {analytics.top_products.map((product, index) => (
-                        <TableRow key={product.product_id} className="border-b border-gray-100 dark:border-gray-800">
+                        <TableRow key={`${product.product_name}-${index}`} className="border-b border-gray-100 dark:border-gray-800">
                           <TableCell className="px-6 py-4">
                             <div className="flex items-center gap-3">
                               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-sm font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">
                                 {index + 1}
                               </span>
-                              <div className="flex items-center gap-3">
-                                {product.image_url && (
-                                  <img
-                                    src={product.image_url}
-                                    alt={product.product_name}
-                                    className="h-10 w-10 rounded-lg object-cover"
-                                  />
-                                )}
-                                <div>
-                                  <p className="font-medium text-gray-900 dark:text-white">
-                                    {product.product_name}
-                                  </p>
-                                  <p className="text-sm text-gray-500">{product.sku}</p>
-                                </div>
-                              </div>
+                              <p className="font-medium text-gray-900 dark:text-white">
+                                {product.product_name}
+                              </p>
                             </div>
                           </TableCell>
                           <TableCell className="px-6 py-4 text-center text-gray-600 dark:text-gray-400">

@@ -1,5 +1,6 @@
 import { defaultAxios } from "@/utils/axios/default.axios";
 import { API_ROUTES } from "@/utils/axios/apiEndPoint";
+import { toSalesAnalytics, type SalesAnalytics, type SalesReportResponse } from "@/utils/salesReport";
 
 // Types
 export interface AnalyticsDashboard {
@@ -24,42 +25,9 @@ export interface AnalyticsDashboard {
   users_change: number;
 }
 
-export interface SalesDataPoint {
-  date: string;
-  label: string;
-  revenue: number;
-  orders: number;
-}
-
-export interface SalesByCategory {
-  category_id: string;
-  category_name: string;
-  revenue: number;
-  orders: number;
-  percentage: number;
-}
-
-export interface TopProduct {
-  product_id: string;
-  product_name: string;
-  sku: string;
-  quantity_sold: number;
-  revenue: number;
-  image_url?: string;
-}
-
-export interface SalesAnalytics {
-  summary: {
-    total_revenue: number;
-    total_orders: number;
-    average_order_value: number;
-    revenue_change: number;
-    orders_change: number;
-  };
-  sales_by_period: SalesDataPoint[];
-  sales_by_category: SalesByCategory[];
-  top_products: TopProduct[];
-}
+// GET /admin/analytics/sales: the backend's shape and the page's shape live in
+// utils/salesReport.ts (toSalesAnalytics maps one to the other).
+export type { SalesAnalytics, SalesByCategory, SalesPeriod, TopProduct } from "@/utils/salesReport";
 
 export interface SalesFilters {
   start_date: string;
@@ -78,7 +46,10 @@ export const analyticsService = {
     params.append("start_date", filters.start_date);
     params.append("end_date", filters.end_date);
     if (filters.group_by) params.append("group_by", filters.group_by);
-    return defaultAxios.get(`${API_ROUTES.ANALYTICS.SALES}?${params.toString()}`);
+    const raw: SalesReportResponse = await defaultAxios.get(
+      `${API_ROUTES.ANALYTICS.SALES}?${params.toString()}`,
+    );
+    return toSalesAnalytics(raw, filters.group_by ?? "day");
   },
 };
 
