@@ -10,6 +10,8 @@ import {
   navRows,
   rowDisabled,
   scanBoxEnter,
+  SEARCH_DEBOUNCE_MS,
+  searchListState,
 } from "./searchNav";
 
 const variant = (id: string, stock: number) => ({
@@ -150,4 +152,42 @@ test("after the arrows picked a row, Enter takes the list even for a code-like t
   assert.equal(scanBoxEnter("M8X20", true, true), "list");
   assert.equal(scanBoxEnter("M8X20", true, false), "scan");
   assert.equal(scanBoxEnter("M8X20", false, true), "scan", "a closed list never takes Enter");
+});
+
+
+// QA 2026-12-24 ISSUE-004: the product search ran on every key press (12 requests for one word).
+test("the search waits 250 ms after the last key", () => {
+  assert.equal(SEARCH_DEBOUNCE_MS, 250);
+});
+
+test("results for older text than the box shows are stale and the list reads as searching", () => {
+  assert.deepEqual(
+    searchListState({ typed: "hinge", queried: "hin", hasChoice: false, isPlaceholderData: false, isFetching: false }),
+    { stale: true, searching: true },
+  );
+});
+
+test("results for the typed text are live once they arrive", () => {
+  assert.deepEqual(
+    searchListState({ typed: "hinge", queried: "hinge", hasChoice: false, isPlaceholderData: false, isFetching: false }),
+    { stale: false, searching: false },
+  );
+  assert.deepEqual(
+    searchListState({ typed: "hinge", queried: "hinge", hasChoice: false, isPlaceholderData: true, isFetching: true }),
+    { stale: true, searching: true },
+  );
+});
+
+test("fewer than 2 characters never reads as searching", () => {
+  assert.deepEqual(
+    searchListState({ typed: "h", queried: "", hasChoice: false, isPlaceholderData: false, isFetching: false }),
+    { stale: true, searching: false },
+  );
+});
+
+test("a chosen product (scan or quick tile) is never stale", () => {
+  assert.deepEqual(
+    searchListState({ typed: "", queried: "hin", hasChoice: true, isPlaceholderData: true, isFetching: true }),
+    { stale: false, searching: false },
+  );
 });

@@ -80,3 +80,26 @@ export function scanBoxEnter(text: string, listOpen: boolean, navigated: boolean
   if (isScannableCode(text)) return "scan";
   return listOpen ? "list" : "none";
 }
+
+/** The product search runs this long after the last key press (QA 2026-12-24 ISSUE-004). */
+export const SEARCH_DEBOUNCE_MS = 250;
+
+/**
+ * The result list against the box: results for older text than the box shows (the search hasn't run
+ * for the new text yet, or its answer hasn't arrived) are shown muted and never picked by a key, and the
+ * box reads as searching. A chosen product (a scan answer or a quick tile) is never stale.
+ */
+export function searchListState(state: {
+  typed: string;
+  queried: string;
+  hasChoice: boolean;
+  isPlaceholderData: boolean;
+  isFetching: boolean;
+}): { stale: boolean; searching: boolean } {
+  if (state.hasChoice) return { stale: false, searching: false };
+  const lagging = state.typed !== state.queried;
+  return {
+    stale: lagging || state.isPlaceholderData,
+    searching: state.typed.length >= 2 && (lagging || state.isFetching),
+  };
+}

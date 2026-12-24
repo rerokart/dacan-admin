@@ -4,7 +4,16 @@ import React, { useCallback, useId, useMemo, useState } from "react";
 import { usePOSProductSearch } from "@/hooks/usePOS";
 import type { POSProduct, POSScanItem } from "@/services/pos.service";
 import { useScanAdd } from "./useScanAdd";
-import { enterAction, firstActive, moveActive, navRows, scanBoxEnter } from "./searchNav";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import {
+  enterAction,
+  firstActive,
+  moveActive,
+  navRows,
+  scanBoxEnter,
+  SEARCH_DEBOUNCE_MS,
+  searchListState,
+} from "./searchNav";
 
 type UseScanSearchOptions = {
   /** Adds the product (or its variant); answers which loose line's box took the cursor */
@@ -36,7 +45,9 @@ export function useScanSearch({ onAdd, inputRef }: UseScanSearchOptions) {
   const [navigated, setNavigated] = useState(false);
   const listId = useId();
 
-  const { data: searchData, isFetching, isPlaceholderData } = usePOSProductSearch(search, !choose, true);
+  // The search runs once typing pauses, not on every key (a scanner's digits never start one).
+  const queried = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
+  const { data: searchData, isFetching, isPlaceholderData } = usePOSProductSearch(queried, !choose, true);
 
   const focusScan = useCallback(() => inputRef.current?.focus(), [inputRef]);
 
@@ -62,9 +73,14 @@ export function useScanSearch({ onAdd, inputRef }: UseScanSearchOptions) {
   // Shown: a chosen product, or results for 2+ characters (the last ones, muted, while the next arrive).
   const open = !!choose || (!dismissed && searched && searchData !== undefined);
   // Old results under new text are shown but never picked by a key.
-  const stale = !choose && isPlaceholderData;
+  const { stale, searching } = searchListState({
+    typed: search,
+    queried,
+    hasChoice: !!choose,
+    isPlaceholderData,
+    isFetching,
+  });
   const live = open && !stale;
-  const searching = !choose && searched && isFetching;
 
   const activeIndex = choose ? 0 : active.list === products ? active.index : firstActive(disabledRows);
   const activeProduct = products[activeIndex];
