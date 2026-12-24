@@ -445,7 +445,10 @@ function CompactBox({
       )}
 
       {open && (
-        <BuyerFields value={buyer} onChange={onBuyerChange} total={total} nameReadOnly={!!customer} idPrefix="pos-buyer" look="pos" />
+        // data-buyer-open: the counter's right panel scrolls as a whole while the form is open (page.tsx)
+        <div data-buyer-open="">
+          <BuyerFields value={buyer} onChange={onBuyerChange} total={total} nameReadOnly={!!customer} idPrefix="pos-buyer" look="pos" />
+        </div>
       )}
 
       {children}

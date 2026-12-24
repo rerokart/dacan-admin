@@ -95,8 +95,10 @@ export default function BuyerFields({
 
   if (fillable && fillable.size === 0) return null;
 
+  // The counter lays the fields in two columns so the whole form fits the right panel at 1366x768
+  // (QA 2026-12-24 ISSUE-008): Name | GSTIN, Business name | State, then the address across.
   return (
-    <div className="space-y-3">
+    <div className={pos ? "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-3 gap-y-2.5" : "space-y-3"}>
       {shows("name") && (
         <div>
           {label("Name", "name", id("name"))}
@@ -148,11 +150,11 @@ export default function BuyerFields({
       </div>
       )}
       {shows("address") && (
-      <div>
+      <div className={pos ? "order-last col-span-2" : undefined}>
         {label("Address", "address", id("address"))}
         <textarea
           id={id("address")}
-          rows={3}
+          rows={pos ? 2 : 3}
           maxLength={200}
           value={value.address}
           onChange={(e) => set("address", e.target.value)}

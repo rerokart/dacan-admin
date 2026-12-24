@@ -426,12 +426,15 @@ function POSPageContent() {
           />
         </div>
 
-        {/* Right: the customer (scrolls on its own), the coupon, then the totals and Charge pinned to the foot. */}
+        {/* Right: the customer (scrolls on its own), the coupon, then the totals and Charge pinned to the foot.
+            While the buyer details are open the customer box keeps its full height and the whole panel
+            scrolls, with Charge (which shows the total) held at the foot: on a 1366x768 screen the form
+            no longer hides in a 200 px box (QA 2026-12-24 ISSUE-008). */}
         <aside
           aria-label="Customer and totals"
-          className="flex min-h-0 flex-col overflow-hidden rounded-md border border-pos-rule bg-pos-paper"
+          className="flex min-h-0 flex-col overflow-hidden overscroll-contain rounded-md border border-pos-rule bg-pos-paper has-[[data-buyer-open]]:overflow-y-auto"
         >
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3 pt-2.5">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3 pt-2.5 has-[[data-buyer-open]]:min-h-max has-[[data-buyer-open]]:overflow-visible">
             <CustomerBox
               compact
               focusRef={customerRef}
@@ -463,12 +466,14 @@ function POSPageContent() {
             onTaxOpenChange={setTaxOpen}
           />
           <Can permission="pos.create">
-            <ChargeButton
-              total={quoteFresh ? quotedTotal : null}
-              reason={chargeReason}
-              onCharge={openPayment}
-              flashSeq={chargeFlash}
-            />
+            <div className="sticky bottom-0 z-10 bg-pos-paper">
+              <ChargeButton
+                total={quoteFresh ? quotedTotal : null}
+                reason={chargeReason}
+                onCharge={openPayment}
+                flashSeq={chargeFlash}
+              />
+            </div>
           </Can>
         </aside>
       </main>
