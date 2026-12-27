@@ -495,27 +495,29 @@ function POSPageContent() {
             error={totals.couponError}
             summary={summary}
           />
-          <TotalsBlock
-            hasLines={cart.length > 0}
-            itemCount={totals.itemCount}
-            summary={summary}
-            lastSummary={lastQuoteSummary}
-            quoteError={totals.quoteError}
-            isQuoting={totals.isQuoting}
-            lastKnownTotal={totals.lastKnownTotal}
-            taxOpen={taxOpen}
-            onTaxOpenChange={setTaxOpen}
-          />
-          <Can permission="pos.create">
-            <div className="sticky bottom-0 z-10 bg-pos-paper">
+          {/* Totals and Charge stay together at the foot: while the buyer form makes the panel
+              scroll, the big total stays in full view above Charge (ISSUE-05, live QA 2026-12-27). */}
+          <div className="sticky bottom-0 z-10 bg-pos-paper">
+            <TotalsBlock
+              hasLines={cart.length > 0}
+              itemCount={totals.itemCount}
+              summary={summary}
+              lastSummary={lastQuoteSummary}
+              quoteError={totals.quoteError}
+              isQuoting={totals.isQuoting}
+              lastKnownTotal={totals.lastKnownTotal}
+              taxOpen={taxOpen}
+              onTaxOpenChange={setTaxOpen}
+            />
+            <Can permission="pos.create">
               <ChargeButton
                 total={quoteFresh ? quotedTotal : null}
                 reason={chargeReason}
                 onCharge={openPayment}
                 flashSeq={chargeFlash}
               />
-            </div>
-          </Can>
+            </Can>
+          </div>
         </aside>
       </main>
 
