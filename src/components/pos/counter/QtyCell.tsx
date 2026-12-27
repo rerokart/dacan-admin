@@ -70,7 +70,7 @@ function WholeQuantity({ item, error, errorId, focusSeq, onStep, onQuantityText,
 
   /** Sends the box's text to the cart; answers true when the cart took it (or nothing changed). */
   const commit = (): boolean => {
-    const send = typedQuantityToSend(text, openedRef.current);
+    const send = typedQuantityToSend(text, openedRef.current, !!error);
     if (send === null) return !error;
     const answer = onQuantityText(send);
     if (typeof answer === "string") return false;

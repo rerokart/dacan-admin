@@ -1,7 +1,7 @@
 // Run: pnpm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isNoAnswer, saleKeyFor, saleSignature } from "./saleKey";
+import { isNoAnswer, isTimeout, saleFailureStep, saleKeyFor, saleSignature } from "./saleKey";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -60,4 +60,25 @@ test("no answer", () => {
   assert.equal(isNoAnswer({ error: "Bad", status: 0 }), false);
   assert.equal(isNoAnswer(null), false);
   assert.equal(isNoAnswer(undefined), false);
+});
+
+test("saleFailureStep: a timeout resends the same sale without pausing sales (ISSUE-06)", () => {
+  assert.deepEqual(saleFailureStep({ message: "timeout", code: "ECONNABORTED" }), { kind: "resend", offline: false });
+  assert.deepEqual(saleFailureStep({ message: "x", code: "ETIMEDOUT" }), { kind: "resend", offline: false });
+});
+
+test("saleFailureStep: a lost connection resends and pauses sales", () => {
+  assert.deepEqual(saleFailureStep({ message: "Network Error", code: "ERR_NETWORK" }), { kind: "resend", offline: true });
+  assert.deepEqual(saleFailureStep(new Error("Something went wrong")), { kind: "resend", offline: true });
+});
+
+test("saleFailureStep: a server refusal asks for a new quote", () => {
+  assert.deepEqual(saleFailureStep(Object.assign(new Error("Only 1 left"), { status: 409 })), { kind: "refused" });
+  assert.deepEqual(saleFailureStep(Object.assign(new Error("Bad"), { status: 400 })), { kind: "refused" });
+});
+
+test("isTimeout reads the axios code", () => {
+  assert.equal(isTimeout({ code: "ECONNABORTED" }), true);
+  assert.equal(isTimeout({ code: "ERR_NETWORK" }), false);
+  assert.equal(isTimeout(null), false);
 });

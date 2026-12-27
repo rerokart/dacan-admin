@@ -38,3 +38,19 @@ export function scanResponseItem(response: POSScanResponse): POSScanItem | null 
     selected_variant_id: response.variant_id ?? response.product.selected_variant_id ?? null,
   };
 }
+
+/** The text the scan row shows when the server holds the barcode but the item can't be sold here. */
+export const SCAN_HIDDEN_FALLBACK =
+  "This item is hidden from the POS. Turn on Show in POS for its category, or make the product Active.";
+
+/**
+ * What a failed scan lookup means (ISSUE-01, live QA 2026-12-27): a 404 with reason "hidden" is a
+ * barcode that exists on an item the POS hides (category off for POS, product not Active); any
+ * other 404 is a barcode nobody has; everything else is an error to show as it is.
+ */
+export function scanMissKind(error: unknown): "hidden" | "miss" | "error" {
+  if (!error || typeof error !== "object") return "error";
+  const { status, reason } = error as { status?: unknown; reason?: unknown };
+  if (status !== 404) return "error";
+  return reason === "hidden" ? "hidden" : "miss";
+}

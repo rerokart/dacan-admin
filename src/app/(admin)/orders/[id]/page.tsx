@@ -25,10 +25,14 @@ import Can from "@/components/auth/Can";
 import { formatQuantity } from "@/utils/quantity";
 import { usePermissions } from "@/context/AuthContext";
 import { formatIndiaDateTime } from "@/utils/indiaTime";
+import { ROUTES } from "@/utils/constants/NavigationRoutes";
 import {
+  billBuyerRows,
+  creditNoteKindText,
   isCounterBill,
   paymentMethodText,
   paymentRowText,
+  paymentStatusShown,
   showDownloadInvoice,
 } from "@/utils/orderActions";
 
@@ -107,6 +111,8 @@ function OrderDetailPageContent() {
 
   // Counter (POS) bills change only from POS sales: no status, cancel or payment edits here.
   const counterBill = isCounterBill(order);
+  const buyerRows = billBuyerRows(order);
+  const paymentStatus = paymentStatusShown(order);
   const canCancel =
     !counterBill && ["placed", "confirmed", "shipped", "out_for_delivery"].includes(order.order_status);
   // New orders carry the tax breakup; a null flag marks a legacy order (single GST row).
@@ -376,6 +382,57 @@ function OrderDetailPageContent() {
               )}
             </div>
 
+            {/* Buyer details printed on a counter bill (GSTIN, business name, address, state) */}
+            {buyerRows && (
+              <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+                <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Buyer on the bill</h3>
+                <dl className="space-y-2 text-sm">
+                  {buyerRows.map((row) => (
+                    <div key={row.label} className="flex justify-between gap-3">
+                      <dt className="shrink-0 text-gray-500">{row.label}</dt>
+                      <dd className="whitespace-pre-line text-right font-medium text-gray-900 dark:text-white">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+
+            {/* Credit notes made against a counter bill (returns and exchanges) */}
+            {counterBill && (order.credit_notes?.length ?? 0) > 0 && (
+              <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+                <div className="mb-4 flex items-center justify-between gap-2">
+                  <h3 className="font-semibold text-gray-900 dark:text-white">Credit notes</h3>
+                  <Link href={ROUTES.POS_RETURNS} className="text-sm font-medium text-brand-500 hover:text-brand-600">
+                    All returns
+                  </Link>
+                </div>
+                <ul className="space-y-3 text-sm">
+                  {order.credit_notes!.map((note) => (
+                    <li key={note.id} className="border-b border-gray-100 pb-3 last:border-0 last:pb-0 dark:border-gray-800">
+                      <div className="flex justify-between gap-2">
+                        <span className="font-medium text-gray-900 dark:text-white">{note.credit_note_number}</span>
+                        <span className="font-medium text-gray-900 dark:text-white">{formatCurrency(note.total)}</span>
+                      </div>
+                      <div className="mt-0.5 flex justify-between gap-2 text-xs text-gray-500">
+                        <span>
+                          {creditNoteKindText(note.kind)}
+                          {note.exchange_order_id && (
+                            <>
+                              {" · new bill "}
+                              <Link href={`/orders/${note.exchange_order_id}`} className="font-medium text-brand-500 hover:text-brand-600">
+                                {note.exchange_invoice_number || "open"}
+                              </Link>
+                            </>
+                          )}
+                        </span>
+                        <span>{formatIndiaDateTime(note.created_at)}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {/* Delivery Address */}
             {order.address_snapshot && (
               <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
@@ -415,9 +472,9 @@ function OrderDetailPageContent() {
                   <span className="text-gray-500">Status</span>
                   <Badge
                     variant="light"
-                    color={PAYMENT_STATUS_COLORS[order.payment_status] as "success" | "warning" | "error" | "info"}
+                    color={(PAYMENT_STATUS_COLORS[paymentStatus] ?? "error") as "success" | "warning" | "error" | "info"}
                   >
-                    {order.payment_status}
+                    {paymentStatus}
                   </Badge>
                 </div>
                 {order.razorpay_payment_id && (

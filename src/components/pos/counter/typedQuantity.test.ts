@@ -19,3 +19,12 @@ test("typedQuantityToSend: the box still showing what it showed when it opened s
   assert.equal(typedQuantityToSend("2", "2"), null);
   assert.equal(typedQuantityToSend(" 2 ", "2"), null);
 });
+
+test("typedQuantityToSend: after a refusal, typing back the opening quantity is sent (ISSUE-02)", () => {
+  // Line at 2, typed 12 (refused: only 8 left), then typed 2 again: the cart must get "2" to clear the red box.
+  assert.equal(typedQuantityToSend("2", "2", true), "2");
+  assert.equal(typedQuantityToSend("5", "2", true), "5");
+  assert.equal(typedQuantityToSend(null, "2", true), null);
+  // Without a refusal the old rule stays.
+  assert.equal(typedQuantityToSend("2", "2", false), null);
+});

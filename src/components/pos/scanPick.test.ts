@@ -1,7 +1,7 @@
 // Run: pnpm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { scanPick, scanResponseItem } from "./scanPick";
+import { scanMissKind, scanPick, scanResponseItem } from "./scanPick";
 import type { POSScanItem } from "@/services/pos.service";
 
 const variant = (id: string, stock = 5) => ({ id, variant_name: id, variant_type: "", sku: id, price: 10, stock_quantity: stock });
@@ -67,4 +67,18 @@ test("a scanned variant with 0 stock is out of stock even when the product has s
     scanPick({ ...withOptions, variants: [noStockKey], variant_id: "v3" }),
     { kind: "out_of_stock" }
   );
+});
+
+test("scanMissKind: a 404 marked hidden is an item the POS hides (ISSUE-01)", () => {
+  assert.equal(scanMissKind({ status: 404, reason: "hidden", message: "This item is hidden from the POS." }), "hidden");
+});
+
+test("scanMissKind: a plain 404 is a barcode nobody has", () => {
+  assert.equal(scanMissKind({ status: 404, message: "No product with this barcode" }), "miss");
+});
+
+test("scanMissKind: other failures stay errors", () => {
+  assert.equal(scanMissKind({ status: 500, message: "Something went wrong" }), "error");
+  assert.equal(scanMissKind(new Error("Network Error")), "error");
+  assert.equal(scanMissKind(null), "error");
 });

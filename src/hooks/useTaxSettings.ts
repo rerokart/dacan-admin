@@ -10,7 +10,7 @@ import {
   type CreateHsnCodeRequest,
   type UpdateHsnCodeRequest,
 } from "@/services/taxSettings.service";
-import { taxKeys, productKeys } from "./queryKeys";
+import { taxKeys, productKeys, posSettingsKeys } from "./queryKeys";
 import { posKeys } from "./usePOS";
 import { useToast } from "@/components/ui/toast";
 
@@ -68,6 +68,8 @@ export const useUpdateTaxSettings = () => {
       refresh(true);
       // So do POS totals: re-price any open POS quote
       queryClient.invalidateQueries({ queryKey: [...posKeys.all, "quote"] });
+      // The invoice settings carry the store GSTIN (the POS strip and the bill title)
+      queryClient.invalidateQueries({ queryKey: posSettingsKeys.invoice() });
       toast.success("Tax settings saved");
     },
     onError: (error: Error) => toast.error(error?.message || "Failed to save tax settings"),
