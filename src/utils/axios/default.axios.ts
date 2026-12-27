@@ -100,6 +100,11 @@ defaultAxios.interceptors.response.use(
     // Attach the HTTP status so callers that need to branch on it (e.g. a
     // 410 expired/used invitation link) don't have to parse the message.
     rejectedError.status = response?.status;
+    // With no answer, keep axios's code ("ECONNABORTED" for a timeout, "ERR_NETWORK" for a lost
+    // connection): the POS treats a slow server differently from no internet.
+    if (!response && error?.code) {
+      (rejectedError as Error & { code?: string }).code = error.code;
+    }
     // A product publish failure (400) lists what blocks it in `problems`.
     if (Array.isArray(response?.data?.problems)) {
       rejectedError.problems = response.data.problems;

@@ -3,7 +3,7 @@
 import React, { useState, useCallback, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePOSCart, useCreatePOSOrder } from "@/hooks/usePOS";
-import type { BuyerDraft, OfflineOrderResponse, POSCartItem } from "@/services/pos.service";
+import type { BuyerDraft, CreateOfflineOrderRequest, OfflineOrderResponse, POSCartItem } from "@/services/pos.service";
 import { formatCurrency } from "@/utils/helpers/helperfn";
 import { addQuantities, isLooseUnit } from "@/utils/quantity";
 import { priceWithGst } from "@/utils/margin";
@@ -31,7 +31,7 @@ import { firstBuyerProblem } from "@/utils/buyerRules";
 import PaymentWindow from "@/components/pos/payment/PaymentWindow";
 import type { PaymentRow } from "@/components/pos/payment/paymentMath";
 import { paymentsBody } from "@/components/pos/payment/saleBody";
-import { isNoAnswer, saleKeyFor, saleSignature, type SaleKeyState } from "@/components/pos/saleKey";
+import { isNoAnswer, saleFailureStep, saleKeyFor, saleSignature, type SaleKeyState } from "@/components/pos/saleKey";
 import { useSalesOnline } from "@/components/pos/useSalesOnline";
 import NoInternetBanner from "@/components/pos/NoInternetBanner";
 import DoneScreen from "@/components/pos/DoneScreen";
@@ -46,6 +46,9 @@ import QuickItemsPanel from "@/components/pos/quick/QuickItemsPanel";
 import { useQuickItems } from "@/components/pos/quick/useQuickItems";
 
 const NO_ANSWER_MESSAGE = "No answer from the server. Check the connection and press Complete Sale again.";
+// A timeout: the server may have saved the bill. The next press sends the same sale, never a second bill.
+const SLOW_ANSWER_MESSAGE =
+  "The server is slow to answer. The bill may already be saved: press Complete Sale again to check. It won't be billed twice.";
 /** While sales are paused by a request with no answer, the quote is asked again this often. */
 const RECHECK_MS = 5000;
 
@@ -67,6 +70,15 @@ function POSPageContent() {
   // The sale key (saleKeyFor): kept across a failed or unanswered attempt, renewed after a
   // success or when the cart or the quoted total changes. Read only in handlers.
   const saleKeyRef = useRef<SaleKeyState | null>(null);
+  // A sale that got no answer (ISSUE-06): the exact body (with its sale key) and total it was sent
+  // with. Until the server answers, Charge and Complete Sale resend it as it is, whatever the quote
+  // says now (the saved bill may have taken the last stock). Cleared by an answer or a cleared bill.
+  const pendingSaleRef = useRef<{ body: CreateOfflineOrderRequest; total: number } | null>(null);
+  const [salePending, setSalePending] = useState(false);
+  const setPending = useCallback((value: { body: CreateOfflineOrderRequest; total: number } | null) => {
+    pendingSaleRef.current = value;
+    setSalePending(value !== null);
+  }, []);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   // F3 and F8 put the cursor here.
@@ -178,11 +190,12 @@ function POSPageContent() {
   // Clearing the cart also clears the customer (usePOSCart), so the buyer goes with it.
   // The "Added …" note belongs to the old bill: it goes too (QA 2026-12-24 ISSUE-010).
   const handleClearCart = useCallback(() => {
+    setPending(null);
     clearCart();
     setBuyer(EMPTY_BUYER);
     notifyScan(null);
     searchInputRef.current?.focus();
-  }, [clearCart, notifyScan]);
+  }, [clearCart, notifyScan, setPending]);
   // Clear bill asks first when the bill has lines ("Clear this bill? Its lines will be lost.").
   const { askClear } = useClearBill(cart.length > 0, handleClearCart);
 
@@ -194,7 +207,7 @@ function POSPageContent() {
   const buyerProblem = firstBuyerProblem(buyer, quotedTotal ?? 0);
   const signature = saleSignature(cartSignature(cart, couponCode), quotedTotal);
   // Charge is grey with the first reason under it (offline, empty, quantities, lines, coupon, quote, buyer).
-  const chargeReason = chargeBlockReason({
+  const chargeReason = salePending ? null : chargeBlockReason({
     online,
     lineCount: cart.length,
     hasQuantityError: Object.keys(quantityErrors).length > 0,
@@ -206,6 +219,13 @@ function POSPageContent() {
   });
 
   const openPayment = useCallback(() => {
+    const pending = pendingSaleRef.current;
+    if (pending) {
+      // Back to the unanswered sale: its window, its total, its key.
+      setPaymentTotal(pending.total);
+      setPaymentOpen(true);
+      return;
+    }
     if (cart.length === 0 || !quoteFresh || chargeReason !== null) return;
     saleKeyRef.current = saleKeyFor(saleKeyRef.current, signature);
     setPaymentTotal(quotedTotal);
@@ -213,50 +233,67 @@ function POSPageContent() {
     setPaymentOpen(true);
   }, [cart.length, quoteFresh, chargeReason, signature, quotedTotal]);
 
+  const sendSale = useCallback(
+    (body: CreateOfflineOrderRequest, total: number, keyState: SaleKeyState) => {
+      setPayError(null);
+      createOrder(body, {
+        onSuccess: ({ order }) => {
+          saleKeyRef.current = { ...keyState, settled: true };
+          setPending(null);
+          setPaymentOpen(false);
+          setDoneBill(order);
+        },
+        onError: (error: Error) => {
+          const step = saleFailureStep(error);
+          if (step.kind === "resend") {
+            // Keep the body and the key: the next press sends this very sale again.
+            setPending({ body, total });
+            if (step.offline) markNoAnswer();
+            setPayError(step.offline ? NO_ANSWER_MESSAGE : SLOW_ANSWER_MESSAGE);
+            return;
+          }
+          setPending(null);
+          setPayError(error?.message || "Couldn't save the sale. Try again.");
+          // The server refused (stock or price changed): ask for the quote again, so the bill
+          // shows the new line errors and total. The sale key rules stay as they are.
+          void refetchQuote();
+        },
+      });
+    },
+    [createOrder, markNoAnswer, refetchQuote, setPending]
+  );
+
   const handleCompleteSale = useCallback(
     (rows: PaymentRow[]) => {
-      if (cart.length === 0 || !quoteFresh || quotedTotal !== paymentTotal || !online || creatingOrder) return;
+      if (creatingOrder) return;
+      const pending = pendingSaleRef.current;
+      if (pending) {
+        // Same body, same key: the server saves it once or answers the bill it already saved.
+        const keyState = saleKeyRef.current ?? { key: pending.body.sale_key ?? "", signature: "", settled: false };
+        sendSale(pending.body, pending.total, keyState);
+        return;
+      }
+      if (cart.length === 0 || !quoteFresh || quotedTotal !== paymentTotal || !online) return;
       // Same signature and not yet saved: the same key, so a retry returns the bill already saved.
       const keyState = saleKeyFor(saleKeyRef.current, signature);
       saleKeyRef.current = keyState;
-      setPayError(null);
-      createOrder(
-        {
-          items: cart.map((item) => ({
-            product_id: item.product_id,
-            variant_id: item.variant_id,
-            quantity: item.quantity,
-          })),
-          customer_id: selectedCustomer?.id || undefined,
-          // Send the coupon the server just priced
-          ...(summary?.coupon_code ? { coupon_code: summary.coupon_code } : {}),
-          payments: paymentsBody(rows),
-          sale_key: keyState.key,
-          // The buyer details as the screen shows them (blank as null)
-          ...saleBuyerFields(buyer),
-        },
-        {
-          onSuccess: ({ order }) => {
-            saleKeyRef.current = { ...keyState, settled: true };
-            setPaymentOpen(false);
-            setDoneBill(order);
-          },
-          onError: (error: Error) => {
-            // Keep the key and the window either way: pressing again is safe.
-            if (isNoAnswer(error)) {
-              markNoAnswer();
-              setPayError(NO_ANSWER_MESSAGE);
-              return;
-            }
-            setPayError(error?.message || "Couldn't save the sale. Try again.");
-            // The server refused (stock or price changed): ask for the quote again, so the bill
-            // shows the new line errors and total. The sale key rules stay as they are.
-            void refetchQuote();
-          },
-        }
-      );
+      const body: CreateOfflineOrderRequest = {
+        items: cart.map((item) => ({
+          product_id: item.product_id,
+          variant_id: item.variant_id,
+          quantity: item.quantity,
+        })),
+        customer_id: selectedCustomer?.id || undefined,
+        // Send the coupon the server just priced
+        ...(summary?.coupon_code ? { coupon_code: summary.coupon_code } : {}),
+        payments: paymentsBody(rows),
+        sale_key: keyState.key,
+        // The buyer details as the screen shows them (blank as null)
+        ...saleBuyerFields(buyer),
+      };
+      sendSale(body, quotedTotal ?? 0, keyState);
     },
-    [cart, quoteFresh, quotedTotal, paymentTotal, online, creatingOrder, signature, selectedCustomer, summary, buyer, createOrder, markNoAnswer, refetchQuote]
+    [cart, quoteFresh, quotedTotal, paymentTotal, online, creatingOrder, signature, selectedCustomer, summary, buyer, sendSale]
   );
 
   // Leaving with lines asks first (top bar links, the GSTIN link, reload or close). The done screen's
@@ -273,8 +310,9 @@ function POSPageContent() {
     setPaymentOpen(false);
     setPayError(null);
     saleKeyRef.current = null;
+    setPending(null);
     searchInputRef.current?.focus();
-  }, [clearCart, notifyScan]);
+  }, [clearCart, notifyScan, setPending]);
 
   // ---- Keyboard shortcuts (plan "Keyboard map"); the shortcut bar's buttons run the same handlers. ----
   const focusScan = (select = false) => {
@@ -507,8 +545,8 @@ function POSPageContent() {
         isOpen={paymentOpen && !doneBill}
         onClose={() => setPaymentOpen(false)}
         total={paymentTotal ?? 0}
-        quoteFresh={quoteFresh && quotedTotal === paymentTotal}
-        online={online}
+        quoteFresh={salePending || (quoteFresh && quotedTotal === paymentTotal)}
+        online={salePending || online}
         buyerProblem={buyerProblem}
         submitting={creatingOrder}
         error={payError}

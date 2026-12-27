@@ -50,3 +50,26 @@ export function isNoAnswer(error: unknown): boolean {
   const status = (error as { status?: unknown }).status;
   return status === undefined || status === null;
 }
+
+/** True when the request ran out of time (the server may still have saved it). */
+export function isTimeout(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const code = (error as { code?: unknown }).code;
+  return code === "ECONNABORTED" || code === "ETIMEDOUT";
+}
+
+/**
+ * What to do after Complete Sale failed (ISSUE-06, live QA 2026-12-27):
+ * - "resend": no answer (timeout or lost connection). The bill may already be saved, so the next
+ *   press sends the very same body and sale key straight away, without waiting for a new quote:
+ *   the saved sale may have taken the stock, and a fresh quote would then block the button. The
+ *   server answers a saved key with that bill. `offline` is true only for a lost connection; a slow
+ *   answer alone doesn't pause sales with the no-internet banner.
+ * - "refused": the server answered no (stock, price, buyer rules): ask for the quote again.
+ */
+export type SaleFailureStep = { kind: "resend"; offline: boolean } | { kind: "refused" };
+
+export function saleFailureStep(error: unknown): SaleFailureStep {
+  if (isNoAnswer(error)) return { kind: "resend", offline: !isTimeout(error) };
+  return { kind: "refused" };
+}
