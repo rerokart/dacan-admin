@@ -1,6 +1,6 @@
 import { defaultAxios } from "@/utils/axios/default.axios";
 import { API_ROUTES } from "@/utils/axios/apiEndPoint";
-import { scanResponseItem, type POSScanResponse } from "@/components/pos/scanPick";
+import { scanMissKind, scanResponseItem, SCAN_HIDDEN_FALLBACK, type POSScanResponse } from "@/components/pos/scanPick";
 import type { SalePaymentBody } from "@/components/pos/payment/saleBody";
 import type { Bill } from "@/services/posBills.service";
 
@@ -264,7 +264,8 @@ export const posService = {
 
   /**
    * Looks up a scanned barcode or GTIN (exact, case-insensitive on the server).
-   * null when no sellable product has it (404); other errors are thrown.
+   * null when no product has it (404); a barcode on an item the POS hides is thrown with the
+   * server's message (404 reason "hidden"), as are other errors.
    */
   scan: async (code: string): Promise<POSScanItem | null> => {
     try {
@@ -273,7 +274,12 @@ export const posService = {
       );
       return scanResponseItem(response);
     } catch (error) {
-      if ((error as { status?: number })?.status === 404) return null;
+      const kind = scanMissKind(error);
+      if (kind === "miss") return null;
+      if (kind === "hidden") {
+        const message = (error as Error)?.message;
+        throw Object.assign(new Error(message || SCAN_HIDDEN_FALLBACK), { status: 404, reason: "hidden" });
+      }
       throw error;
     }
   },

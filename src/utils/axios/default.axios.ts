@@ -105,6 +105,10 @@ defaultAxios.interceptors.response.use(
     if (!response && error?.code) {
       (rejectedError as Error & { code?: string }).code = error.code;
     }
+    // A short machine-readable reason some answers carry (the POS scan's 404 "hidden").
+    if (typeof response?.data?.reason === 'string') {
+      (rejectedError as Error & { reason?: string }).reason = response.data.reason;
+    }
     // A product publish failure (400) lists what blocks it in `problems`.
     if (Array.isArray(response?.data?.problems)) {
       rejectedError.problems = response.data.problems;
