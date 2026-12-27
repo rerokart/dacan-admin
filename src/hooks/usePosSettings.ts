@@ -13,12 +13,19 @@ import { useToast } from "@/components/ui/toast";
 // The server lets settings.view or pos.view read these (the POS and the Return screen use them too).
 const READ_PERMISSIONS = ["settings.view", "pos.view"];
 
+// The counter tab stays open all day: the store GSTIN (the "Add the store GSTIN" strip, the bill
+// title) may be saved in another tab, so read it again on focus and every minute (ISSUE-07).
+export const INVOICE_SETTINGS_REFRESH_MS = 60_000;
+
 export const useInvoiceSettings = () => {
   const { can } = usePermissions();
   return useQuery({
     queryKey: posSettingsKeys.invoice(),
     queryFn: () => posSettingsService.getInvoiceSettings(),
     enabled: can(READ_PERMISSIONS),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: INVOICE_SETTINGS_REFRESH_MS,
   });
 };
 
