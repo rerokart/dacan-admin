@@ -6,6 +6,7 @@ import { useEmailBill } from "@/hooks/usePOS";
 import { prefillEmail } from "@/utils/buyerRules";
 import type { BillCustomer } from "@/services/posBills.service";
 import { isNoAnswer } from "./saleKey";
+import { emailErrorText } from "./emailError";
 import { NO_INTERNET_MESSAGE } from "./NoInternetBanner";
 
 interface EmailBillModalProps {
@@ -57,7 +58,7 @@ function Body({ onClose, billId, billNumber, customer, online, onNoAnswer }: Omi
             setError("No answer from the server. Check the connection and try again.");
             return;
           }
-          setError(err?.message || "Couldn't send the email. Check the address and try again.");
+          setError(emailErrorText(err as Error & { status?: number }));
         },
       }
     );
