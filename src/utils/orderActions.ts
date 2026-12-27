@@ -71,3 +71,47 @@ export function paymentRowText(payment: OrderPaymentRow): { label: string; detai
   if (reference) parts.push(`Ref ${reference}`);
   return { label, detail: parts.length > 0 ? parts.join(" · ") : null };
 }
+
+/** The buyer fields a counter bill keeps (its own copy, as printed). */
+export interface BillBuyerInput extends OrderSourceInput {
+  buyer_name?: string | null;
+  buyer_gstin?: string | null;
+  buyer_business_name?: string | null;
+  buyer_address?: string | null;
+  buyer_state?: string | null;
+  buyer_state_code?: string | null;
+}
+
+/**
+ * The Buyer block of a counter bill (ISSUE-08, live QA 2026-12-27): label / value rows for the fields
+ * the bill has, the state's name before its code; null for an online order or a bill with none.
+ */
+export function billBuyerRows(order: BillBuyerInput): { label: string; value: string }[] | null {
+  if (!isCounterBill(order)) return null;
+  const clean = (value: string | null | undefined) => (typeof value === "string" ? value.trim() : "");
+  const state = clean(order.buyer_state) || clean(order.buyer_state_code);
+  const rows = [
+    { label: "Name", value: clean(order.buyer_name) },
+    { label: "Business name", value: clean(order.buyer_business_name) },
+    { label: "GSTIN", value: clean(order.buyer_gstin) },
+    { label: "Address", value: clean(order.buyer_address) },
+    { label: "State", value: state },
+  ].filter((row) => row.value !== "");
+  return rows.length > 0 ? rows : null;
+}
+
+/** "refund" -> "Money back", "exchange" -> "Exchange" (pos_returns.kind). */
+export function creditNoteKindText(kind: string | null | undefined): string {
+  if (kind === "refund") return "Money back";
+  if (kind === "exchange") return "Exchange";
+  return kind || "—";
+}
+
+/**
+ * The payment status a bill shows: a cancelled counter bill reads "cancelled" (its money went back
+ * at the counter), never "paid"; anything else shows its own payment status.
+ */
+export function paymentStatusShown(order: OrderSourceInput & { cancelled_at?: string | null; payment_status?: string | null }): string {
+  if (isCounterBill(order) && order.cancelled_at) return "cancelled";
+  return order.payment_status || "—";
+}

@@ -2,7 +2,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  billBuyerRows,
+  creditNoteKindText,
   isCounterBill,
+  paymentStatusShown,
   ORDER_PAYMENT_METHOD_FILTERS,
   paymentMethodText,
   paymentRowText,
@@ -72,4 +75,43 @@ test("payment rows of a counter bill", () => {
     paymentRowText({ ...row, method: "credit_note", amount: 900, credit_note_number: "CN/26-27/00004" }),
     { label: "Exchange credit CN/26-27/00004", detail: null }
   );
+});
+
+test("billBuyerRows: a B2B counter bill lists its buyer fields, state name first (ISSUE-08)", () => {
+  assert.deepEqual(
+    billBuyerRows({
+      source: "offline",
+      buyer_name: "Sachin Patil",
+      buyer_business_name: "Patil Interiors",
+      buyer_gstin: "27ABCDE1234F1Z5",
+      buyer_address: "12 MG Road\nPune",
+      buyer_state: "Maharashtra",
+      buyer_state_code: "27",
+    }),
+    [
+      { label: "Name", value: "Sachin Patil" },
+      { label: "Business name", value: "Patil Interiors" },
+      { label: "GSTIN", value: "27ABCDE1234F1Z5" },
+      { label: "Address", value: "12 MG Road\nPune" },
+      { label: "State", value: "Maharashtra" },
+    ]
+  );
+});
+
+test("billBuyerRows: the code stands in for a missing state name; empty fields are left out", () => {
+  assert.deepEqual(billBuyerRows({ source: "offline", buyer_name: " ", buyer_state_code: "07" }), [{ label: "State", value: "07" }]);
+  assert.equal(billBuyerRows({ source: "offline" }), null);
+  assert.equal(billBuyerRows({ source: "online", buyer_name: "X" }), null);
+});
+
+test("creditNoteKindText", () => {
+  assert.equal(creditNoteKindText("refund"), "Money back");
+  assert.equal(creditNoteKindText("exchange"), "Exchange");
+  assert.equal(creditNoteKindText(null), "—");
+});
+
+test("paymentStatusShown: a cancelled counter bill is not 'paid'", () => {
+  assert.equal(paymentStatusShown({ source: "offline", cancelled_at: "2026-12-27T01:00:00Z", payment_status: "paid" }), "cancelled");
+  assert.equal(paymentStatusShown({ source: "offline", cancelled_at: null, payment_status: "paid" }), "paid");
+  assert.equal(paymentStatusShown({ source: "online", cancelled_at: "x", payment_status: "refunded" }), "refunded");
 });

@@ -105,6 +105,16 @@ export interface Order {
   cancel_reason?: string | null;
   /** Counter bills only, in the order they were taken; [] for online orders */
   payments?: BillPayment[];
+  /** Counter bills: the bill's own copy of the buyer details (blank for a walk-in) */
+  buyer_name?: string | null;
+  buyer_gstin?: string | null;
+  buyer_business_name?: string | null;
+  buyer_address?: string | null;
+  buyer_state_code?: string | null;
+  /** The state's name from the state list (the admin order detail adds it) */
+  buyer_state?: string | null;
+  /** Counter bills: credit notes made against this bill (admin order detail), oldest first */
+  credit_notes?: OrderCreditNote[];
   pos_user_id?: string;
   notes?: string;
   razorpay_order_id?: string;
@@ -113,6 +123,18 @@ export interface Order {
   updated_at: string;
   items?: OrderItem[];
   status_history?: OrderStatusHistory[];
+}
+
+/** A credit note against a counter bill, as the admin order detail lists it. */
+export interface OrderCreditNote {
+  id: string;
+  credit_note_number: string;
+  /** pos_returns.kind: "refund" (money back) or "exchange" */
+  kind: string;
+  total: number;
+  created_at: string;
+  exchange_order_id?: string | null;
+  exchange_invoice_number?: string | null;
 }
 
 export interface OrderFilters {
@@ -215,6 +237,8 @@ export const PAYMENT_STATUS_COLORS: Record<string, string> = {
   paid: "success",
   failed: "error",
   refunded: "info",
+  /** A cancelled counter bill (paymentStatusShown) */
+  cancelled: "error",
 };
 
 export default orderService;
