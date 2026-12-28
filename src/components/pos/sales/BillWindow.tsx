@@ -36,7 +36,7 @@ const SECONDARY =
 export default function BillWindow({ billId, onClose, online, onNoAnswer }: BillWindowProps) {
   if (!billId) return null;
   return (
-    <Modal isOpen onClose={onClose} className="m-4 max-h-[92vh] w-full max-w-4xl overflow-y-auto p-6">
+    <Modal isOpen onClose={onClose} className="m-4 max-h-[92vh] w-full max-w-4xl overflow-y-auto p-4">
       {/* Keyed by bill, so a different bill starts with fresh window state. */}
       <Body key={billId} billId={billId} online={online} onNoAnswer={onNoAnswer} />
     </Modal>
@@ -141,7 +141,7 @@ function Body({ billId, online, onNoAnswer }: Omit<BillWindowProps, "billId" | "
       {!online && <p className="text-xs text-red-600">{NO_INTERNET_MESSAGE}</p>}
 
       {bill.returns.length > 0 && (
-        <div className="rounded-lg border border-gray-200 px-4 py-3 text-sm dark:border-gray-800">
+        <div className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm dark:border-gray-800">
           <p className="mb-1 font-medium text-gray-800 dark:text-white/90">Returns</p>
           <ul className="space-y-0.5 text-gray-600 dark:text-gray-400">
             {bill.returns.map((note) => (

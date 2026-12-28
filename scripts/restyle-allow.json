@@ -30,5 +30,7 @@
   {"file": "src/components/user-profile/ChangePasswordCard.tsx", "hash": "ea4495067b9e", "reason": "Tasks 4-10: tighter padding and gaps at breakpoints (class only)"},
   {"file": "src/components/user-profile/PreferencesCard.tsx", "hash": "ba107460c6f6", "reason": "Tasks 4-10: tighter padding and gaps at breakpoints (class only)"},
   {"file": "src/components/user-profile/SessionsCard.tsx", "hash": "c9d70f09ab5c", "reason": "Tasks 4-10: tighter padding and gaps at breakpoints (class only)"},
-  {"file": "src/components/ecommerce/MonthlySalesChart.tsx", "hash": "36fdbc447f28", "reason": "Tasks 1 and 5: chart font inherits the app font, bar colour follows the theme, card padding"}
+  {"file": "src/components/ecommerce/MonthlySalesChart.tsx", "hash": "36fdbc447f28", "reason": "Tasks 1 and 5: chart font inherits the app font, bar colour follows the theme, card padding"},
+  {"file": "src/components/pos/EmailBillModal.tsx", "hash": "c61843a448dd", "reason": "Task 11: tighter padding on POS office screens (class only)"},
+  {"file": "src/components/pos/sales/CancelBillModal.tsx", "hash": "9c03d6d366d1", "reason": "Task 11: tighter padding on POS office screens (class only)"}
 ]

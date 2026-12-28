@@ -8,8 +8,8 @@ import { formatIndiaDateTime } from "@/utils/indiaTime";
 import { rupees } from "../print/billText";
 import { paymentMethodsText } from "./billActions";
 
-const TH = "px-4 py-3 text-sm font-medium text-gray-500 dark:text-gray-400";
-const TD = "px-4 py-3 text-sm text-gray-700 dark:text-gray-300";
+const TH = "px-4 py-2.5 text-sm font-medium text-gray-500 dark:text-gray-400";
+const TD = "px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300";
 
 interface BillsTableProps {
   bills: BillListRow[];
@@ -42,7 +42,7 @@ export default function BillsTable({ bills, onOpen }: BillsTableProps) {
               onClick={() => onOpen(bill.id)}
               className="cursor-pointer border-b border-gray-100 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-white/[0.03]"
             >
-              <TableCell className="px-4 py-3">
+              <TableCell className="px-4 py-2.5">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -77,7 +77,7 @@ export default function BillsTable({ bills, onOpen }: BillsTableProps) {
               <TableCell className={TD}>
                 {paymentMethodsText(bill.payment_methods)}
               </TableCell>
-              <TableCell className="px-4 py-3">
+              <TableCell className="px-4 py-2.5">
                 {bill.status === "cancelled" ? (
                   <Badge size="sm" color="error">Cancelled</Badge>
                 ) : (

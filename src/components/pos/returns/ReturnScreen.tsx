@@ -54,7 +54,7 @@ const OLD_BILL_MESSAGE =
   "This bill was made before invoice numbers and can't be returned here. Use a stock correction instead.";
 
 const SECONDARY =
-  "rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800";
+  "rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800";
 
 /** The invoice (or order) number typed or scanned, as the server stores it. */
 const cleanNumber = (text: string) => text.trim().toUpperCase();
@@ -133,12 +133,12 @@ export default function ReturnScreen() {
             value={lookupText}
             onChange={(e) => setLookupText(e.target.value)}
             placeholder="RK/26-27/00012"
-            className="h-11 w-full max-w-md rounded-lg border border-gray-300 px-4 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+            className="h-8 w-full max-w-md rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
           />
           <button
             type="submit"
             disabled={looking || !lookupText.trim()}
-            className="rounded-lg bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+            className="rounded-lg bg-brand-500 px-3 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
           >
             {looking ? "Finding…" : "Find bill"}
           </button>
@@ -250,7 +250,7 @@ function BillHeading({ bill }: { bill: Bill }) {
 
 function Notice({ bill, children }: { bill?: Bill; children: React.ReactNode }) {
   return (
-    <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+    <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
       {bill && <BillHeading bill={bill} />}
       <p className="text-sm text-error-600">{children}</p>
     </div>
@@ -502,7 +502,7 @@ function ReturnEditor({ bill, online, browserOnline, markNoAnswer, markOk, onSav
   };
 
   return (
-    <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+    <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
       <BillHeading bill={bill} />
 
       {!returnWindow.open && (
@@ -529,7 +529,7 @@ function ReturnEditor({ bill, online, browserOnline, markNoAnswer, markOk, onSav
             value={reason}
             disabled={saving}
             onChange={(e) => setReason(e.target.value as ReturnReason | "")}
-            className="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+            className="h-8 w-full rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
           >
             <option value="">Pick a reason</option>
             {RETURN_REASONS.map((r) => (
@@ -548,7 +548,7 @@ function ReturnEditor({ bill, online, browserOnline, markNoAnswer, markOk, onSav
             value={reasonNote}
             disabled={saving}
             onChange={(e) => setReasonNote(e.target.value)}
-            className="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+            className="h-8 w-full rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
           />
         </div>
       </div>
@@ -626,7 +626,7 @@ function ReturnEditor({ bill, online, browserOnline, markNoAnswer, markOk, onSav
           type="button"
           onClick={save}
           disabled={!!blockReason || saving}
-          className="rounded-lg bg-green-600 px-6 py-3 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-green-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {saving && !paymentOpen
             ? "Saving…"
@@ -679,7 +679,7 @@ function ReturnDone({ note, exchangeBill, onNewReturn }: ReturnDoneProps) {
     setPrinting((current) => (current && exchangeBill ? { size: current.size, doc: "bill" } : null));
 
   return (
-    <div className="mx-auto max-w-md space-y-4 rounded-2xl border border-gray-200 bg-white p-6 text-center dark:border-gray-800 dark:bg-white/[0.03]">
+    <div className="mx-auto max-w-md space-y-4 rounded-2xl border border-gray-200 bg-white p-4 text-center dark:border-gray-800 dark:bg-white/[0.03]">
       <p className="text-sm font-medium text-green-600">Return saved</p>
       <div>
         <p className="text-xs text-gray-500">Credit note No.</p>
@@ -720,7 +720,7 @@ function ReturnDone({ note, exchangeBill, onNewReturn }: ReturnDoneProps) {
             onClick={() => print(size)}
             className={
               size === lastChoice
-                ? "rounded-lg bg-brand-500 py-3 text-sm font-semibold text-white hover:bg-brand-600"
+                ? "rounded-lg bg-brand-500 py-1.5 text-sm font-semibold text-white hover:bg-brand-600"
                 : SECONDARY
             }
           >
@@ -732,7 +732,7 @@ function ReturnDone({ note, exchangeBill, onNewReturn }: ReturnDoneProps) {
       <button
         type="button"
         onClick={onNewReturn}
-        className="w-full rounded-lg bg-green-600 py-3 text-sm font-semibold text-white hover:bg-green-700"
+        className="w-full rounded-lg bg-green-600 py-1.5 text-sm font-semibold text-white hover:bg-green-700"
       >
         New return
       </button>

@@ -25,7 +25,7 @@ interface CancelBillModalProps {
 export default function CancelBillModal({ isOpen, onClose, ...rest }: CancelBillModalProps) {
   if (!isOpen) return null;
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-w-md p-6 sm:p-8 m-4">
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-md p-4 sm:p-4 m-4">
       <Body onClose={onClose} {...rest} />
     </Modal>
   );

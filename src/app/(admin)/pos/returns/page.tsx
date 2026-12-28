@@ -75,7 +75,7 @@ function ReturnsPageContent() {
         <Can permission="pos.return">
           <Link
             href={ROUTES.POS_RETURNS_NEW}
-            className="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600"
+            className="rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600"
           >
             New return
           </Link>
@@ -103,7 +103,7 @@ function ReturnsPageContent() {
             </div>
             <button
               type="submit"
-              className="rounded-lg bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600"
+              className="rounded-lg bg-brand-500 px-3 text-sm font-medium text-white hover:bg-brand-600"
             >
               Search
             </button>
@@ -158,7 +158,7 @@ function ReturnsPageContent() {
           )}
         </div>
         {error && data && (
-          <p className="border-t border-gray-200 px-6 py-3 text-sm text-red-600 dark:border-gray-800">
+          <p className="border-t border-gray-200 px-4 py-3 text-sm text-red-600 dark:border-gray-800">
             {errorText(error)}
           </p>
         )}

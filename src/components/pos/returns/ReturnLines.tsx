@@ -55,16 +55,16 @@ export default function ReturnLines({ lines, drafts, errors, onChange, disabled 
             if (!line.is_returnable) {
               return (
                 <tr key={line.order_item_id} className="bg-gray-50 text-gray-400 dark:bg-white/[0.02] dark:text-gray-500">
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-2.5">
                     {name}
                     <span className="ml-2 rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
                       No return
                     </span>
                   </td>
-                  <td className="px-3 py-3 text-right">{formatQuantity(line.quantity, unit)}</td>
-                  <td className="px-3 py-3 text-right">{formatQuantity(line.returned_quantity ?? 0, unit)}</td>
-                  <td className="px-3 py-3 text-right">0</td>
-                  <td className="px-3 py-3" colSpan={2}>
+                  <td className="px-3 py-2.5 text-right">{formatQuantity(line.quantity, unit)}</td>
+                  <td className="px-3 py-2.5 text-right">{formatQuantity(line.returned_quantity ?? 0, unit)}</td>
+                  <td className="px-3 py-2.5 text-right">0</td>
+                  <td className="px-3 py-2.5" colSpan={2}>
                     —
                   </td>
                 </tr>
@@ -73,11 +73,11 @@ export default function ReturnLines({ lines, drafts, errors, onChange, disabled 
             const nothingLeft = left <= 0;
             return (
               <tr key={line.order_item_id} className="text-gray-700 dark:text-gray-300">
-                <td className="px-4 py-3 font-medium text-gray-800 dark:text-white/90">{name}</td>
-                <td className="px-3 py-3 text-right tabular-nums">{formatQuantity(line.quantity, unit)}</td>
-                <td className="px-3 py-3 text-right tabular-nums">{formatQuantity(line.returned_quantity ?? 0, unit)}</td>
-                <td className="px-3 py-3 text-right tabular-nums">{formatQuantity(left, unit)}</td>
-                <td className="px-3 py-3">
+                <td className="px-4 py-2.5 font-medium text-gray-800 dark:text-white/90">{name}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{formatQuantity(line.quantity, unit)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{formatQuantity(line.returned_quantity ?? 0, unit)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{formatQuantity(left, unit)}</td>
+                <td className="px-3 py-2.5">
                   <div className="flex items-center gap-1.5">
                     <input
                       aria-label={`Quantity to return of ${name}`}
@@ -94,7 +94,7 @@ export default function ReturnLines({ lines, drafts, errors, onChange, disabled 
                   </div>
                   {error && <p className="mt-1 text-xs text-error-500">{error}</p>}
                 </td>
-                <td className="px-3 py-3">
+                <td className="px-3 py-2.5">
                   <div className="inline-flex overflow-hidden rounded-lg border border-gray-300 dark:border-gray-700" role="group">
                     {CONDITIONS.map(({ value, label }) => (
                       <button

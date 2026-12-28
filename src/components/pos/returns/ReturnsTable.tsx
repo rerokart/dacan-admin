@@ -12,8 +12,8 @@ import { rupees } from "../print/billText";
 import { getPrintChoice, setPrintChoice } from "../print/printChoice";
 import type { PrintSize } from "../print/receiptCss";
 
-const TH = "px-4 py-3 text-sm font-medium text-gray-500 dark:text-gray-400";
-const TD = "px-4 py-3 text-sm text-gray-700 dark:text-gray-300";
+const TH = "px-4 py-2.5 text-sm font-medium text-gray-500 dark:text-gray-400";
+const TD = "px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300";
 const LINK = "text-sm font-medium text-brand-600 hover:underline dark:text-brand-400";
 const ACTION =
   "rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.03]";
@@ -53,7 +53,7 @@ export default function ReturnsTable({ returns }: ReturnsTableProps) {
   return (
     <>
       {printJob && loadError && !readyToPrint && (
-        <p className="border-b border-gray-200 px-6 py-3 text-sm text-red-600 dark:border-gray-800">
+        <p className="border-b border-gray-200 px-4 py-3 text-sm text-red-600 dark:border-gray-800">
           {loadError.message || "Couldn't load the credit note. Try again."}
         </p>
       )}
@@ -113,7 +113,7 @@ export default function ReturnsTable({ returns }: ReturnsTableProps) {
                     "-"
                   )}
                 </TableCell>
-                <TableCell className="px-4 py-3">
+                <TableCell className="px-4 py-2.5">
                   <div className="flex flex-wrap gap-1.5">
                     {(["80mm", "a4"] as PrintSize[]).map((size) => (
                       <button

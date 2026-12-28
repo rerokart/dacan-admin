@@ -130,7 +130,7 @@ function SalesPageContent() {
             </div>
             <button
               type="submit"
-              className="rounded-lg bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600"
+              className="rounded-lg bg-brand-500 px-3 text-sm font-medium text-white hover:bg-brand-600"
             >
               Search
             </button>
@@ -200,7 +200,7 @@ function SalesPageContent() {
           )}
         </div>
         {error && data && (
-          <p className="border-t border-gray-200 px-6 py-3 text-sm text-red-600 dark:border-gray-800">
+          <p className="border-t border-gray-200 px-4 py-3 text-sm text-red-600 dark:border-gray-800">
             {isNoAnswer(error) ? "No answer from the server. Check the connection." : error.message}
           </p>
         )}
