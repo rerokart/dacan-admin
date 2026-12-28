@@ -508,7 +508,7 @@ span.flatpickr-weekday,
 .flatpickr-day.startRange,
 .flatpickr-day.selected,
 .flatpickr-day.endRange {
-  @apply !text-white dark:!text-white;
+  @apply !text-white dark:!text-gray-900;
 }
 .flatpickr-day.selected,
 .flatpickr-day.startRange,

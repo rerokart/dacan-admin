@@ -98,7 +98,7 @@ function ReportCard({ report }: { report: ReportDef }) {
           disabled={missing || busy}
           className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
         >
-          {busy && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+          {busy && <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}
           {busy ? "Preparing..." : "Download Excel"}
         </button>
       </div>

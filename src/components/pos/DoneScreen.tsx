@@ -91,7 +91,7 @@ export default function DoneScreen({ bill, online, onNoAnswer, onNewSale, heldNo
                 >
                   {label}
                   {isLast && (
-                    <kbd aria-hidden="true" className={`${capClass} border-white/45 font-outfit text-[14px]`}>
+                    <kbd aria-hidden="true" className={`${capClass} border-current/45 font-outfit text-[14px]`}>
                       ⏎
                     </kbd>
                   )}
@@ -111,7 +111,7 @@ export default function DoneScreen({ bill, online, onNoAnswer, onNewSale, heldNo
           {/* Always mounted, so a new held scan is read out. */}
           <p
             role="status"
-            className={heldNote ? "rounded-md bg-brand-50 px-3 py-2 text-sm font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-300" : "sr-only"}
+            className={heldNote ? "rounded-md bg-brand-50 px-3 py-2 text-sm font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-400" : "sr-only"}
           >
             {heldNote ?? ""}
           </p>

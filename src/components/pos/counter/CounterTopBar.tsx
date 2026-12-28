@@ -33,10 +33,10 @@ export default function CounterTopBar({ adminName, online, confirmLeave }: Count
   const exit = exitHref(isSuper, permissions);
 
   return (
-    <header className="flex h-11 shrink-0 items-center gap-3 bg-pos-ink pl-4 pr-2 text-pos-ink-text">
+    <header className="flex h-11 shrink-0 items-center gap-3 bg-pos-ink pl-4 pr-2 text-pos-ink-text [--pos-focus:var(--pos-ink-text)]">
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex shrink-0 items-center gap-2 text-[15px] font-semibold tracking-tight">
-          <span aria-hidden="true" className="size-1.5 bg-brand-500" />
+          <span aria-hidden="true" className="size-1.5 bg-pos-ink-text" />
           Rerokart POS
         </span>
         <Divider />

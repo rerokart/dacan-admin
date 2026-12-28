@@ -327,7 +327,7 @@ function CompactBox({
             onClick={() => onPick(null)}
             data-pos-customer="change"
             title="Bill as walk-in or pick another customer (clears the buyer details)"
-            className={`${SMALL_BUTTON} text-brand-600 hover:bg-brand-500/10 dark:text-brand-300`}
+            className={`${SMALL_BUTTON} text-brand-600 hover:bg-brand-500/10 dark:text-brand-400`}
           >
             Change
           </button>
@@ -422,7 +422,7 @@ function CompactBox({
           title={forcedOpen ? undefined : "GSTIN, address"}
           className={`pos-focus-ring inline-flex h-10 items-center gap-1 rounded-md px-1 font-medium disabled:cursor-default ${
             customer ? "-ml-1" : ""
-          } ${forcedOpen ? "text-pos-text" : "text-brand-600 hover:bg-brand-500/10 dark:text-brand-300"}`}
+          } ${forcedOpen ? "text-pos-text" : "text-brand-600 hover:bg-brand-500/10 dark:text-brand-400"}`}
         >
           Buyer details
           {!forcedOpen && (

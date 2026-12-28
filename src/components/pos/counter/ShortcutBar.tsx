@@ -29,7 +29,7 @@ export default function ShortcutBar({ enabled, onAction }: ShortcutBarProps) {
   return (
     <nav
       aria-label="Keyboard shortcuts"
-      className="flex h-10 shrink-0 items-stretch gap-0.5 overflow-x-auto bg-pos-ink px-2 text-pos-ink-text [scrollbar-width:none]"
+      className="flex h-10 shrink-0 items-stretch gap-0.5 overflow-x-auto bg-pos-ink px-2 text-pos-ink-text [--pos-focus:var(--pos-ink-text)] [scrollbar-width:none]"
     >
       {SHORTCUT_KEYS.map(({ action, key, label, title }) => {
         const on = !!enabled[action];
