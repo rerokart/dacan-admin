@@ -42,7 +42,7 @@ const CHANNELS: { key: "show_on_app" | "show_on_web" | "show_in_pos"; label: str
 const iconBtn =
   "rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200";
 const cancelBtn =
-  "rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800";
+  "rounded-lg border border-gray-300 min-h-8 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800";
 
 function Modal({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -127,7 +127,7 @@ function ArchiveDialog({
               )
             }
             disabled={isPending || isLoading || (needsTarget && !target)}
-            className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+            className="rounded-lg bg-red-600 min-h-8 px-3 py-1 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
           >
             {isPending ? "Archiving..." : "Archive"}
           </button>
@@ -399,7 +399,7 @@ function CategoriesPageContent() {
             <button
               onClick={() => restoreCategory(restoreTarget.id, { onSuccess: () => setRestoreTarget(null) })}
               disabled={isRestoring}
-              className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+              className="rounded-lg bg-brand-500 min-h-8 px-3 py-1 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
             >
               {isRestoring ? "Restoring..." : "Restore"}
             </button>

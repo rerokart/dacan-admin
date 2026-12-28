@@ -160,7 +160,7 @@ export default function ValuesPanel({ field, canEdit, canAdd }: ValuesPanelProps
             type="button"
             onClick={add}
             disabled={busy || !newValue.trim()}
-            className="shrink-0 rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+            className="shrink-0 rounded-lg bg-brand-500 min-h-8 px-3 py-1 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
           >
             + Add value
           </button>

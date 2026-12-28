@@ -91,7 +91,7 @@ export default function VariantGrid({ product, readOnly = false }: VariantGridPr
                     ? `Generating would make ${variants.length + missing} variants; the limit is ${MAX_VARIANTS}`
                     : undefined
                 }
-                className="rounded-lg px-3 py-2 text-sm font-medium text-brand-600 ring-1 ring-inset ring-brand-200 hover:bg-brand-50 disabled:opacity-40 dark:text-brand-400 dark:ring-brand-800 dark:hover:bg-brand-900/20"
+                className="rounded-lg min-h-8 px-3 py-1 text-sm font-medium text-brand-600 ring-1 ring-inset ring-brand-200 hover:bg-brand-50 disabled:opacity-40 dark:text-brand-400 dark:ring-brand-800 dark:hover:bg-brand-900/20"
               >
                 {isGenerating
                   ? "Generating..."
@@ -105,7 +105,7 @@ export default function VariantGrid({ product, readOnly = false }: VariantGridPr
                 type="button"
                 onClick={() => setModal({ variant: null })}
                 disabled={missing === 0 || variants.length >= MAX_VARIANTS}
-                className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+                className="rounded-lg bg-brand-500 min-h-8 px-3 py-1 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
               >
                 + Add variant
               </button>

@@ -133,7 +133,7 @@ export default function ReturnScreen() {
             value={lookupText}
             onChange={(e) => setLookupText(e.target.value)}
             placeholder="RK/26-27/00012"
-            className="h-8 w-full max-w-md rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+            className="h-8 w-full max-w-md rounded-lg border border-gray-300 px-3 text-sm focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:focus:border-brand-800"
           />
           <button
             type="submit"

@@ -87,7 +87,7 @@ function UserDetailPageContent() {
               type="button"
               onClick={() => toggleBlock({ id: user.id, isActive: user.is_active })}
               disabled={isToggling}
-              className={`rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-50 ${
+              className={`rounded-lg border min-h-8 px-3 py-1 text-sm font-medium disabled:opacity-50 ${
                 user.is_active
                   ? "border-red-300 text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/20"
                   : "border-green-300 text-green-600 hover:bg-green-50 dark:border-green-800 dark:text-green-400 dark:hover:bg-green-900/20"

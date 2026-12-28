@@ -32,5 +32,7 @@
   {"file": "src/components/user-profile/SessionsCard.tsx", "hash": "c9d70f09ab5c", "reason": "Tasks 4-10: tighter padding and gaps at breakpoints (class only)"},
   {"file": "src/components/ecommerce/MonthlySalesChart.tsx", "hash": "36fdbc447f28", "reason": "Tasks 1 and 5: chart font inherits the app font, bar colour follows the theme, card padding"},
   {"file": "src/components/pos/EmailBillModal.tsx", "hash": "c61843a448dd", "reason": "Task 11: tighter padding on POS office screens (class only)"},
-  {"file": "src/components/pos/sales/CancelBillModal.tsx", "hash": "9c03d6d366d1", "reason": "Task 11: tighter padding on POS office screens (class only)"}
+  {"file": "src/components/pos/sales/CancelBillModal.tsx", "hash": "9c03d6d366d1", "reason": "Task 11: tighter padding on POS office screens (class only)"},
+  {"file": "src/app/(admin)/products/page.tsx", "hash": "94dacb0c402c", "reason": "QA: product filter row wraps so the search box keeps a usable width (class only)"},
+  {"file": "src/components/pos/counter/ScanBar.tsx", "hash": "03c66cf85cb2", "reason": "QA: scan error wraps to two lines instead of being cut (class only)"}
 ]

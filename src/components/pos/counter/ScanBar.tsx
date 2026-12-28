@@ -139,7 +139,7 @@ export default function ScanBar({
         <span role="status" className={`truncate ${scanning ? "text-pos-muted" : "font-medium text-pos-text"}`}>
           {okText}
         </span>
-        <span role="alert" className="truncate font-medium text-pos-error">
+        <span role="alert" className="line-clamp-2 min-w-0 font-medium text-pos-error">
           {errorText}
         </span>
       </div>

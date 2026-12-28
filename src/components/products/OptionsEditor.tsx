@@ -488,7 +488,7 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
           type="button"
           onClick={handleSave}
           disabled={isPending || (!dirty && !hasPending)}
-          className="inline-flex items-center justify-center rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+          className="inline-flex items-center justify-center rounded-lg bg-brand-500 min-h-8 px-3 py-1 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
         >
           {isPending ? "Saving..." : "Save options"}
         </button>
@@ -497,7 +497,7 @@ export default function OptionsEditor({ product, readOnly = false }: OptionsEdit
             type="button"
             onClick={handleReset}
             disabled={isPending}
-            className="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 disabled:opacity-50 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
+            className="rounded-lg min-h-8 px-3 py-1 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 disabled:opacity-50 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
           >
             Discard changes
           </button>

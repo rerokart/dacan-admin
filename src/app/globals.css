@@ -237,6 +237,10 @@
   color utility to any element that depends on these defaults.
 */
 @layer base {
+  /* The browser's blue focus outline, in the theme's grey. */
+  :focus-visible {
+    outline-color: var(--color-brand-400);
+  }
   *,
   ::after,
   ::before,

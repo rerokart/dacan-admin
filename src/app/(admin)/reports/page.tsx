@@ -84,7 +84,7 @@ function ReportsPageContent() {
                 <button
                   key={preset}
                   onClick={() => handlePresetChange(preset)}
-                  className={`rounded-lg px-4 py-2 text-sm font-medium capitalize transition-colors ${
+                  className={`rounded-lg min-h-8 px-4 py-1 text-sm font-medium capitalize transition-colors ${
                     datePreset === preset
                       ? "bg-brand-500 text-white"
                       : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
@@ -107,7 +107,7 @@ function ReportsPageContent() {
                   type="date"
                   value={customRange.start}
                   onChange={(e) => setCustomRange((prev) => ({ ...prev, start: e.target.value }))}
-                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
               <div>
@@ -118,7 +118,7 @@ function ReportsPageContent() {
                   type="date"
                   value={customRange.end}
                   onChange={(e) => setCustomRange((prev) => ({ ...prev, end: e.target.value }))}
-                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
             </div>

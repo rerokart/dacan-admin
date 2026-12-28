@@ -165,7 +165,7 @@ function OrderDetailPageContent() {
                   downloadInvoice({ id: order.id, number: order.invoice_number || order.order_number })
                 }
                 disabled={isDownloading}
-                className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300"
+                className="inline-flex items-center gap-2 rounded-lg border border-gray-300 min-h-8 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -177,7 +177,7 @@ function OrderDetailPageContent() {
               <Can permission="pos.view">
                 <Link
                   href={`/pos/sales?bill=${encodeURIComponent(order.id)}`}
-                  className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600"
+                  className="inline-flex items-center gap-2 rounded-lg bg-brand-500 min-h-8 px-3 py-1 text-sm font-medium text-white hover:bg-brand-600"
                 >
                   Open in POS sales
                 </Link>
@@ -191,7 +191,7 @@ function OrderDetailPageContent() {
                     setStatusNotes("");
                     setShowStatusModal(true);
                   }}
-                  className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600"
+                  className="inline-flex items-center gap-2 rounded-lg bg-brand-500 min-h-8 px-3 py-1 text-sm font-medium text-white hover:bg-brand-600"
                 >
                   Update Status
                 </button>
@@ -204,7 +204,7 @@ function OrderDetailPageContent() {
                     setCancelReason("");
                     setShowCancelModal(true);
                   }}
-                  className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
+                  className="inline-flex items-center gap-2 rounded-lg bg-red-600 min-h-8 px-3 py-1 text-sm font-medium text-white hover:bg-red-700"
                 >
                   Cancel Order
                 </button>
@@ -592,14 +592,14 @@ function OrderDetailPageContent() {
             <div className="mt-4 flex justify-end gap-3">
               <button
                 onClick={() => setShowStatusModal(false)}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="rounded-lg border border-gray-300 min-h-8 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
               >
                 Cancel
               </button>
               <button
                 onClick={handleStatusUpdate}
                 disabled={isUpdating}
-                className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+                className="rounded-lg bg-brand-500 min-h-8 px-3 py-1 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
               >
                 {isUpdating ? "Updating..." : "Update Status"}
               </button>
@@ -633,14 +633,14 @@ function OrderDetailPageContent() {
             <div className="mt-4 flex justify-end gap-3">
               <button
                 onClick={() => setShowCancelModal(false)}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="rounded-lg border border-gray-300 min-h-8 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
               >
                 Keep Order
               </button>
               <button
                 onClick={handleCancel}
                 disabled={isCancelling}
-                className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                className="rounded-lg bg-red-600 min-h-8 px-3 py-1 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
               >
                 {isCancelling ? "Cancelling..." : "Cancel Order"}
               </button>
@@ -669,14 +669,14 @@ function OrderDetailPageContent() {
             <div className="mt-4 flex justify-end gap-3">
               <button
                 onClick={() => setShowPaymentModal(false)}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="rounded-lg border border-gray-300 min-h-8 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
               >
                 Cancel
               </button>
               <button
                 onClick={handlePaymentStatusUpdate}
                 disabled={isUpdatingPayment}
-                className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+                className="rounded-lg bg-brand-500 min-h-8 px-3 py-1 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
               >
                 {isUpdatingPayment ? "Updating..." : "Update Payment"}
               </button>
