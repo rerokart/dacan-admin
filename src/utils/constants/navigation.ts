@@ -27,7 +27,40 @@ export interface NavItem {
   permission?: string | string[];
   /** Only rendered for a Super Admin, regardless of `permission` (used for leftover template/demo pages). */
   superOnly?: boolean;
+  /** Other pages that keep this link highlighted. */
+  activePaths?: string[];
 }
+
+// =============================================================================
+// SETTINGS PAGE
+// =============================================================================
+
+/** The store settings, grouped. Shown beside each of these pages; all need `settings.view`. */
+export const SETTINGS_GROUPS: { title: string; items: { name: string; path: string }[] }[] = [
+  {
+    title: "Billing",
+    items: [
+      { name: "Tax", path: ROUTES.SETTINGS_TAX },
+      { name: "Invoice", path: ROUTES.SETTINGS_INVOICE },
+      { name: "Returns", path: ROUTES.SETTINGS_RETURNS },
+    ],
+  },
+  {
+    title: "Products",
+    items: [
+      { name: "Specifications", path: ROUTES.SETTINGS_PRODUCT_SPECS },
+      { name: "Labels", path: ROUTES.SETTINGS_LABELS },
+    ],
+  },
+  {
+    title: "Stock",
+    items: [{ name: "Inventory", path: ROUTES.SETTINGS_INVENTORY }],
+  },
+];
+
+export const SETTINGS_PATHS: string[] = SETTINGS_GROUPS.flatMap((group) =>
+  group.items.map((item) => item.path)
+);
 
 // =============================================================================
 // MAIN NAVIGATION ITEMS
@@ -128,25 +161,6 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
       { name: "All Banners", path: ROUTES.BANNERS },
     ],
   },
-  {
-    icon: "LockIcon",
-    name: "Settings",
-    // Each link is only visible to an admin who could actually use it.
-    permission: ["admin_access.view", "audit_log.view", "settings.view"],
-    subItems: [
-      {
-        name: "Admin Access",
-        path: ROUTES.SETTINGS_ADMIN_ACCESS,
-        permission: ["admin_access.view", "audit_log.view"],
-      },
-      { name: "Tax", path: ROUTES.SETTINGS_TAX, permission: "settings.view" },
-      { name: "Inventory", path: ROUTES.SETTINGS_INVENTORY, permission: "settings.view" },
-      { name: "Product specifications", path: ROUTES.SETTINGS_PRODUCT_SPECS, permission: "settings.view" },
-      { name: "Labels", path: ROUTES.SETTINGS_LABELS, permission: "settings.view" },
-      { name: "Invoice", path: ROUTES.SETTINGS_INVOICE, permission: "settings.view" },
-      { name: "Returns", path: ROUTES.SETTINGS_RETURNS, permission: "settings.view" },
-    ],
-  },
 ];
 
 // =============================================================================
@@ -154,6 +168,19 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
 // =============================================================================
 
 export const OTHER_NAV_ITEMS: NavItem[] = [
+  {
+    icon: "LockIcon",
+    name: "Admin",
+    path: ROUTES.SETTINGS_ADMIN_ACCESS,
+    permission: ["admin_access.view", "audit_log.view"],
+  },
+  {
+    icon: "PlugInIcon",
+    name: "Settings",
+    path: ROUTES.SETTINGS_TAX,
+    permission: "settings.view",
+    activePaths: SETTINGS_PATHS,
+  },
   {
     icon: "UserCircleIcon",
     name: "Profile",
