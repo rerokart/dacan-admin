@@ -17,7 +17,7 @@ import {
 
 type UseScanSearchOptions = {
   /** Adds the product (or its variant); answers which loose line's box took the cursor */
-  onAdd: (product: POSProduct, variantId?: string) => { focusLineId: string | null };
+  onAdd: (product: POSProduct, variantId?: string) => { focusLineId: string | null; locked?: boolean };
   inputRef: React.RefObject<HTMLInputElement | null>;
 };
 

@@ -126,7 +126,7 @@ export function useQuickItems({ searchEmpty, lineCount, add, choose, notify }: U
     [queryClient, add, choose, notify]
   );
 
-  // The result list's star and "Pin size".
+  // The result list's star and "Pin".
   const togglePin = useCallback(
     (product: POSProduct, variant?: POSVariant) => {
       const pin = pinFor(product, variant);

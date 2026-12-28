@@ -27,7 +27,7 @@ type SearchDropdownProps = {
   onPick: (product: POSProduct, variantId?: string) => void;
   /** The pointer on a sellable chip makes it the active one */
   onHoverChip?: (index: number, chip: number) => void;
-  /** Quick items: whether the product (variantId null) or one size is pinned, and the star / "Pin size" */
+  /** Quick items: whether the product (variantId null) or one size is pinned, and the star / "Pin" */
   isPinned?: (productId: string, variantId: string | null) => boolean;
   onTogglePin?: (product: POSProduct, variant?: POSVariant) => void;
 };
@@ -262,7 +262,7 @@ function PinButton({ pinned, name, onToggle }: { pinned: boolean; name: string; 
   );
 }
 
-/** "Pin size · 4 inch" at the end of the chips: pins (or unpins) the active chip, named on the button. */
+/** "Pin · 4 inch" at the end of the chips: pins (or unpins) the active chip, named on the button. */
 function PinSizeButton({
   variant,
   pinned,
@@ -278,7 +278,7 @@ function PinSizeButton({
       tabIndex={-1}
       disabled={!variant}
       aria-pressed={variant ? pinned : undefined}
-      title={variant ? undefined : "Pick a size first"}
+      title={variant ? undefined : "Pick an option first"}
       onClick={(e) => {
         e.stopPropagation();
         if (variant) onToggle(variant);
@@ -288,7 +288,7 @@ function PinSizeButton({
       }`}
     >
       <StarGlyph filled={pinned} />
-      <span>{pinned ? "Unpin size" : "Pin size"}</span>
+      <span>{pinned ? "Unpin" : "Pin"}</span>
       {variant && (
         <span className="max-w-[12rem] truncate font-normal text-pos-muted">
           <span aria-hidden="true">· </span>

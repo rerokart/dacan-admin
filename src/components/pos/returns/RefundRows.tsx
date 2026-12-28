@@ -4,7 +4,7 @@ import React from "react";
 import type { RefundMethod } from "@/services/posReturns.service";
 import { formatRupees2 } from "../payment/paymentMath";
 import { moneyFromText } from "../payment/saleBody";
-import { REFUND_NOTE_MAX } from "./returnMath";
+import { REFUND_NOTE_MAX, refundOverCap } from "./returnMath";
 
 /** A refund row as typed: the amount box's text and the note (UPI / card). */
 export interface RefundRowDraft {
@@ -45,6 +45,7 @@ export default function RefundRows({ rows, onChange, caps, amount, disabled = fa
       </p>
       {rows.map((row, index) => {
         const value = moneyFromText(row.amountText);
+        const over = refundOverCap(row.method, value, caps[row.method]);
         return (
           <div
             key={row.method}
@@ -58,12 +59,17 @@ export default function RefundRows({ rows, onChange, caps, amount, disabled = fa
                 value={row.amountText}
                 disabled={disabled}
                 onChange={(e) => setRow(index, { amountText: e.target.value })}
-                className="h-9 w-32 rounded-lg border border-gray-300 px-2 text-right text-sm tabular-nums disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                aria-invalid={over ? true : undefined}
+                className={`h-9 w-32 rounded-lg border px-2 text-right text-sm tabular-nums disabled:opacity-50 dark:bg-gray-900 dark:text-white/90 ${
+                  over ? "border-red-500" : "border-gray-300 dark:border-gray-700"
+                }`}
               />
-              <p className="mt-1 text-xs text-gray-500">Up to {formatRupees2(caps[row.method])}</p>
+              <p role={over ? "alert" : undefined} className={`mt-1 max-w-[16rem] text-xs ${over ? "text-red-600 dark:text-red-400" : "text-gray-500"}`}>
+                {over ?? `Up to ${formatRupees2(caps[row.method])}`}
+              </p>
             </div>
             {row.method === "cash" ? (
-              <p className="pt-1 text-xl font-bold text-green-700 dark:text-green-400">
+              <p className={`pt-1 text-xl font-bold ${over ? "text-gray-400 line-through" : "text-green-700 dark:text-green-400"}`}>
                 Give back {value !== null ? formatRupees2(value) : "—"}
               </p>
             ) : (

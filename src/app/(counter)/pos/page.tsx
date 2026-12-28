@@ -40,6 +40,7 @@ import ShortcutBar from "@/components/pos/counter/ShortcutBar";
 import { lessStep, type BarAction } from "@/components/pos/counter/shortcuts";
 import { usePosShortcuts, type ShortcutContext, type ShortcutHandlers } from "@/components/pos/counter/usePosShortcuts";
 import { useLeaveGuard } from "@/components/pos/counter/useLeaveGuard";
+import { LOCKED_BILL_MESSAGE } from "@/components/pos/counter/leaveRules";
 import { useScanCapture } from "@/components/pos/counter/useScanCapture";
 import { HELD_FULL_NOTE, heldScanNote } from "@/components/pos/counter/heldScans";
 import QuickItemsPanel from "@/components/pos/quick/QuickItemsPanel";
@@ -110,7 +111,7 @@ function POSPageContent() {
     clearCart,
     totals,
     quoteStatus,
-  } = usePOSCart();
+  } = usePOSCart({ isLocked: useCallback(() => pendingSaleRef.current !== null, []) });
   // The bill row picked with a click or the arrows (Del removes it). A removed line just stops
   // matching any row.
   const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
@@ -197,7 +198,7 @@ function POSPageContent() {
     searchInputRef.current?.focus();
   }, [clearCart, notifyScan, setPending]);
   // Clear bill asks first when the bill has lines ("Clear this bill? Its lines will be lost.").
-  const { askClear } = useClearBill(cart.length > 0, handleClearCart);
+  const { askClear } = useClearBill(cart.length > 0, handleClearCart, salePending);
 
   // Change and the payment checks use only the server quote's total.
   const quotedTotal = totals.canCharge ? totals.total : null;
@@ -298,7 +299,7 @@ function POSPageContent() {
 
   // Leaving with lines asks first (top bar links, the GSTIN link, reload or close). The done screen's
   // bill is already saved, so it doesn't ask there.
-  const { confirmLeave } = useLeaveGuard(cart.length > 0 && !doneBill);
+  const { confirmLeave } = useLeaveGuard(cart.length > 0 && !doneBill, salePending);
 
   const canCharge = can("pos.create") && chargeReason === null;
 
@@ -322,6 +323,10 @@ function POSPageContent() {
   const lineOf = (context: ShortcutContext) => cart.find((line) => line.line_id === context.target?.dataset.lineId);
   /** Removes a line and says so. From a focused row the focus goes to the next row (else the one above). */
   const removeLine = (item: POSCartItem, from: "row" | "scan") => {
+    if (pendingSaleRef.current) {
+      say(LOCKED_BILL_MESSAGE, "assertive");
+      return;
+    }
     const neighbour = rowAfterRemove(
       cart.map((line) => line.line_id),
       item.line_id
@@ -420,6 +425,11 @@ function POSPageContent() {
     <div className="flex min-h-0 flex-1 flex-col">
       <CounterTopBar adminName={admin?.full_name} online={online} confirmLeave={confirmLeave} />
       <NoInternetBanner show={!online} variant="strip" />
+      {salePending && (
+        <p role="alert" className="flex min-h-8 shrink-0 items-center bg-pos-warn-bg px-4 py-1 text-[13px] font-medium text-pos-warn-text">
+          {LOCKED_BILL_MESSAGE}
+        </p>
+      )}
       {missingGstin && (
         <p className="flex h-8 shrink-0 items-center bg-pos-warn-bg px-4 text-[13px] text-pos-warn-text">
           <span>
@@ -481,6 +491,7 @@ function POSPageContent() {
               focusRef={customerRef}
               value={{ customer: selectedCustomer, buyer }}
               onChange={(next) => {
+                if (pendingSaleRef.current) return say(LOCKED_BILL_MESSAGE, "assertive");
                 setSelectedCustomer(next.customer);
                 setBuyer(next.buyer);
               }}
@@ -491,7 +502,7 @@ function POSPageContent() {
             inputRef={couponInputRef}
             value={couponCode}
             onChange={setCouponCode}
-            disabled={cart.length === 0}
+            disabled={cart.length === 0 || salePending}
             error={totals.couponError}
             summary={summary}
           />

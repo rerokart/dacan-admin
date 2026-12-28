@@ -1,7 +1,7 @@
 // Run: pnpm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { exitHref, shouldGuardClick, CLEAR_TITLE, LEAVE_TITLE, LEAVE_DETAIL } from "./leaveRules";
+import { exitHref, shouldGuardClick, billLossDetail, CLEAR_TITLE, LEAVE_TITLE, LEAVE_DETAIL, PENDING_DETAIL } from "./leaveRules";
 
 const plain = { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false };
 
@@ -39,4 +39,10 @@ test("the leave question keeps the plan's words (title, then detail)", () => {
 
 test("Clear bill and F2 ask with the plan's words and the same detail", () => {
   assert.equal(`${CLEAR_TITLE} ${LEAVE_DETAIL}`, "Clear this bill? Its lines will be lost.");
+});
+
+test("an unanswered sale warns that it may already be saved", () => {
+  assert.equal(billLossDetail(false), LEAVE_DETAIL);
+  assert.equal(billLossDetail(true), PENDING_DETAIL);
+  assert.match(PENDING_DETAIL, /may already be saved/);
 });
