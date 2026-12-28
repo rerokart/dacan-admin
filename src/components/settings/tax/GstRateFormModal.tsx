@@ -19,7 +19,7 @@ export default function GstRateFormModal({ isOpen, onClose, rate }: Props) {
   // Remount the body per open so state resets without effects.
   if (!isOpen) return null;
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-w-md p-6 sm:p-8 m-4">
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-md p-4 sm:p-4 m-4">
       <Body key={rate?.id ?? "new"} rate={rate} onClose={onClose} />
     </Modal>
   );

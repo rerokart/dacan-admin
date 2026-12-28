@@ -56,17 +56,17 @@ function WishlistsPageContent() {
   return (
     <div>
       <PageBreadcrumb pageTitle="Wishlists" />
-      <div className="space-y-6">
+      <div className="space-y-4">
         <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
           {/* Header */}
-          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800">
+          <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-800">
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
               All Wishlists
             </h3>
           </div>
 
           {/* Search */}
-          <div className="p-6 border-b border-gray-200 dark:border-gray-800">
+          <div className="p-4 border-b border-gray-200 dark:border-gray-800">
             <div className="relative">
               <svg
                 className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400"
@@ -86,7 +86,7 @@ function WishlistsPageContent() {
                 placeholder="Search by user name or email..."
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 pl-10 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 pl-10 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
               />
             </div>
           </div>
@@ -111,25 +111,25 @@ function WishlistsPageContent() {
                   <TableRow>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       User
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Product
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Price
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Added On
                     </TableCell>
@@ -141,7 +141,7 @@ function WishlistsPageContent() {
                       key={item.id}
                       className="border-b border-gray-100 dark:border-gray-800"
                     >
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-4 py-2.5">
                         <div className="flex items-center gap-3">
                           <div className="h-10 w-10 rounded-full bg-brand-100 flex items-center justify-center overflow-hidden">
                             <span className="text-sm font-medium text-brand-600">
@@ -156,7 +156,7 @@ function WishlistsPageContent() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-4 py-2.5">
                         <div className="flex items-center gap-3">
                           <div className="h-12 w-12 overflow-hidden rounded-lg bg-gray-100">
                             <div className="flex h-12 w-12 items-center justify-center text-gray-400">
@@ -183,10 +183,10 @@ function WishlistsPageContent() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-right font-medium text-gray-900 dark:text-white">
+                      <TableCell className="px-4 py-2.5 text-right font-medium text-gray-900 dark:text-white">
                         ₹{item.product.base_price.toLocaleString()}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-gray-600 dark:text-gray-400">
+                      <TableCell className="px-4 py-2.5 text-gray-600 dark:text-gray-400">
                         {formatDate(item.added_at)}
                       </TableCell>
                     </TableRow>
@@ -198,7 +198,7 @@ function WishlistsPageContent() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-800">
+            <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-800">
               <p className="text-sm text-gray-500">
                 Page {filters.page} of {totalPages}
               </p>
@@ -208,7 +208,7 @@ function WishlistsPageContent() {
                     setFilters((prev) => ({ ...prev, page: (prev.page || 1) - 1 }))
                   }
                   disabled={(filters.page || 1) <= 1}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                 >
                   Previous
                 </button>
@@ -217,7 +217,7 @@ function WishlistsPageContent() {
                     setFilters((prev) => ({ ...prev, page: (prev.page || 1) + 1 }))
                   }
                   disabled={(filters.page || 1) >= totalPages}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                 >
                   Next
                 </button>

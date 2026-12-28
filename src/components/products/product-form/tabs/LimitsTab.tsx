@@ -6,7 +6,7 @@ import type { TabProps } from "./types";
 export default function LimitsTab({ form, set, errors }: TabProps) {
   return (
     <>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div>
           <Label htmlFor="min_order_qty">Minimum per order</Label>
           <Input

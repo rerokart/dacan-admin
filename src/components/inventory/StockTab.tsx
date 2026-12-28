@@ -18,7 +18,7 @@ import { formatQuantity } from "@/utils/quantity";
 import CorrectionModal, { type CorrectionTarget } from "./CorrectionModal";
 import StockStatusBadge from "./StockStatusBadge";
 
-const TH = "px-6 py-3 text-sm font-medium text-gray-500 dark:text-gray-400";
+const TH = "px-4 py-2.5 text-sm font-medium text-gray-500 dark:text-gray-400";
 
 export default function StockTab({ canViewHistory }: { canViewHistory: boolean }) {
   const [filters, setFilters] = useState<StockFilters>({ page: 1, limit: 10 });
@@ -44,12 +44,12 @@ export default function StockTab({ canViewHistory }: { canViewHistory: boolean }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map((stat) => (
           <div
             key={stat.label}
-            className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+            className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]"
           >
             <p className="text-sm text-gray-500">{stat.label}</p>
             <p className={`text-2xl font-semibold mt-1 ${stat.color} dark:text-white`}>
@@ -60,7 +60,7 @@ export default function StockTab({ canViewHistory }: { canViewHistory: boolean }
       </div>
 
       {overview?.total_value !== undefined && (
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+        <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
           <p className="text-sm text-gray-500">Stock value at selling price</p>
           <p className="text-3xl font-semibold text-gray-900 dark:text-white mt-1">
             {formatCurrency(overview.total_value)}
@@ -69,7 +69,7 @@ export default function StockTab({ canViewHistory }: { canViewHistory: boolean }
       )}
 
       <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-        <div className="p-6 border-b border-gray-200 dark:border-gray-800">
+        <div className="p-4 border-b border-gray-200 dark:border-gray-800">
           <div className="flex flex-col sm:flex-row gap-4">
             <form onSubmit={handleSearch} className="flex-1">
               <input
@@ -77,7 +77,7 @@ export default function StockTab({ canViewHistory }: { canViewHistory: boolean }
                 placeholder="Search by product or SKU..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
               />
             </form>
             <Select
@@ -122,12 +122,12 @@ export default function StockTab({ canViewHistory }: { canViewHistory: boolean }
                   const variantId = item.variant_id ?? item.id;
                   return (
                     <TableRow key={`${item.type}-${item.id}`} className="border-b border-gray-100 dark:border-gray-800">
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-4 py-2.5">
                         <p className="font-medium text-gray-900 dark:text-white">{item.name}</p>
                         {item.variant_info && <p className="text-sm text-gray-500">{item.variant_info}</p>}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-gray-600 dark:text-gray-400">{item.sku}</TableCell>
-                      <TableCell className="px-6 py-4 text-center">
+                      <TableCell className="px-4 py-2.5 text-gray-600 dark:text-gray-400">{item.sku}</TableCell>
+                      <TableCell className="px-4 py-2.5 text-center">
                         <span
                           className={`font-semibold ${
                             item.stock_status === "out_of_stock"
@@ -140,13 +140,13 @@ export default function StockTab({ canViewHistory }: { canViewHistory: boolean }
                           {formatQuantity(item.stock_quantity, item.unit_of_measure)}
                         </span>
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-center text-gray-600 dark:text-gray-400">
+                      <TableCell className="px-4 py-2.5 text-center text-gray-600 dark:text-gray-400">
                         {formatQuantity(item.reorder_level ?? item.low_stock_threshold ?? 0, item.unit_of_measure)}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-center">
+                      <TableCell className="px-4 py-2.5 text-center">
                         <StockStatusBadge status={item.stock_status} />
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-right">
+                      <TableCell className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-3">
                           {canViewHistory && (
                             <Link
@@ -183,7 +183,7 @@ export default function StockTab({ canViewHistory }: { canViewHistory: boolean }
         </div>
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-800">
+          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-800">
             <p className="text-sm text-gray-500">
               Page {filters.page} of {totalPages}
             </p>
@@ -191,14 +191,14 @@ export default function StockTab({ canViewHistory }: { canViewHistory: boolean }
               <button
                 onClick={() => setFilters((prev) => ({ ...prev, page: (prev.page || 1) - 1 }))}
                 disabled={(filters.page || 1) <= 1}
-                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
               >
                 Previous
               </button>
               <button
                 onClick={() => setFilters((prev) => ({ ...prev, page: (prev.page || 1) + 1 }))}
                 disabled={(filters.page || 1) >= totalPages}
-                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
               >
                 Next
               </button>

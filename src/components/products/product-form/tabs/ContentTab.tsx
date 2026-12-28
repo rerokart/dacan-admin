@@ -51,7 +51,7 @@ export default function ContentTab({
   photosNote: string;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <section aria-labelledby="product-photos-heading" className="border-b border-gray-200 pb-6 lg:col-span-2 dark:border-gray-800">
         <h3 id="product-photos-heading" className="text-base font-medium text-gray-800 dark:text-white/90">
           Product photos
@@ -97,7 +97,7 @@ export default function ContentTab({
         {baseline ? (
           <StorySection productId={baseline.id} readOnly={storyReadOnly} />
         ) : (
-          <p className="rounded-lg border border-dashed border-gray-300 px-4 py-3 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+          <p className="rounded-lg border border-dashed border-gray-300 px-3 py-1.5 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
             Save the product first to add story pictures (0, or 2 to 5, cropped 4:3).
           </p>
         )}
@@ -155,7 +155,7 @@ export default function ContentTab({
           onChange={(v) => set("warranty_available", v)}
         />
         {form.warranty_available && (
-          <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
             <div>
               <Label htmlFor="warranty_months">Months *</Label>
               <Input

@@ -12,8 +12,8 @@ import { formatQuantity } from "@/utils/quantity";
 import ArrivalFormModal from "./ArrivalFormModal";
 import Pager from "./Pager";
 
-const TH = "px-4 py-3 text-sm font-medium text-gray-500 dark:text-gray-400";
-const TD = "px-4 py-3 text-sm text-gray-600 dark:text-gray-400";
+const TH = "px-4 py-2.5 text-sm font-medium text-gray-500 dark:text-gray-400";
+const TD = "px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400";
 
 export default function ArrivalsTab() {
   const { can } = usePermissions();
@@ -58,7 +58,7 @@ export default function ArrivalsTab() {
           <Can permission="products.view_cost">
             <button
               onClick={() => setOpen(true)}
-              className="h-11 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600"
+              className="h-8 rounded-lg bg-brand-500 px-3 text-sm font-medium text-white hover:bg-brand-600"
             >
               Record arrival
             </button>
@@ -100,14 +100,14 @@ export default function ArrivalsTab() {
                 {rows.map((a) => (
                   <TableRow key={a.id} className="border-b border-gray-100 dark:border-gray-800">
                     <TableCell className={`${TD} whitespace-nowrap`}>{formatDate(a.received_on)}</TableCell>
-                    <TableCell className="px-4 py-3">
+                    <TableCell className="px-4 py-2.5">
                       <p className="text-sm font-medium text-gray-900 dark:text-white">{a.product_name}</p>
                       <p className="text-xs text-gray-500">
                         {a.variant_label ? `${a.variant_label} · ` : ""}
                         {a.sku}
                       </p>
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-center text-sm font-semibold text-gray-900 dark:text-white">
+                    <TableCell className="px-4 py-2.5 text-center text-sm font-semibold text-gray-900 dark:text-white">
                       {formatQuantity(a.quantity, a.unit_of_measure)}
                     </TableCell>
                     {showCost && (

@@ -11,8 +11,8 @@ import PermissionGuard from "@/components/auth/PermissionGuard";
 import Can from "@/components/auth/Can";
 import PrintLabelsModal from "@/components/products/labels/PrintLabelsModal";
 
-const card = "rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]";
-const cardTitle = "mb-6 text-lg font-semibold text-gray-800 dark:text-white/90";
+const card = "rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]";
+const cardTitle = "mb-4 text-lg font-semibold text-gray-800 dark:text-white/90";
 
 function EditProductPageContent() {
   const params = useParams();
@@ -55,9 +55,9 @@ function EditProductPageContent() {
   return (
     <div>
       <PageBreadcrumb pageTitle="Edit Product" />
-      <div className="space-y-6">
+      <div className="space-y-4">
         {readOnly && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-300">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-300">
             <span>This product is archived. Restore it to make changes.</span>
             <Can permission="products.delete">
               <button
@@ -78,7 +78,7 @@ function EditProductPageContent() {
               <button
                 type="button"
                 onClick={() => setPrintOpen(true)}
-                className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
               >
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />

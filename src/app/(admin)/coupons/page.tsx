@@ -80,17 +80,17 @@ function CouponsPageContent() {
   return (
     <div>
       <PageBreadcrumb pageTitle="Coupons" />
-      <div className="space-y-6">
+      <div className="space-y-4">
         <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-6 py-4 border-b border-gray-200 dark:border-gray-800">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-4 py-3 border-b border-gray-200 dark:border-gray-800">
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
               All Coupons
             </h3>
             <Can permission="coupons.create">
               <Link
                 href="/coupons/add"
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600"
               >
                 <svg
                   className="w-5 h-5"
@@ -111,7 +111,7 @@ function CouponsPageContent() {
           </div>
 
           {/* Search and Filters */}
-          <div className="p-6 border-b border-gray-200 dark:border-gray-800">
+          <div className="p-4 border-b border-gray-200 dark:border-gray-800">
             <div className="flex flex-col sm:flex-row gap-4">
               <form onSubmit={handleSearch} className="flex-1">
                 <div className="relative">
@@ -120,7 +120,7 @@ function CouponsPageContent() {
                     placeholder="Search by coupon code..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 pl-10 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 pl-10 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                   />
                   <svg
                     className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400"
@@ -172,43 +172,43 @@ function CouponsPageContent() {
                   <TableRow>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Code
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Discount
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Min Order
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Usage
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Valid Period
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Status
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Actions
                     </TableCell>
@@ -222,7 +222,7 @@ function CouponsPageContent() {
                         key={coupon.id}
                         className="border-b border-gray-100 dark:border-gray-800"
                       >
-                        <TableCell className="px-6 py-4">
+                        <TableCell className="px-4 py-2.5">
                           <div>
                             <span className="font-mono font-semibold text-gray-900 dark:text-white">
                               {coupon.code}
@@ -232,7 +232,7 @@ function CouponsPageContent() {
                             </p>
                           </div>
                         </TableCell>
-                        <TableCell className="px-6 py-4">
+                        <TableCell className="px-4 py-2.5">
                           <span className="font-medium text-gray-900 dark:text-white">
                             {coupon.discount_type === "percentage"
                               ? `${coupon.discount_value}%`
@@ -244,10 +244,10 @@ function CouponsPageContent() {
                             </p>
                           )}
                         </TableCell>
-                        <TableCell className="px-6 py-4 text-gray-600 dark:text-gray-400">
+                        <TableCell className="px-4 py-2.5 text-gray-600 dark:text-gray-400">
                           ₹{coupon.min_order_value.toLocaleString()}
                         </TableCell>
-                        <TableCell className="px-6 py-4 text-center">
+                        <TableCell className="px-4 py-2.5 text-center">
                           <span className="text-gray-900 dark:text-white">
                             {coupon.usage_count}
                           </span>
@@ -257,11 +257,11 @@ function CouponsPageContent() {
                             </span>
                           )}
                         </TableCell>
-                        <TableCell className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">
+                        <TableCell className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">
                           <p>{formatDate(coupon.valid_from)}</p>
                           <p>to {formatDate(coupon.valid_to)}</p>
                         </TableCell>
-                        <TableCell className="px-6 py-4 text-center">
+                        <TableCell className="px-4 py-2.5 text-center">
                           <Badge
                             variant="light"
                             color={status.color as "success" | "warning" | "error" | "info"}
@@ -269,7 +269,7 @@ function CouponsPageContent() {
                             {status.label}
                           </Badge>
                         </TableCell>
-                        <TableCell className="px-6 py-4 text-right">
+                        <TableCell className="px-4 py-2.5 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <Can permission="coupons.edit">
                               <Link
@@ -323,7 +323,7 @@ function CouponsPageContent() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-800">
+            <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-800">
               <p className="text-sm text-gray-500">
                 Page {filters.page} of {totalPages}
               </p>
@@ -333,7 +333,7 @@ function CouponsPageContent() {
                     setFilters((prev) => ({ ...prev, page: (prev.page || 1) - 1 }))
                   }
                   disabled={(filters.page || 1) <= 1}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                 >
                   Previous
                 </button>
@@ -342,7 +342,7 @@ function CouponsPageContent() {
                     setFilters((prev) => ({ ...prev, page: (prev.page || 1) + 1 }))
                   }
                   disabled={(filters.page || 1) >= totalPages}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                 >
                   Next
                 </button>
@@ -355,24 +355,24 @@ function CouponsPageContent() {
       {/* Delete Confirmation Modal */}
       {deleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 dark:bg-gray-900">
+          <div className="w-full max-w-md rounded-2xl bg-white p-4 dark:bg-gray-900">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
               Delete Coupon
             </h3>
             <p className="mt-2 text-gray-600 dark:text-gray-400">
               Are you sure you want to delete this coupon? This action cannot be undone.
             </p>
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-4 flex justify-end gap-3">
               <button
                 onClick={() => setDeleteId(null)}
-                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDelete}
                 disabled={isDeleting}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
               >
                 {isDeleting ? "Deleting..." : "Delete"}
               </button>

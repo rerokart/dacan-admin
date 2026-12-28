@@ -47,7 +47,7 @@ export default function HardwareSpecs({ hardware, onChange, errors, optionFields
     const id = `hw-${field.key}`;
     if (optionFields?.has(field.key)) {
       return (
-        <p className="flex h-11 items-center rounded-lg bg-gray-50 px-4 text-sm text-gray-500 dark:bg-white/[0.03] dark:text-gray-400">
+        <p className="flex h-8 items-center rounded-lg bg-gray-50 px-3 text-sm text-gray-500 dark:bg-white/[0.03] dark:text-gray-400">
           Varies by option
         </p>
       );
@@ -117,7 +117,7 @@ export default function HardwareSpecs({ hardware, onChange, errors, optionFields
   ]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {groupFields(shown, data.groups).map(({ group, fields: inGroup }) => (
         <section key={group.name}>
           <h4 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white/90">{group.name}</h4>

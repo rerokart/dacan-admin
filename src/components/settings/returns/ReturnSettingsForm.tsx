@@ -51,8 +51,8 @@ function Form({ settings }: { settings: ReturnSettings }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
-      <fieldset disabled={!canEdit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="max-w-2xl space-y-4">
+      <fieldset disabled={!canEdit} className="space-y-4">
         <div>
           <Label htmlFor="ret-window-days">Returns allowed within (days)</Label>
           <div className="flex items-center gap-3">

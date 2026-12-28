@@ -55,7 +55,7 @@ export default function ChangePasswordCard() {
   const pending = changePassword.isPending;
 
   return (
-    <div className="p-5 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-6">
+    <div className="p-4 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-4">
       <h4 className="text-lg font-semibold text-gray-800 dark:text-white/90">Change password</h4>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
         You&apos;ll stay signed in here; other devices will be signed out.
@@ -105,7 +105,7 @@ export default function ChangePasswordCard() {
           <button
             type="submit"
             disabled={pending || !admin}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {pending ? "Changing..." : "Change password"}
           </button>

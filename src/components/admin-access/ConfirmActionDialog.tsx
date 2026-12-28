@@ -34,15 +34,15 @@ export default function ConfirmActionDialog({
 }: ConfirmActionDialogProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-md m-4">
-      <div className="p-6">
+      <div className="p-4">
         <h4 className="mb-2 text-lg font-semibold text-gray-800 dark:text-white/90">{title}</h4>
-        <div className="mb-6 text-sm text-gray-500 dark:text-gray-400">{description}</div>
+        <div className="mb-4 text-sm text-gray-500 dark:text-gray-400">{description}</div>
         <div className="flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
             disabled={isLoading}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
           >
             {cancelLabel}
           </button>

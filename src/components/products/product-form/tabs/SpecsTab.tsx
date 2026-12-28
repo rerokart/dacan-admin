@@ -10,7 +10,7 @@ export default function SpecsTab({
   savedSpecKeys,
 }: TabProps & { optionFields?: Set<string>; savedSpecKeys?: readonly string[] }) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <div>
         <h3 className="mb-1 text-base font-semibold text-gray-800 dark:text-white/90">Hardware specifications</h3>
         <p className="mb-4 text-sm text-gray-500">

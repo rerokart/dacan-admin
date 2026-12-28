@@ -37,7 +37,7 @@ function Toggle({
     >
       <span
         className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-          checked ? "translate-x-5" : "translate-x-0"
+          checked ? "translate-x-5 dark:bg-gray-900" : "translate-x-0"
         }`}
       />
     </button>
@@ -56,7 +56,7 @@ function SettingRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-6">
+    <div className="flex items-start justify-between gap-4">
       <div>
         <label htmlFor={htmlFor} className="text-sm font-medium text-gray-800 dark:text-white/90">
           {title}
@@ -141,9 +141,9 @@ function GeneralForm({ settings }: { settings: TaxSettings }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
+    <form onSubmit={handleSubmit} className="max-w-2xl space-y-4">
       {/* Read-only for admins without settings.edit */}
-      <fieldset disabled={!can("settings.edit")} className="space-y-6">
+      <fieldset disabled={!can("settings.edit")} className="space-y-4">
       <div>
         <Label htmlFor="tax-gstin">GSTIN</Label>
         <Input
@@ -183,7 +183,7 @@ function GeneralForm({ settings }: { settings: TaxSettings }) {
         <Toggle id="tax-include" checked={pricesIncludeGst} onChange={togglePricesIncludeGst} />
       </SettingRow>
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="tax-default-rate">Default GST rate</Label>
           <Select

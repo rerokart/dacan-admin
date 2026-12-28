@@ -42,12 +42,12 @@ const CHANNELS: { key: "show_on_app" | "show_on_web" | "show_in_pos"; label: str
 const iconBtn =
   "rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200";
 const cancelBtn =
-  "rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800";
+  "rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800";
 
 function Modal({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 dark:bg-gray-900">
+      <div className="w-full max-w-md rounded-2xl bg-white p-4 dark:bg-gray-900">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h3>
         {children}
       </div>
@@ -114,7 +114,7 @@ function ArchiveDialog({
           </div>
         )
       )}
-      <div className="mt-6 flex justify-end gap-3">
+      <div className="mt-4 flex justify-end gap-3">
         <button onClick={onClose} className={cancelBtn}>
           Cancel
         </button>
@@ -127,7 +127,7 @@ function ArchiveDialog({
               )
             }
             disabled={isPending || isLoading || (needsTarget && !target)}
-            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+            className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
           >
             {isPending ? "Archiving..." : "Archive"}
           </button>
@@ -181,7 +181,7 @@ function CategoriesPageContent() {
     return (
       <React.Fragment key={category.id}>
         <TableRow className="border-b border-gray-100 dark:border-gray-800">
-          <TableCell className="px-6 py-4">
+          <TableCell className="px-4 py-2.5">
             <div className="flex items-center gap-3" style={{ paddingLeft: `${depth * 24}px` }}>
               {hasChildren ? (
                 <button
@@ -220,12 +220,12 @@ function CategoriesPageContent() {
               </div>
             </div>
           </TableCell>
-          <TableCell className="px-6 py-4 text-center text-gray-600 dark:text-gray-400">
+          <TableCell className="px-4 py-2.5 text-center text-gray-600 dark:text-gray-400">
             <span title="in stock / total">
               {category.product_count ?? 0} / {category.total_product_count ?? 0}
             </span>
           </TableCell>
-          <TableCell className="px-6 py-4 text-center">
+          <TableCell className="px-4 py-2.5 text-center">
             <Badge variant="light" color={badge.color}>
               {badge.label}
             </Badge>
@@ -233,7 +233,7 @@ function CategoriesPageContent() {
               <p className="mt-1 text-xs text-gray-500">Hidden by parent</p>
             )}
           </TableCell>
-          <TableCell className="px-6 py-4 text-center">
+          <TableCell className="px-4 py-2.5 text-center">
             <div className="flex justify-center gap-1">
               {CHANNELS.map((ch) => (
                 <span
@@ -249,7 +249,7 @@ function CategoriesPageContent() {
               ))}
             </div>
           </TableCell>
-          <TableCell className="px-6 py-4 text-right">
+          <TableCell className="px-4 py-2.5 text-right">
             <div className="flex items-center justify-end gap-1">
               <Can permission="categories.edit">
                 <Link href={`/categories/${category.id}/edit`} className={iconBtn} title="Edit">
@@ -293,15 +293,15 @@ function CategoriesPageContent() {
   return (
     <div>
       <PageBreadcrumb pageTitle="Categories" />
-      <div className="space-y-6">
+      <div className="space-y-4">
         <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-6 py-4 border-b border-gray-200 dark:border-gray-800">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-4 py-3 border-b border-gray-200 dark:border-gray-800">
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">All Categories</h3>
             <Can permission="categories.create">
               <Link
                 href="/categories/add"
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -312,7 +312,7 @@ function CategoriesPageContent() {
           </div>
 
           {/* Search + archived toggle */}
-          <div className="flex flex-col gap-4 p-6 border-b border-gray-200 dark:border-gray-800 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-4 p-4 border-b border-gray-200 dark:border-gray-800 sm:flex-row sm:items-center">
             <div className="relative max-w-md flex-1">
               <svg
                 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
@@ -327,7 +327,7 @@ function CategoriesPageContent() {
                 placeholder="Search by name or code..."
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                className="w-full rounded-lg border border-gray-300 bg-white py-1.5 pl-10 pr-4 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
               />
             </div>
             <Checkbox
@@ -354,19 +354,19 @@ function CategoriesPageContent() {
               <Table>
                 <TableHeader className="border-b border-gray-200 dark:border-gray-800">
                   <TableRow>
-                    <TableCell isHeader className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                    <TableCell isHeader className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                       Category
                     </TableCell>
-                    <TableCell isHeader className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400">
+                    <TableCell isHeader className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400">
                       Products
                     </TableCell>
-                    <TableCell isHeader className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400">
+                    <TableCell isHeader className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400">
                       Status
                     </TableCell>
-                    <TableCell isHeader className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400">
+                    <TableCell isHeader className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400">
                       Channels
                     </TableCell>
-                    <TableCell isHeader className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400">
+                    <TableCell isHeader className="px-4 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400">
                       Actions
                     </TableCell>
                   </TableRow>
@@ -392,14 +392,14 @@ function CategoriesPageContent() {
             The category comes back as <strong>Inactive</strong>. Set it to Active when it is ready
             for customers.
           </p>
-          <div className="mt-6 flex justify-end gap-3">
+          <div className="mt-4 flex justify-end gap-3">
             <button onClick={() => setRestoreTarget(null)} className={cancelBtn}>
               Cancel
             </button>
             <button
               onClick={() => restoreCategory(restoreTarget.id, { onSuccess: () => setRestoreTarget(null) })}
               disabled={isRestoring}
-              className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+              className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
             >
               {isRestoring ? "Restoring..." : "Restore"}
             </button>

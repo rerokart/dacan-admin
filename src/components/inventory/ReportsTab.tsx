@@ -65,7 +65,7 @@ function ReportCard({ report }: { report: ReportDef }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+      className="flex flex-col rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]"
     >
       <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">{report.title}</h3>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{report.description}</p>
@@ -96,7 +96,7 @@ function ReportCard({ report }: { report: ReportDef }) {
         <button
           type="submit"
           disabled={missing || busy}
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
         >
           {busy && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
           {busy ? "Preparing..." : "Download Excel"}

@@ -25,7 +25,7 @@ export default function SessionsCard() {
   };
 
   return (
-    <div className="p-5 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-6">
+    <div className="p-4 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h4 className="text-lg font-semibold text-gray-800 dark:text-white/90">
           Active sessions
@@ -34,7 +34,7 @@ export default function SessionsCard() {
           type="button"
           onClick={handleLogoutAll}
           disabled={logoutAll.isPending}
-          className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-error-500 px-4 py-2.5 text-sm font-medium text-error-500 transition hover:bg-error-50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-error-500/10"
+          className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-error-500 px-3 py-1.5 text-sm font-medium text-error-500 transition hover:bg-error-50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-error-500/10"
         >
           {logoutAll.isPending ? "Logging out..." : "Log out all devices"}
         </button>
@@ -56,7 +56,7 @@ export default function SessionsCard() {
             {sessions.map((session) => (
               <div
                 key={session.id}
-                className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
                   <div className="flex items-center gap-2">

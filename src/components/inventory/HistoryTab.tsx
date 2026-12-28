@@ -15,7 +15,7 @@ import Pager from "./Pager";
 import VariantPicker from "./VariantPicker";
 import { MOVEMENT_REASON_LABELS, SUB_REASON_LABELS } from "./inventoryTabs";
 
-const TH = "px-4 py-3 text-sm font-medium text-gray-500 dark:text-gray-400";
+const TH = "px-4 py-2.5 text-sm font-medium text-gray-500 dark:text-gray-400";
 const FILTER_KEYS = ["variant_id", "reason_type", "date_from", "date_to", "admin_id"] as const;
 type FilterKey = (typeof FILTER_KEYS)[number];
 
@@ -72,7 +72,7 @@ export default function HistoryTab() {
         <div>
           <Label htmlFor="hist-variant">Product or variant</Label>
           {filters.variant_id ? (
-            <div className="flex h-11 items-center justify-between gap-2 rounded-lg border border-gray-300 px-4 text-sm dark:border-gray-700 dark:text-white/90">
+            <div className="flex h-8 items-center justify-between gap-2 rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-700 dark:text-white/90">
               <span className="truncate">{pickedLabel || "One item"}</span>
               <button
                 type="button"
@@ -163,36 +163,36 @@ export default function HistoryTab() {
               <TableBody>
                 {rows.map((m) => (
                   <TableRow key={m.id} className="border-b border-gray-100 dark:border-gray-800">
-                    <TableCell className="whitespace-nowrap px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
+                    <TableCell className="whitespace-nowrap px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">
                       {formatDate(m.created_at, "datetime")}
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{m.sku ?? "-"}</TableCell>
-                    <TableCell className="px-4 py-3">
+                    <TableCell className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">{m.sku ?? "-"}</TableCell>
+                    <TableCell className="px-4 py-2.5">
                       <p className="text-sm font-medium text-gray-900 dark:text-white">{m.product_name}</p>
                       {m.variant_label && <p className="text-xs text-gray-500">{m.variant_label}</p>}
                     </TableCell>
                     <TableCell
-                      className={`px-4 py-3 text-center text-sm font-semibold ${
+                      className={`px-4 py-2.5 text-center text-sm font-semibold ${
                         m.quantity_change < 0 ? "text-red-600" : "text-green-600"
                       }`}
                     >
                       {signedQuantity(m.quantity_change, m.unit_of_measure)}
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-center text-sm text-gray-600 dark:text-gray-400">
+                    <TableCell className="px-4 py-2.5 text-center text-sm text-gray-600 dark:text-gray-400">
                       {formatQuantity(m.quantity_before, m.unit_of_measure)}
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-center text-sm text-gray-900 dark:text-white">
+                    <TableCell className="px-4 py-2.5 text-center text-sm text-gray-900 dark:text-white">
                       {formatQuantity(m.quantity_after, m.unit_of_measure)}
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                    <TableCell className="px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300">
                       {MOVEMENT_REASON_LABELS[m.reason_type] ?? m.reason_type}
                       {m.sub_reason ? ` (${SUB_REASON_LABELS[m.sub_reason] ?? m.sub_reason})` : ""}
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{m.admin?.name ?? "System"}</TableCell>
-                    <TableCell className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
+                    <TableCell className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">{m.admin?.name ?? "System"}</TableCell>
+                    <TableCell className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">
                       {m.order_id ? m.order_id.slice(0, 8) : "-"}
                     </TableCell>
-                    <TableCell className="max-w-[220px] px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{m.note ?? "-"}</TableCell>
+                    <TableCell className="max-w-[220px] px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">{m.note ?? "-"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

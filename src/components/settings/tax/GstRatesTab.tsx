@@ -71,16 +71,16 @@ export default function GstRatesTab() {
             <TableBody>
               {sorted.map((rate) => (
                 <TableRow key={rate.id} className="border-b border-gray-100 dark:border-gray-800">
-                  <TableCell className="px-6 py-4 font-medium text-gray-900 dark:text-white">
+                  <TableCell className="px-4 py-2.5 font-medium text-gray-900 dark:text-white">
                     {formatRate(rate.rate)}
                   </TableCell>
-                  <TableCell className="px-6 py-4 text-gray-600 dark:text-gray-400">{rate.label}</TableCell>
-                  <TableCell className="px-6 py-4 text-center">
+                  <TableCell className="px-4 py-2.5 text-gray-600 dark:text-gray-400">{rate.label}</TableCell>
+                  <TableCell className="px-4 py-2.5 text-center">
                     <Badge variant="light" color={rate.is_active ? "success" : "warning"}>
                       {rate.is_active ? "Active" : "Inactive"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="px-6 py-4 text-right">
+                  <TableCell className="px-4 py-2.5 text-right">
                     <Can permission="settings.edit">
                       <div className="flex items-center justify-end gap-1">
                         <button

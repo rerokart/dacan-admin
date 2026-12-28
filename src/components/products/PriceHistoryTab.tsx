@@ -27,8 +27,8 @@ const PERCENT_FIELDS: readonly PriceHistoryField[] = [
   "quarterly_discount",
 ];
 
-const th = "px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400";
-const td = "px-3 py-3 text-sm text-gray-700 dark:text-gray-300";
+const th = "px-3 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400";
+const td = "px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300";
 const pageButton =
   "rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 disabled:opacity-40 dark:text-gray-300 dark:ring-gray-700 dark:hover:bg-white/[0.03]";
 

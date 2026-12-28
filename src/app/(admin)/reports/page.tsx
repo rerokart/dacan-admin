@@ -72,9 +72,9 @@ function ReportsPageContent() {
   return (
     <div>
       <PageBreadcrumb pageTitle="Reports & Analytics" />
-      <div className="space-y-6">
+      <div className="space-y-4">
         {/* Date Range Selector */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+        <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
               Sales Report
@@ -107,7 +107,7 @@ function ReportsPageContent() {
                   type="date"
                   value={customRange.start}
                   onChange={(e) => setCustomRange((prev) => ({ ...prev, start: e.target.value }))}
-                  className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
               <div>
@@ -118,7 +118,7 @@ function ReportsPageContent() {
                   type="date"
                   value={customRange.end}
                   onChange={(e) => setCustomRange((prev) => ({ ...prev, end: e.target.value }))}
-                  className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
             </div>
@@ -136,7 +136,7 @@ function ReportsPageContent() {
         ) : analytics ? (
           <>
             {/* Summary Cards */}
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <SummaryCard
                 title="Total Revenue"
                 value={formatCurrency(analytics.summary.total_revenue)}
@@ -170,9 +170,9 @@ function ReportsPageContent() {
             </div>
 
             {/* Charts Row */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {/* Sales Trend Chart */}
-              <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+              <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
                 <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90 mb-4">
                   Revenue Trend
                 </h3>
@@ -213,7 +213,7 @@ function ReportsPageContent() {
               </div>
 
               {/* Orders Trend Chart */}
-              <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+              <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
                 <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90 mb-4">
                   Orders Trend
                 </h3>
@@ -251,9 +251,9 @@ function ReportsPageContent() {
             </div>
 
             {/* Bottom Row */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               {/* Sales by Category */}
-              <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+              <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
                 <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90 mb-4">
                   Sales by Category
                 </h3>
@@ -306,7 +306,7 @@ function ReportsPageContent() {
 
               {/* Top Products */}
               <div className="lg:col-span-2 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-                <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800">
+                <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-800">
                   <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
                     Top Selling Products
                   </h3>
@@ -315,13 +315,13 @@ function ReportsPageContent() {
                   <Table>
                     <TableHeader className="border-b border-gray-200 dark:border-gray-800">
                       <TableRow>
-                        <TableCell isHeader className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                        <TableCell isHeader className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                           Product
                         </TableCell>
-                        <TableCell isHeader className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400">
+                        <TableCell isHeader className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400">
                           Qty Sold
                         </TableCell>
-                        <TableCell isHeader className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400">
+                        <TableCell isHeader className="px-4 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400">
                           Revenue
                         </TableCell>
                       </TableRow>
@@ -329,7 +329,7 @@ function ReportsPageContent() {
                     <TableBody>
                       {analytics.top_products.map((product, index) => (
                         <TableRow key={`${product.product_name}-${index}`} className="border-b border-gray-100 dark:border-gray-800">
-                          <TableCell className="px-6 py-4">
+                          <TableCell className="px-4 py-2.5">
                             <div className="flex items-center gap-3">
                               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-sm font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">
                                 {index + 1}
@@ -339,10 +339,10 @@ function ReportsPageContent() {
                               </p>
                             </div>
                           </TableCell>
-                          <TableCell className="px-6 py-4 text-center text-gray-600 dark:text-gray-400">
+                          <TableCell className="px-4 py-2.5 text-center text-gray-600 dark:text-gray-400">
                             {formatNumber(product.quantity_sold)}
                           </TableCell>
-                          <TableCell className="px-6 py-4 text-right font-medium text-gray-900 dark:text-white">
+                          <TableCell className="px-4 py-2.5 text-right font-medium text-gray-900 dark:text-white">
                             {formatCurrency(product.revenue)}
                           </TableCell>
                         </TableRow>
@@ -388,7 +388,7 @@ function SummaryCard({ title, value, change, icon, color }: SummaryCardProps) {
   };
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+    <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
       <div className="flex items-center justify-between">
         <div className={`rounded-xl p-3 ${colorClasses[color]}`}>
           {icon}

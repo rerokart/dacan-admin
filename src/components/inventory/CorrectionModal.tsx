@@ -29,7 +29,7 @@ export default function CorrectionModal({ target, onClose }: Props) {
   // Remount the body per open so state resets without effects.
   if (!target) return null;
   return (
-    <Modal isOpen onClose={onClose} className="max-w-md p-6 sm:p-8 m-4">
+    <Modal isOpen onClose={onClose} className="max-w-md p-4 sm:p-4 m-4">
       <Body key={`${target.product_id}-${target.variant_id}`} target={target} onClose={onClose} />
     </Modal>
   );
@@ -91,7 +91,7 @@ function Body({ target, onClose }: { target: CorrectionTarget; onClose: () => vo
         <p className="mt-1 text-sm text-gray-500">{target.name}</p>
       </div>
 
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-4">
         <div>
           <p className="text-sm text-gray-500">Current stock</p>
           <p className="text-2xl font-semibold text-gray-900 dark:text-white">{formatQuantity(target.current_stock, unit)}</p>
@@ -143,14 +143,14 @@ function Body({ target, onClose }: { target: CorrectionTarget; onClose: () => vo
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+          className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isPending || invalid}
-          className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+          className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
         >
           {isPending ? "Saving..." : "Correct stock"}
         </button>

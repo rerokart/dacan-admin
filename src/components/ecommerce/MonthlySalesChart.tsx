@@ -16,7 +16,7 @@ const ReactApexChart = dynamic(() => import("react-apexcharts"), {
 function MonthlySalesChartContent() {
   const { data: sales, isLoading, isError, error } = useSalesChart();
   const options: ApexOptions = {
-    colors: ["#465fff"],
+    colors: ["var(--color-brand-500)"],
     chart: {
       fontFamily: "inherit",
       type: "bar",
@@ -98,7 +98,7 @@ function MonthlySalesChartContent() {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white px-5 pt-5 dark:border-gray-800 dark:bg-white/[0.03] sm:px-6 sm:pt-6">
+    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pt-5 dark:border-gray-800 dark:bg-white/[0.03] sm:px-4 sm:pt-6">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
           Monthly Sales

@@ -45,7 +45,7 @@ export default function AdminLayout({
           </svg>
         </button>
         {/* Page Content */}
-        <div className="p-4 pt-16 mx-auto max-w-(--breakpoint-2xl) md:p-5 md:pt-16 lg:pt-5">{children}</div>
+        <div className="p-4 pt-16 mx-auto max-w-(--breakpoint-2xl) md:p-4 md:pt-16 lg:pt-5">{children}</div>
       </div>
     </div>
   );

@@ -8,13 +8,13 @@ import { GROUP_MAX } from "@/utils/specFields";
 import { NEW_GROUP } from "./fieldForm";
 
 export const inputClass =
-  "h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
+  "h-8 w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 export const smallButton =
   "rounded-md px-2 py-1 text-xs text-gray-500 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-800";
 export const primaryButton =
-  "rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50";
+  "rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50";
 export const secondaryButton =
-  "rounded-lg px-4 py-2.5 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 disabled:opacity-50 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]";
+  "rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 disabled:opacity-50 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]";
 
 /** A dialog of this screen. Mount it only while open, so it starts fresh each time. */
 export function DialogFrame({
@@ -27,7 +27,7 @@ export function DialogFrame({
   children: React.ReactNode;
 }) {
   return (
-    <Modal isOpen onClose={onClose} className="m-4 max-w-lg p-6 sm:p-8">
+    <Modal isOpen onClose={onClose} className="m-4 max-w-lg p-4 sm:p-4">
       <h3 className="mb-5 pr-12 text-lg font-semibold text-gray-800 dark:text-white/90">{title}</h3>
       {children}
     </Modal>

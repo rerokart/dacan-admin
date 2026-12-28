@@ -28,7 +28,7 @@ export default function CropModal(props: CropModalProps) {
   );
   if (!mounted) return null;
   return createPortal(
-    <Modal isOpen onClose={props.onCancel} className="m-4 max-w-2xl p-5 sm:p-6">
+    <Modal isOpen onClose={props.onCancel} className="m-4 max-w-2xl p-4 sm:p-4">
       <CropBody {...props} />
     </Modal>,
     document.body
@@ -128,7 +128,7 @@ function CropBody({ file, aspect, kind, progress, onCancel, onDone }: CropModalP
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg px-4 py-2.5 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
+          className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
         >
           {progress ? "Skip" : "Cancel"}
         </button>
@@ -136,7 +136,7 @@ function CropBody({ file, aspect, kind, progress, onCancel, onDone }: CropModalP
           type="button"
           onClick={use}
           disabled={!area || tooSmall || busy}
-          className="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+          className="rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
         >
           {busy ? "Preparing..." : "Use picture"}
         </button>

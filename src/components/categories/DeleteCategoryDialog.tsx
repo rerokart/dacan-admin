@@ -5,7 +5,7 @@ import { useCategory, useDeleteCategory } from "@/hooks/useCategories";
 import type { Category } from "@/services/category.service";
 
 const cancelBtn =
-  "rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800";
+  "rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800";
 
 /**
  * Delete confirmation. The list's own counts only cover Active products and
@@ -29,7 +29,7 @@ export default function DeleteCategoryDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 dark:bg-gray-900">
+      <div className="w-full max-w-md rounded-2xl bg-white p-4 dark:bg-gray-900">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Delete Category</h3>
         {isLoading ? (
           <div className="mt-4 h-6 w-6 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
@@ -47,7 +47,7 @@ export default function DeleteCategoryDialog({
             hide a category, archive it instead.
           </p>
         )}
-        <div className="mt-6 flex justify-end gap-3">
+        <div className="mt-4 flex justify-end gap-3">
           <button onClick={onClose} className={cancelBtn}>
             Cancel
           </button>
@@ -55,7 +55,7 @@ export default function DeleteCategoryDialog({
             <button
               onClick={() => deleteCategory(category.id, { onSuccess: onClose })}
               disabled={isPending}
-              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
             >
               {isPending ? "Deleting..." : "Delete"}
             </button>

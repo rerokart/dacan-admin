@@ -33,7 +33,7 @@ export default function PermissionGuard({ permission, children }: PermissionGuar
     const canSeeDashboard = isSuper || permissions.has("analytics.view");
 
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white px-6 py-24 text-center dark:border-gray-800 dark:bg-white/[0.03]">
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white px-4 py-24 text-center dark:border-gray-800 dark:bg-white/[0.03]">
         <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
           Access denied
         </h2>
@@ -42,7 +42,7 @@ export default function PermissionGuard({ permission, children }: PermissionGuar
         </p>
         <Link
           href={canSeeDashboard ? ROUTES.DASHBOARD : ROUTES.PROFILE}
-          className="mt-6 inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600"
+          className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600"
         >
           {canSeeDashboard ? "Go to Dashboard" : "Go to Profile"}
         </Link>

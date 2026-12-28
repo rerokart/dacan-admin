@@ -211,7 +211,7 @@ export default function AuditLogTab() {
               type="button"
               onClick={() => verifyAudit.mutate()}
               disabled={verifyAudit.isPending}
-              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.03]"
+              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.03]"
             >
               {verifyAudit.isPending ? "Verifying..." : "Verify integrity"}
             </button>
@@ -221,7 +221,7 @@ export default function AuditLogTab() {
               type="button"
               onClick={handleExport}
               disabled={exportAudit.isPending}
-              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <DownloadIcon className="h-4 w-4" />
               {exportAudit.isPending ? "Exporting..." : "Export CSV"}
@@ -261,25 +261,25 @@ export default function AuditLogTab() {
           <table className="min-w-full border-collapse">
             <thead>
               <tr className="border-b border-gray-200 dark:border-gray-800">
-                <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                <th className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                   Time
                 </th>
-                <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                <th className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                   Actor
                 </th>
-                <th className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400">
+                <th className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400">
                   Category
                 </th>
-                <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                <th className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                   Action
                 </th>
-                <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                <th className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                   Area
                 </th>
-                <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                <th className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                   Record
                 </th>
-                <th className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400" />
+                <th className="px-4 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400" />
               </tr>
             </thead>
             <tbody>
@@ -292,13 +292,13 @@ export default function AuditLogTab() {
                       className="cursor-pointer border-b border-gray-100 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-white/[0.03]"
                       onClick={() => toggleExpanded(id)}
                     >
-                      <td className="px-6 py-3 text-sm text-gray-600 dark:text-gray-400">
+                      <td className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">
                         {formatDate(entry.created_at, "datetime")}
                       </td>
-                      <td className="px-6 py-3 text-sm text-gray-600 dark:text-gray-400">
+                      <td className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">
                         {entry.actor ? entry.actor.full_name : "System"}
                       </td>
-                      <td className="px-6 py-3 text-center">
+                      <td className="px-4 py-2.5 text-center">
                         <Badge
                           variant="light"
                           color={entry.category === "security" ? "error" : "light"}
@@ -306,16 +306,16 @@ export default function AuditLogTab() {
                           {formatLabel(entry.category)}
                         </Badge>
                       </td>
-                      <td className="px-6 py-3 text-sm font-mono text-gray-700 dark:text-gray-300">
+                      <td className="px-4 py-2.5 text-sm font-mono text-gray-700 dark:text-gray-300">
                         {entry.action}
                       </td>
-                      <td className="px-6 py-3 text-sm text-gray-600 dark:text-gray-400">
+                      <td className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">
                         {formatLabel(entry.area)}
                       </td>
-                      <td className="px-6 py-3 text-sm text-gray-600 dark:text-gray-400">
+                      <td className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">
                         {entry.record_id ?? "—"}
                       </td>
-                      <td className="px-6 py-3 text-right">
+                      <td className="px-4 py-2.5 text-right">
                         {isExpanded ? (
                           <ChevronUpIcon className="ml-auto h-4 w-4 text-gray-400" />
                         ) : (
@@ -325,7 +325,7 @@ export default function AuditLogTab() {
                     </tr>
                     {isExpanded && (
                       <tr className="border-b border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-white/[0.03]">
-                        <td colSpan={7} className="px-6 py-4">
+                        <td colSpan={7} className="px-4 py-2.5">
                           <div className="grid grid-cols-1 gap-4 text-xs md:grid-cols-2">
                             <div>
                               <p className="mb-1 font-semibold text-gray-500 dark:text-gray-400">
@@ -370,14 +370,14 @@ export default function AuditLogTab() {
             <button
               onClick={() => setPage((prev) => Math.max(1, prev - 1))}
               disabled={page <= 1}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
             >
               Previous
             </button>
             <button
               onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
               disabled={page >= totalPages}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
             >
               Next
             </button>

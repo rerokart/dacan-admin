@@ -31,7 +31,7 @@ interface CategoryPickerProps {
 }
 
 const loadingBox = (
-  <div className="flex h-11 items-center justify-center rounded-lg border border-gray-300 bg-gray-50 dark:border-gray-700 dark:bg-gray-800">
+  <div className="flex h-8 items-center justify-center rounded-lg border border-gray-300 bg-gray-50 dark:border-gray-700 dark:bg-gray-800">
     <span className="text-sm text-gray-500">Loading categories...</span>
   </div>
 );

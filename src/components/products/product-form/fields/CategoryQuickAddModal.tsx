@@ -31,7 +31,7 @@ export default function CategoryQuickAddModal(props: CategoryQuickAddModalProps)
   );
   if (!mounted) return null;
   return createPortal(
-    <Modal isOpen onClose={props.onClose} className="m-4 max-w-md p-6 sm:p-8">
+    <Modal isOpen onClose={props.onClose} className="m-4 max-w-md p-4 sm:p-4">
       <QuickAddBody {...props} />
     </Modal>,
     document.body
@@ -103,14 +103,14 @@ function QuickAddBody({ parent, onClose, onCreated }: CategoryQuickAddModalProps
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg px-4 py-2.5 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
+          className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+          className="rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
         >
           {isPending ? "Adding..." : "Add"}
         </button>

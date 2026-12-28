@@ -56,7 +56,7 @@ export default function HsnCodesTab() {
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           aria-label="Search HSN codes"
-          className="w-full max-w-md rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+          className="w-full max-w-md rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
         />
         <Can permission="settings.edit">
           <button
@@ -95,12 +95,12 @@ export default function HsnCodesTab() {
             <TableBody>
               {rows.map((hsn) => (
                 <TableRow key={hsn.code} className="border-b border-gray-100 dark:border-gray-800">
-                  <TableCell className="px-6 py-4 font-medium text-gray-900 dark:text-white">{hsn.code}</TableCell>
-                  <TableCell className="px-6 py-4 text-gray-600 dark:text-gray-400">{hsn.description || "-"}</TableCell>
-                  <TableCell className="px-6 py-4 text-center text-gray-600 dark:text-gray-400">
+                  <TableCell className="px-4 py-2.5 font-medium text-gray-900 dark:text-white">{hsn.code}</TableCell>
+                  <TableCell className="px-4 py-2.5 text-gray-600 dark:text-gray-400">{hsn.description || "-"}</TableCell>
+                  <TableCell className="px-4 py-2.5 text-center text-gray-600 dark:text-gray-400">
                     {formatRate(hsn.gst_rate)}
                   </TableCell>
-                  <TableCell className="px-6 py-4 text-right">
+                  <TableCell className="px-4 py-2.5 text-right">
                     <Can permission="settings.edit">
                       <div className="flex items-center justify-end gap-1">
                         <button

@@ -58,7 +58,7 @@ export default function VariantPicker({ id, value, onChange, placeholder = "Sear
 
   if (value) {
     return (
-      <div className="flex h-11 items-center justify-between gap-2 rounded-lg border border-gray-300 px-4 text-sm dark:border-gray-700 dark:text-white/90">
+      <div className="flex h-8 items-center justify-between gap-2 rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-700 dark:text-white/90">
         <span className="truncate">
           {value.label} <span className="text-gray-500">({value.sku})</span>
         </span>
@@ -94,9 +94,9 @@ export default function VariantPicker({ id, value, onChange, placeholder = "Sear
       {open && debounced.length >= 2 && (
         <div className="absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900">
           {isFetching && results.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-gray-500">Searching...</p>
+            <p className="px-4 py-2.5 text-sm text-gray-500">Searching...</p>
           ) : results.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-gray-500">No items found</p>
+            <p className="px-4 py-2.5 text-sm text-gray-500">No items found</p>
           ) : (
             results.map((item) => (
               <button

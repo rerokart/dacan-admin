@@ -169,17 +169,17 @@ function AllProductsContent() {
   return (
     <div>
       <PageBreadcrumb pageTitle="All Products" />
-      <div className="space-y-6">
+      <div className="space-y-4">
         <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
           {/* Header with Add button */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-6 py-4 border-b border-gray-200 dark:border-gray-800">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-4 py-3 border-b border-gray-200 dark:border-gray-800">
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
               Products
             </h3>
             <Can permission="products.create">
               <Link
                 href="/products/add"
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600"
               >
                 <svg
                   className="w-5 h-5"
@@ -200,7 +200,7 @@ function AllProductsContent() {
           </div>
 
           {/* Search and Filters */}
-          <div className="p-6 border-b border-gray-200 dark:border-gray-800">
+          <div className="p-4 border-b border-gray-200 dark:border-gray-800">
             <div className="flex flex-col lg:flex-row gap-4">
               {/* Search */}
               <div className="flex-1">
@@ -223,7 +223,7 @@ function AllProductsContent() {
                     placeholder="Search products..."
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 pl-10 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 pl-10 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                   />
                 </div>
               </div>
@@ -306,55 +306,55 @@ function AllProductsContent() {
                   <TableRow>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Featured
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Product
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       SKU
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Category
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Brand
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Price
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Stock
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Status
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Actions
                     </TableCell>
@@ -366,7 +366,7 @@ function AllProductsContent() {
                       key={product.id}
                       className="border-b border-gray-100 dark:border-gray-800"
                     >
-                      <TableCell className="px-6 py-4 text-center">
+                      <TableCell className="px-4 py-2.5 text-center">
                         <Can
                           permission="products.edit"
                           fallback={
@@ -394,7 +394,7 @@ function AllProductsContent() {
                           />
                         </Can>
                       </TableCell>
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-4 py-2.5">
                         <div className="flex items-center gap-3">
                           <div className="h-[48px] w-[48px] min-w-[48px] overflow-hidden rounded-lg bg-gray-100">
                             {product.primary_image || product.images?.[0]?.image_url ? (
@@ -427,16 +427,16 @@ function AllProductsContent() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-gray-600 dark:text-gray-400">
+                      <TableCell className="px-4 py-2.5 text-gray-600 dark:text-gray-400">
                         {product.sku}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-gray-600 dark:text-gray-400">
+                      <TableCell className="px-4 py-2.5 text-gray-600 dark:text-gray-400">
                         {product.category?.name || product.category_name || "-"}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-gray-600 dark:text-gray-400">
+                      <TableCell className="px-4 py-2.5 text-gray-600 dark:text-gray-400">
                         {product.brand?.name || "-"}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-right font-medium text-gray-800 dark:text-white/90">
+                      <TableCell className="px-4 py-2.5 text-right font-medium text-gray-800 dark:text-white/90">
                         {product.price_range && product.price_range.max !== product.price_range.min ? (
                           `${formatPrice(product.price_range.min)} – ${formatPrice(product.price_range.max)}`
                         ) : (
@@ -451,10 +451,10 @@ function AllProductsContent() {
                           </>
                         )}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-center text-gray-600 dark:text-gray-400">
+                      <TableCell className="px-4 py-2.5 text-center text-gray-600 dark:text-gray-400">
                         {formatQuantity(product.stock_quantity, product.unit_of_measure)}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-center">
+                      <TableCell className="px-4 py-2.5 text-center">
                         <div className="flex flex-col items-center gap-1">
                           <Badge variant="light" color={PRODUCT_STATUS_BADGE[product.status]?.color ?? "light"}>
                             {PRODUCT_STATUS_BADGE[product.status]?.label ?? product.status}
@@ -467,7 +467,7 @@ function AllProductsContent() {
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-right">
+                      <TableCell className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <Can permission="products.edit">
                             {product.status === "archived" ? (
@@ -541,7 +541,7 @@ function AllProductsContent() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-800">
+            <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-800">
               <p className="text-sm text-gray-500">
                 Page {filters.page} of {totalPages}
               </p>
@@ -551,7 +551,7 @@ function AllProductsContent() {
                     setFilters((prev) => ({ ...prev, page: (prev.page || 1) - 1 }))
                   }
                   disabled={(filters.page || 1) <= 1}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                 >
                   Previous
                 </button>
@@ -560,7 +560,7 @@ function AllProductsContent() {
                     setFilters((prev) => ({ ...prev, page: (prev.page || 1) + 1 }))
                   }
                   disabled={(filters.page || 1) >= totalPages}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                 >
                   Next
                 </button>
@@ -573,7 +573,7 @@ function AllProductsContent() {
       {/* Delete Confirmation Modal */}
       {deleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 dark:bg-gray-900">
+          <div className="w-full max-w-md rounded-2xl bg-white p-4 dark:bg-gray-900">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
               Delete Draft
             </h3>
@@ -582,17 +582,17 @@ function AllProductsContent() {
               that were never ordered can be deleted; otherwise archive the
               product instead.
             </p>
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-4 flex justify-end gap-3">
               <button
                 onClick={() => setDeleteId(null)}
-                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDelete}
                 disabled={isDeleting}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
               >
                 {isDeleting ? "Deleting..." : "Delete"}
               </button>

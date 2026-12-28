@@ -51,7 +51,7 @@ export default function ProductSpecsSettings() {
   const close = () => setDialog(null);
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[20rem_1fr]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[20rem_1fr]">
       <nav aria-label="Specification fields" className="space-y-3">
         {canEdit && (
           <div className="px-3">

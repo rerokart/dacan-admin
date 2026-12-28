@@ -57,7 +57,7 @@ export default function ValuesPanel({ field, canEdit, canAdd }: ValuesPanelProps
       </p>
 
       <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
-        {values.length === 0 && <li className="px-4 py-3 text-sm text-gray-500">No values yet.</li>}
+        {values.length === 0 && <li className="px-4 py-2.5 text-sm text-gray-500">No values yet.</li>}
         {values.map((value, index) => (
           <li key={value.id} className="flex flex-wrap items-center gap-2 px-4 py-2">
             {canEdit && (
@@ -160,7 +160,7 @@ export default function ValuesPanel({ field, canEdit, canAdd }: ValuesPanelProps
             type="button"
             onClick={add}
             disabled={busy || !newValue.trim()}
-            className="shrink-0 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+            className="shrink-0 rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
           >
             + Add value
           </button>

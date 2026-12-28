@@ -59,17 +59,17 @@ function UsersPageContent() {
   return (
     <div>
       <PageBreadcrumb pageTitle="Users" />
-      <div className="space-y-6">
+      <div className="space-y-4">
         <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-800">
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
               All Users
             </h3>
           </div>
 
           {/* Search and Filters */}
-          <div className="p-6 border-b border-gray-200 dark:border-gray-800">
+          <div className="p-4 border-b border-gray-200 dark:border-gray-800">
             <div className="flex flex-col sm:flex-row gap-4">
               {/* Search */}
               <form onSubmit={handleSearch} className="flex-1">
@@ -79,7 +79,7 @@ function UsersPageContent() {
                     placeholder="Search by name, email or phone..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 pl-10 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 pl-10 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                   />
                   <svg
                     className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400"
@@ -132,43 +132,43 @@ function UsersPageContent() {
                   <TableRow>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       User
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Phone
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Orders
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Total Spent
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Status
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Joined
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Actions
                     </TableCell>
@@ -180,7 +180,7 @@ function UsersPageContent() {
                       key={user.id}
                       className="border-b border-gray-100 dark:border-gray-800"
                     >
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-4 py-2.5">
                         <div className="flex items-center gap-3">
                           <div className="h-10 w-10 rounded-full bg-brand-100 flex items-center justify-center overflow-hidden">
                             {user.profile_image ? (
@@ -203,16 +203,16 @@ function UsersPageContent() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-gray-600 dark:text-gray-400">
+                      <TableCell className="px-4 py-2.5 text-gray-600 dark:text-gray-400">
                         {user.mobile}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-center text-gray-600 dark:text-gray-400">
+                      <TableCell className="px-4 py-2.5 text-center text-gray-600 dark:text-gray-400">
                         {user.total_orders || 0}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-right font-medium text-gray-900 dark:text-white">
+                      <TableCell className="px-4 py-2.5 text-right font-medium text-gray-900 dark:text-white">
                         {formatCurrency(user.total_spent || 0)}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-center">
+                      <TableCell className="px-4 py-2.5 text-center">
                         <Badge
                           variant="light"
                           color={user.is_active ? "success" : "error"}
@@ -220,10 +220,10 @@ function UsersPageContent() {
                           {user.is_active ? "Active" : "Blocked"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-gray-600 dark:text-gray-400">
+                      <TableCell className="px-4 py-2.5 text-gray-600 dark:text-gray-400">
                         {formatDate(user.created_at)}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-right">
+                      <TableCell className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <Link
                             href={`/users/${user.id}`}
@@ -301,7 +301,7 @@ function UsersPageContent() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-800">
+            <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-800">
               <p className="text-sm text-gray-500">
                 Page {filters.page} of {totalPages}
               </p>
@@ -311,7 +311,7 @@ function UsersPageContent() {
                     setFilters((prev) => ({ ...prev, page: (prev.page || 1) - 1 }))
                   }
                   disabled={(filters.page || 1) <= 1}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                 >
                   Previous
                 </button>
@@ -320,7 +320,7 @@ function UsersPageContent() {
                     setFilters((prev) => ({ ...prev, page: (prev.page || 1) + 1 }))
                   }
                   disabled={(filters.page || 1) >= totalPages}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                 >
                   Next
                 </button>

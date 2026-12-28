@@ -9,7 +9,7 @@ export default function InventorySettingsPage() {
     <PermissionGuard permission="settings.view">
       <div>
         <PageBreadcrumb pageTitle="Inventory settings" />
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+        <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
           <InventorySettingsForm />
         </div>
       </div>

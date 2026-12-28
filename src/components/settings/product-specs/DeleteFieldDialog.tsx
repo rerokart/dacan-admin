@@ -78,7 +78,7 @@ export default function DeleteFieldDialog({ field, onClose, onDeleted }: DeleteF
               type="button"
               onClick={confirmDelete}
               disabled={busy}
-              className="rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-50"
+              className="rounded-lg bg-error-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-50"
             >
               {deleting ? "Deleting..." : "Delete"}
             </button>

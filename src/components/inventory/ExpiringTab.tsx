@@ -9,8 +9,8 @@ import { formatDate } from "@/utils/helpers/helperfn";
 import { formatQuantity } from "@/utils/quantity";
 import Pager from "./Pager";
 
-const TH = "px-4 py-3 text-sm font-medium text-gray-500 dark:text-gray-400";
-const TD = "px-4 py-3 text-sm text-gray-600 dark:text-gray-400";
+const TH = "px-4 py-2.5 text-sm font-medium text-gray-500 dark:text-gray-400";
+const TD = "px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400";
 
 const DAY_OPTIONS = [
   { value: "", label: "Store setting" },
@@ -73,7 +73,7 @@ export default function ExpiringTab() {
                   const expired = r.days_left < 0;
                   return (
                     <TableRow key={r.arrival_id} className="border-b border-gray-100 dark:border-gray-800">
-                      <TableCell className="px-4 py-3">
+                      <TableCell className="px-4 py-2.5">
                         <p className="text-sm font-medium text-gray-900 dark:text-white">{r.product_name}</p>
                         <p className="text-xs text-gray-500">
                           {r.variant_label ? `${r.variant_label} · ` : ""}
@@ -86,13 +86,13 @@ export default function ExpiringTab() {
                         {formatDate(r.expires_on)}
                       </TableCell>
                       <TableCell
-                        className={`px-4 py-3 text-center text-sm font-semibold ${
+                        className={`px-4 py-2.5 text-center text-sm font-semibold ${
                           expired ? "text-red-600 dark:text-red-400" : "text-gray-900 dark:text-white"
                         }`}
                       >
                         {expired ? `Expired ${Math.abs(r.days_left)} days ago` : r.days_left}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-center text-sm font-semibold text-gray-900 dark:text-white">
+                      <TableCell className="px-4 py-2.5 text-center text-sm font-semibold text-gray-900 dark:text-white">
                         {formatQuantity(r.remaining_quantity, r.unit_of_measure)}
                       </TableCell>
                     </TableRow>

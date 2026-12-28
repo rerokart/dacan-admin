@@ -73,8 +73,8 @@ export default function EditAdminModal({ isOpen, onClose, admin }: EditAdminModa
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-md m-4">
-      <div className="p-6">
-        <h4 className="mb-6 text-lg font-semibold text-gray-800 dark:text-white/90">
+      <div className="p-4">
+        <h4 className="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90">
           Edit admin
         </h4>
         <form onSubmit={handleSubmit(onSubmit)}>
@@ -125,19 +125,19 @@ export default function EditAdminModal({ isOpen, onClose, admin }: EditAdminModa
             </div>
           </div>
 
-          <div className="mt-6 flex items-center justify-end gap-3">
+          <div className="mt-4 flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
               disabled={updateAdmin.isPending}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={updateAdmin.isPending}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {updateAdmin.isPending ? "Saving..." : "Save changes"}
             </button>

@@ -34,7 +34,7 @@ export default function BrandFormModal({ isOpen, onClose, brand, onSaved }: Bran
   // Remount the body per open/brand so state resets without effects.
   if (!isOpen || !mounted) return null;
   return createPortal(
-    <Modal isOpen={isOpen} onClose={onClose} className="max-w-lg p-6 sm:p-8 m-4">
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-lg p-4 sm:p-4 m-4">
       <BrandFormBody key={brand?.id ?? "new"} brand={brand} onClose={onClose} onSaved={onSaved} />
     </Modal>,
     document.body
@@ -205,14 +205,14 @@ function BrandFormBody({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+          className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isBusy || trimmed.length < NAME_MIN || !!nameError}
-          className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+          className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
         >
           {isUploading ? "Uploading..." : isBusy ? "Saving..." : isEdit ? "Save changes" : "Create brand"}
         </button>

@@ -54,7 +54,7 @@ function FieldError({ message }: { message?: string }) {
 }
 
 const selectClass =
-  "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
+  "h-8 w-full rounded-lg border border-gray-300 bg-transparent px-3 py-1.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 
 export const VariantModal: React.FC<VariantModalProps> = ({
   onClose,
@@ -146,8 +146,8 @@ export const VariantModal: React.FC<VariantModalProps> = ({
   return (
     <>
       {/* While the reason is asked, Escape or the backdrop only closes the reason prompt */}
-      <Modal isOpen onClose={pendingUpdate ? () => undefined : onClose} className="max-w-2xl p-6 sm:p-8">
-        <h3 className="mb-6 text-lg font-semibold text-gray-800 dark:text-white/90">
+      <Modal isOpen onClose={pendingUpdate ? () => undefined : onClose} className="max-w-2xl p-4 sm:p-4">
+        <h3 className="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90">
           {isEdit ? "Edit variant" : "Add variant"}
         </h3>
 
@@ -425,18 +425,18 @@ export const VariantModal: React.FC<VariantModalProps> = ({
             </p>
           )}
 
-          <div className="mt-6 flex justify-end gap-3">
+          <div className="mt-4 flex justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 transition hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 transition hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600 disabled:opacity-50"
             >
               {isPending ? "Saving..." : isEdit ? "Update variant" : "Add variant"}
             </button>

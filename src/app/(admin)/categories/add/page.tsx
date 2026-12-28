@@ -12,9 +12,9 @@ function AddCategoryPageContent() {
   return (
     <div>
       <PageBreadcrumb pageTitle="Add Category" />
-      <div className="space-y-6">
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
-          <h3 className="mb-6 text-lg font-semibold text-gray-800 dark:text-white/90">
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
+          <h3 className="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90">
             Category Information
           </h3>
           <CategoryForm mode="create" onDone={() => router.push("/categories")} />

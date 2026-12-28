@@ -44,11 +44,11 @@ function EcommerceMetricsContent() {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-4">
         {[1, 2, 3, 4].map((i) => (
           <div
             key={i}
-            className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 animate-pulse"
+            className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03] md:p-4 animate-pulse"
           >
             <div className="w-12 h-12 bg-gray-200 rounded-xl dark:bg-gray-700" />
             <div className="mt-5 space-y-2">
@@ -63,7 +63,7 @@ function EcommerceMetricsContent() {
 
   if (isError) {
     return (
-      <div className="rounded-2xl border border-gray-200 bg-white p-6 text-center text-red-500 dark:border-gray-800 dark:bg-white/[0.03]">
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 text-center text-red-500 dark:border-gray-800 dark:bg-white/[0.03]">
         {error instanceof Error && error.message
           ? error.message
           : "Failed to load dashboard stats."}
@@ -72,11 +72,11 @@ function EcommerceMetricsContent() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-4">
       {metrics.map((metric) => (
         <div
           key={metric.title}
-          className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6"
+          className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03] md:p-4"
         >
           <div className="flex items-center justify-center w-12 h-12 bg-gray-100 rounded-xl dark:bg-gray-800">
             {metric.icon}

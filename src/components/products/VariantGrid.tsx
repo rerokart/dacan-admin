@@ -24,8 +24,8 @@ interface VariantGridProps {
 const money = (n?: number | null) =>
   n === null || n === undefined ? "-" : formatCurrency(Number(n));
 
-const th = "px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400";
-const td = "px-3 py-3 text-sm text-gray-700 dark:text-gray-300";
+const th = "px-3 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400";
+const td = "px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300";
 const iconButton =
   "rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200";
 
@@ -280,7 +280,7 @@ export default function VariantGrid({ product, readOnly = false }: VariantGridPr
                         >
                           <span
                             className={`inline-block h-5 w-5 rounded-full bg-white shadow transition ${
-                              variant.is_active ? "translate-x-5" : "translate-x-0.5"
+                              variant.is_active ? "translate-x-5 dark:bg-gray-900" : "translate-x-0.5"
                             }`}
                           />
                         </button>
@@ -317,7 +317,7 @@ export default function VariantGrid({ product, readOnly = false }: VariantGridPr
                   </tr>
                   {showBarcode && (
                     <tr className="border-b border-gray-100 bg-gray-50/60 dark:border-gray-800 dark:bg-white/[0.02]">
-                      <td colSpan={columnCount} className="px-3 py-3">
+                      <td colSpan={columnCount} className="px-3 py-2.5">
                         {/* The code exists from creation; the file can be downloaded once the product is Active. */}
                         <BarcodeView
                           value={variant.barcode as string}

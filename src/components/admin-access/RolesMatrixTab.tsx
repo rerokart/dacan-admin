@@ -147,7 +147,7 @@ export default function RolesMatrixTab({ onDirtyChange }: RolesMatrixTabProps) {
         <table className="min-w-full border-collapse">
           <thead>
             <tr className="border-b border-gray-200 dark:border-gray-800">
-              <th className="sticky left-0 z-10 min-w-[220px] bg-white px-4 py-3 text-left text-sm font-medium text-gray-500 dark:bg-gray-900 dark:text-gray-400">
+              <th className="sticky left-0 z-10 min-w-[220px] bg-white px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:bg-gray-900 dark:text-gray-400">
                 Permission
               </th>
               {roles.map((role) => {
@@ -155,7 +155,7 @@ export default function RolesMatrixTab({ onDirtyChange }: RolesMatrixTabProps) {
                 return (
                   <th
                     key={role.id}
-                    className="min-w-[160px] px-4 py-3 text-center align-top text-sm font-medium text-gray-700 dark:text-gray-200"
+                    className="min-w-[160px] px-4 py-2.5 text-center align-top text-sm font-medium text-gray-700 dark:text-gray-200"
                   >
                     <div className="flex flex-col items-center gap-1">
                       <span className="inline-flex items-center gap-1">

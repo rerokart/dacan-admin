@@ -117,7 +117,7 @@ export default function PrintLabelsModal({ product, onClose }: PrintLabelsModalP
   const handlePrinted = useCallback(() => setPrinting(null), []);
 
   return (
-    <Modal isOpen onClose={onClose} className="max-w-[760px] p-6 lg:p-8">
+    <Modal isOpen onClose={onClose} className="max-w-[760px] p-4 lg:p-4">
       <h4 className="mb-1 text-lg font-semibold text-gray-800 dark:text-white/90">Print labels</h4>
       <p className="mb-5 text-sm text-gray-500 dark:text-gray-400">
         {LABEL_SIZES[size].name}.{" "}
@@ -135,7 +135,7 @@ export default function PrintLabelsModal({ product, onClose }: PrintLabelsModalP
           <div className="h-6 w-6 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
         </div>
       ) : (
-        <div className="grid gap-6 md:grid-cols-[1fr_auto]">
+        <div className="grid gap-4 md:grid-cols-[1fr_auto]">
           <div className="max-h-[50vh] overflow-y-auto rounded-xl border border-gray-200 dark:border-gray-800">
             <table className="w-full">
               <thead>
@@ -196,7 +196,7 @@ export default function PrintLabelsModal({ product, onClose }: PrintLabelsModalP
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         <span className="mr-auto text-sm text-gray-500 dark:text-gray-400">
           {total} label{total === 1 ? "" : "s"}
         </span>

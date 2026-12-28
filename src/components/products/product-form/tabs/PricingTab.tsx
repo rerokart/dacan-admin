@@ -83,11 +83,11 @@ export default function PricingTab({
   return (
     <>
       {!hasPricing && (
-        <p className="mb-6 rounded-lg bg-blue-50 p-3 text-sm text-blue-700 dark:bg-blue-900/20 dark:text-blue-300">
+        <p className="mb-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-300">
           This product has options. Price, stock, barcode and GTIN are set on each variant below.
         </p>
       )}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {hasPricing && (
           <>
             <div>

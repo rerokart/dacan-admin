@@ -93,8 +93,8 @@ function AcceptInviteFormInner() {
 
   const heading = (
     <>
-      <BrandLogo width={180} className="mb-8" priority />
-      <div className="mb-5 sm:mb-8">
+      <BrandLogo width={180} className="mb-4" priority />
+      <div className="mb-5 sm:mb-4">
         <h1 className="mb-2 font-semibold text-gray-800 text-title-sm dark:text-white/90 sm:text-title-md">
           Accept Invitation
         </h1>
@@ -193,7 +193,7 @@ function AcceptInviteFormInner() {
             . Set your name and password to activate your account.
           </p>
           <form onSubmit={handleSubmit(onSubmit)}>
-            <div className="space-y-6">
+            <div className="space-y-4">
               <div>
                 <Label>Email</Label>
                 <Input value={invitation.email} type="email" disabled readOnly />

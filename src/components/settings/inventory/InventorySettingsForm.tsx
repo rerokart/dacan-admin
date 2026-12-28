@@ -76,8 +76,8 @@ function Form({ settings }: { settings: InventorySettings }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
-      <fieldset disabled={!canEdit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="max-w-2xl space-y-4">
+      <fieldset disabled={!canEdit} className="space-y-4">
         <div>
           <Label htmlFor="inv-expiry-days">Warn about expiry (days before)</Label>
           <Input

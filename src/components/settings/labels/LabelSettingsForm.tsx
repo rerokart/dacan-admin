@@ -86,9 +86,9 @@ function Form({ settings }: { settings: LabelSettings }) {
   );
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
-      <div className="max-w-2xl space-y-6">
-        <fieldset disabled={!canEdit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="max-w-2xl space-y-4">
+        <fieldset disabled={!canEdit} className="space-y-4">
           <div>
             <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-400">Label size</p>
             <div className="space-y-2">

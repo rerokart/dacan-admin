@@ -146,25 +146,25 @@ export default function LoginHistoryTab() {
           <Table>
             <TableHeader className="border-b border-gray-200 dark:border-gray-800">
               <TableRow>
-                <TableCell isHeader className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                <TableCell isHeader className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                   Time
                 </TableCell>
-                <TableCell isHeader className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                <TableCell isHeader className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                   Email attempted
                 </TableCell>
-                <TableCell isHeader className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                <TableCell isHeader className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                   Admin
                 </TableCell>
-                <TableCell isHeader className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400">
+                <TableCell isHeader className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400">
                   Result
                 </TableCell>
-                <TableCell isHeader className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                <TableCell isHeader className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                   Reason
                 </TableCell>
-                <TableCell isHeader className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                <TableCell isHeader className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                   IP
                 </TableCell>
-                <TableCell isHeader className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                <TableCell isHeader className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                   Device
                 </TableCell>
               </TableRow>
@@ -172,27 +172,27 @@ export default function LoginHistoryTab() {
             <TableBody>
               {items.map((entry) => (
                 <TableRow key={entry.id} className="border-b border-gray-100 dark:border-gray-800">
-                  <TableCell className="px-6 py-3 text-sm text-gray-600 dark:text-gray-400">
+                  <TableCell className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">
                     {formatDate(entry.created_at, "datetime")}
                   </TableCell>
-                  <TableCell className="px-6 py-3 text-sm text-gray-600 dark:text-gray-400">
+                  <TableCell className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">
                     {entry.email_attempted}
                   </TableCell>
-                  <TableCell className="px-6 py-3 text-sm text-gray-600 dark:text-gray-400">
+                  <TableCell className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">
                     {entry.admin_id ? adminLookup.get(entry.admin_id) ?? "—" : "—"}
                   </TableCell>
-                  <TableCell className="px-6 py-3 text-center">
+                  <TableCell className="px-4 py-2.5 text-center">
                     <Badge variant="light" color={entry.success ? "success" : "error"}>
                       {entry.success ? "Success" : "Failed"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="px-6 py-3 text-sm text-gray-600 dark:text-gray-400">
+                  <TableCell className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">
                     {failureReasonLabel(entry.failure_reason)}
                   </TableCell>
-                  <TableCell className="px-6 py-3 text-sm text-gray-600 dark:text-gray-400">
+                  <TableCell className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">
                     {entry.ip || "—"}
                   </TableCell>
-                  <TableCell className="px-6 py-3 text-sm text-gray-600 dark:text-gray-400">
+                  <TableCell className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">
                     {shortenUserAgent(entry.user_agent)}
                   </TableCell>
                 </TableRow>
@@ -212,14 +212,14 @@ export default function LoginHistoryTab() {
             <button
               onClick={() => setPage((prev) => Math.max(1, prev - 1))}
               disabled={page <= 1}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
             >
               Previous
             </button>
             <button
               onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
               disabled={page >= totalPages}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
             >
               Next
             </button>

@@ -19,7 +19,7 @@ export default function IdentityTab({
   rateHint?: string | null;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div>
         <Label htmlFor="model_number">Model Number</Label>
         <Input id="model_number" value={form.model_number} maxLength={80} onChange={(e) => set("model_number", e.target.value)} />

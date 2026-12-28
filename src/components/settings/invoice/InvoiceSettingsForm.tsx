@@ -91,7 +91,7 @@ function Form({ settings }: { settings: InvoiceSettings }) {
     problems[field] ? <p className={errorClass}>{problems[field]}</p> : null;
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
+    <form onSubmit={handleSubmit} className="max-w-2xl space-y-4">
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm dark:border-gray-800 dark:bg-white/[0.02]">
         {settings.gstin ? (
           <div className="space-y-1">
@@ -122,7 +122,7 @@ function Form({ settings }: { settings: InvoiceSettings }) {
         )}
       </div>
 
-      <fieldset disabled={!canEdit} className="space-y-6">
+      <fieldset disabled={!canEdit} className="space-y-4">
         <div>
           <Label htmlFor="inv-store-name">Store name</Label>
           <Input
@@ -173,7 +173,7 @@ function Form({ settings }: { settings: InvoiceSettings }) {
           {fieldError("invoice_footer") ?? <p className={hintClass}>Printed at the bottom of every bill.</p>}
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="inv-prefix">Invoice prefix</Label>
             <Input

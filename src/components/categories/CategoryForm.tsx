@@ -271,9 +271,9 @@ export default function CategoryForm({ mode, initial, onDone }: CategoryFormProp
   const isBusy = isCreating || isUpdating || isUploading;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
+    <form onSubmit={handleSubmit} className="space-y-4">
       {isArchived && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-300">
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-300">
           This category is archived. Restore it to change its status, parent, channels or featured.
         </div>
       )}
@@ -281,7 +281,7 @@ export default function CategoryForm({ mode, initial, onDone }: CategoryFormProp
       {/* Basics */}
       <section>
         <h4 className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500">Basics</h4>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div>
             <Label htmlFor="name">Category Name *</Label>
             <Input
@@ -351,7 +351,7 @@ export default function CategoryForm({ mode, initial, onDone }: CategoryFormProp
       {/* Placement */}
       <section>
         <h4 className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500">Placement</h4>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div>
             <Label htmlFor="parent">Parent Category</Label>
             {isArchived ? (
@@ -393,7 +393,7 @@ export default function CategoryForm({ mode, initial, onDone }: CategoryFormProp
       {/* Status */}
       <section>
         <h4 className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500">Status</h4>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div>
             <Label htmlFor="status">Status</Label>
             {isArchived ? (
@@ -421,7 +421,7 @@ export default function CategoryForm({ mode, initial, onDone }: CategoryFormProp
       {/* Visibility */}
       <section>
         <h4 className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500">Visibility</h4>
-        <div className="flex flex-wrap gap-6">
+        <div className="flex flex-wrap gap-4">
           <Checkbox id="show_on_app" label="Show on App" checked={form.show_on_app} onChange={(v) => set("show_on_app", v)} disabled={isArchived} />
           <Checkbox id="show_on_web" label="Show on Website" checked={form.show_on_web} onChange={(v) => set("show_on_web", v)} disabled={isArchived} />
           <Checkbox id="show_in_pos" label="Show in Store (POS)" checked={form.show_in_pos} onChange={(v) => set("show_in_pos", v)} disabled={isArchived} />
@@ -445,7 +445,7 @@ export default function CategoryForm({ mode, initial, onDone }: CategoryFormProp
       {/* Images */}
       <section>
         <h4 className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500">Images</h4>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {IMAGE_SLOTS.map((slot) => {
             const src = previews[slot.key] ?? form[slot.key];
             const inputId = `image-${slot.key}`;
@@ -490,14 +490,14 @@ export default function CategoryForm({ mode, initial, onDone }: CategoryFormProp
         <button
           type="button"
           onClick={() => router.back()}
-          className="inline-flex items-center justify-center font-medium gap-2 rounded-lg transition px-5 py-3.5 text-sm bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
+          className="inline-flex items-center justify-center font-medium gap-2 rounded-lg transition px-3 py-1.5 text-sm bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isBusy || !form.name || !!codeError}
-          className="inline-flex items-center justify-center font-medium gap-2 rounded-lg transition px-5 py-3.5 text-sm bg-brand-500 text-white shadow-theme-xs hover:bg-brand-600 disabled:opacity-50"
+          className="inline-flex items-center justify-center font-medium gap-2 rounded-lg transition px-3 py-1.5 text-sm bg-brand-500 text-white shadow-theme-xs hover:bg-brand-600 disabled:opacity-50"
         >
           {isUploading ? "Uploading..." : isBusy ? "Saving..." : "Save Category"}
         </button>

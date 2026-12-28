@@ -107,7 +107,7 @@ export default function BrandPicker({
   if (!canView) {
     return (
       <div>
-        <div id={id} className="flex h-11 w-full items-center rounded-lg border border-gray-200 bg-gray-50 px-4 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90">
+        <div id={id} className="flex h-8 w-full items-center rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90">
           {value ? (currentBrand?.id === value ? currentBrand.name : "Selected brand") : emptyLabel}
         </div>
         <p className="mt-1 text-xs text-gray-500">You can&apos;t browse brands</p>
@@ -122,7 +122,7 @@ export default function BrandPicker({
         id={id}
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-11 w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-4 text-left text-sm text-gray-800 focus:border-brand-500 focus:outline-none disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+        className="flex h-8 w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-3 text-left text-sm text-gray-800 focus:border-brand-500 focus:outline-none disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
       >
         <span className={selected ? "" : "text-gray-400"}>
           {selected ? selected.name + (selected.inactive ? " (inactive)" : "") : emptyLabel}

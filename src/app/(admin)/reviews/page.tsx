@@ -108,17 +108,17 @@ function ReviewsPageContent() {
   return (
     <div>
       <PageBreadcrumb pageTitle="Reviews" />
-      <div className="space-y-6">
+      <div className="space-y-4">
         <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-800">
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
               Product Reviews
             </h3>
           </div>
 
           {/* Search and Filters */}
-          <div className="p-6 border-b border-gray-200 dark:border-gray-800">
+          <div className="p-4 border-b border-gray-200 dark:border-gray-800">
             <div className="flex flex-col sm:flex-row gap-4">
               <form onSubmit={handleSearch} className="flex-1">
                 <div className="relative">
@@ -127,7 +127,7 @@ function ReviewsPageContent() {
                     placeholder="Search reviews..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 pl-10 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 pl-10 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                   />
                   <svg
                     className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400"
@@ -190,43 +190,43 @@ function ReviewsPageContent() {
                   <TableRow>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Product
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       User
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Rating
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Review
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Status
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Date
                     </TableCell>
                     <TableCell
                       isHeader
-                      className="px-6 py-3 text-right text-sm font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400"
                     >
                       Actions
                     </TableCell>
@@ -238,7 +238,7 @@ function ReviewsPageContent() {
                       key={review.id}
                       className="border-b border-gray-100 dark:border-gray-800"
                     >
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-4 py-2.5">
                         <div className="flex items-center gap-3">
                           <div className="h-10 w-10 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
                             {review.product_image ? (
@@ -260,16 +260,16 @@ function ReviewsPageContent() {
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-4 py-2.5">
                         <p className="font-medium text-gray-900 dark:text-white text-sm">
                           {review.user_name}
                         </p>
                         <p className="text-xs text-gray-500">{review.user_email}</p>
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-center">
+                      <TableCell className="px-4 py-2.5 text-center">
                         <StarRating rating={review.rating} />
                       </TableCell>
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-4 py-2.5">
                         <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2 max-w-xs">
                           {review.title && (
                             <span className="font-medium">{review.title}: </span>
@@ -282,7 +282,7 @@ function ReviewsPageContent() {
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-center">
+                      <TableCell className="px-4 py-2.5 text-center">
                         <Badge
                           variant="light"
                           color={REVIEW_STATUS_COLORS[review.status] as "success" | "warning" | "error"}
@@ -290,10 +290,10 @@ function ReviewsPageContent() {
                           {review.status}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">
+                      <TableCell className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400">
                         {formatDate(review.created_at)}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-right">
+                      <TableCell className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => setSelectedReview(review)}
@@ -372,7 +372,7 @@ function ReviewsPageContent() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-800">
+            <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-800">
               <p className="text-sm text-gray-500">
                 Page {filters.page} of {totalPages}
               </p>
@@ -382,7 +382,7 @@ function ReviewsPageContent() {
                     setFilters((prev) => ({ ...prev, page: (prev.page || 1) - 1 }))
                   }
                   disabled={(filters.page || 1) <= 1}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                 >
                   Previous
                 </button>
@@ -391,7 +391,7 @@ function ReviewsPageContent() {
                     setFilters((prev) => ({ ...prev, page: (prev.page || 1) + 1 }))
                   }
                   disabled={(filters.page || 1) >= totalPages}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                 >
                   Next
                 </button>
@@ -404,7 +404,7 @@ function ReviewsPageContent() {
       {/* Review Detail Modal */}
       {selectedReview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 dark:bg-gray-900 max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-2xl rounded-2xl bg-white p-4 dark:bg-gray-900 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between mb-4">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
                 Review Details
@@ -502,13 +502,13 @@ function ReviewsPageContent() {
               </p>
             </div>
 
-            <div className="mt-6 flex justify-between">
+            <div className="mt-4 flex justify-between">
               <Can permission="reviews.delete" fallback={<span />}>
                 <button
                   onClick={() => {
                     setDeleteId(selectedReview.id);
                   }}
-                  className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+                  className="rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
                 >
                   Delete Review
                 </button>
@@ -519,14 +519,14 @@ function ReviewsPageContent() {
                     <button
                       onClick={() => handleReject(selectedReview.id)}
                       disabled={isRejecting}
-                      className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                      className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                     >
                       {isRejecting ? "Rejecting..." : "Reject"}
                     </button>
                     <button
                       onClick={() => handleApprove(selectedReview.id)}
                       disabled={isApproving}
-                      className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
+                      className="rounded-lg bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
                     >
                       {isApproving ? "Approving..." : "Approve"}
                     </button>
@@ -535,7 +535,7 @@ function ReviewsPageContent() {
                 {selectedReview.status !== "pending" && (
                   <button
                     onClick={() => setSelectedReview(null)}
-                    className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
+                    className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600"
                   >
                     Close
                   </button>
@@ -549,24 +549,24 @@ function ReviewsPageContent() {
       {/* Delete Confirmation Modal */}
       {deleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 dark:bg-gray-900">
+          <div className="w-full max-w-md rounded-2xl bg-white p-4 dark:bg-gray-900">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
               Delete Review
             </h3>
             <p className="mt-2 text-gray-600 dark:text-gray-400">
               Are you sure you want to delete this review? This action cannot be undone.
             </p>
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-4 flex justify-end gap-3">
               <button
                 onClick={() => setDeleteId(null)}
-                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDelete}
                 disabled={isDeleting}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
               >
                 {isDeleting ? "Deleting..." : "Delete"}
               </button>

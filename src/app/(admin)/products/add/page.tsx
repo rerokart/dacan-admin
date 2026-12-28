@@ -34,12 +34,12 @@ function AddProductContent() {
   return (
     <div>
       <PageBreadcrumb pageTitle="Add Product" />
-      <div className="space-y-6">
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
           <h3 className="mb-2 text-lg font-semibold text-gray-800 dark:text-white/90">
             Product Information
           </h3>
-          <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">
+          <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
             Options (size, colour…) are added on the next page, after the product is created.
           </p>
           <ProductForm key={formKey} mode="create" onDone={handleCreated} />

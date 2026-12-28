@@ -33,8 +33,8 @@ const MONEY_COLUMNS: { key: MoneyKey; label: string; strong?: boolean }[] = [
   { key: "net_total", label: "Net total", strong: true },
 ];
 
-const HEAD = "px-4 py-3 text-sm font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap";
-const CELL = "px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap tabular-nums";
+const HEAD = "px-4 py-2.5 text-sm font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap";
+const CELL = "px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap tabular-nums";
 
 function TotalsCells({ row, strong }: { row: DailySalesTotals; strong?: boolean }) {
   const weight = strong ? "font-semibold text-gray-900 dark:text-white" : "";
@@ -64,7 +64,7 @@ export default function PosDailySales() {
 
   return (
     <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-      <div className="flex flex-col gap-4 border-b border-gray-200 px-6 py-4 dark:border-gray-800 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-4 border-b border-gray-200 px-4 py-3 dark:border-gray-800 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">Daily sales by payment method</h3>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
@@ -93,7 +93,7 @@ export default function PosDailySales() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 px-6 py-3 dark:border-gray-800">
+      <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
         <span className="mr-1 text-sm text-gray-500 dark:text-gray-400">Excel:</span>
         {POS_REPORT_DOWNLOADS.map((report) => {
           const busy = download.isPending && download.variables?.key === report.key;
@@ -112,13 +112,13 @@ export default function PosDailySales() {
       </div>
 
       {problem ? (
-        <p className="px-6 py-6 text-sm text-red-500">{problem}</p>
+        <p className="px-4 py-6 text-sm text-red-500">{problem}</p>
       ) : isLoading ? (
         <div className="flex items-center justify-center py-12">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent"></div>
         </div>
       ) : error && !data ? (
-        <p className="px-6 py-6 text-sm text-red-500">{error.message || "Could not load the daily sales"}</p>
+        <p className="px-4 py-6 text-sm text-red-500">{error.message || "Could not load the daily sales"}</p>
       ) : data ? (
         <div className={`overflow-x-auto ${isFetching ? "opacity-60" : ""}`}>
           <Table>

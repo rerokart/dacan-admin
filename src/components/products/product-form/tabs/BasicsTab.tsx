@@ -45,7 +45,7 @@ export default function BasicsTab({
   canAddCategory: boolean;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="lg:col-span-2">
         <Label htmlFor="name">Product Name *</Label>
         <Input
