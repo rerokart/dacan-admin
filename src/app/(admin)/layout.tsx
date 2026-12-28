@@ -33,7 +33,7 @@ export default function AdminLayout({
         <button
           onClick={toggleMobileSidebar}
           aria-label="Open sidebar"
-          className="fixed z-30 flex items-center justify-center w-10 h-10 text-gray-500 bg-white border border-gray-200 rounded-lg shadow-theme-xs top-3 left-3 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 lg:hidden"
+          className="fixed z-30 flex items-center justify-center w-8 h-8 text-gray-500 bg-white border border-gray-200 rounded-lg shadow-theme-xs top-3 left-3 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 lg:hidden"
         >
           <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
             <path

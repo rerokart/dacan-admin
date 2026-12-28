@@ -131,7 +131,7 @@ const AppSidebar: React.FC = () => {
     navItems: NavItem[],
     menuType: "main" | "others"
   ) => (
-    <ul className="flex flex-col gap-4">
+    <ul className="flex flex-col gap-1">
       {navItems.map((nav, index) => (
         <li key={nav.name}>
           {nav.subItems ? (
@@ -206,7 +206,7 @@ const AppSidebar: React.FC = () => {
                     : "0px",
               }}
             >
-              <ul className="mt-2 space-y-1 ml-9">
+              <ul className="mt-1 space-y-0.5 ml-7">
                 {nav.subItems.map((subItem) => (
                   <li key={subItem.name}>
                     <Link
@@ -335,7 +335,7 @@ const AppSidebar: React.FC = () => {
       onMouseLeave={() => setIsHovered(false)}
     >
       <div
-        className={`py-8 flex items-center gap-2 ${
+        className={`py-4 flex items-center gap-2 ${
           !isExpanded && !isHovered ? "lg:justify-center" : "justify-between"
         }`}
       >
@@ -347,7 +347,7 @@ const AppSidebar: React.FC = () => {
         <button
           onClick={handleToggle}
           aria-label={isMobileOpen ? "Close sidebar" : "Toggle sidebar"}
-          className="flex items-center justify-center w-10 h-10 text-gray-500 border border-gray-200 rounded-lg shrink-0 hover:bg-gray-100 dark:border-gray-800 dark:text-gray-400 dark:hover:bg-gray-800"
+          className="flex items-center justify-center w-8 h-8 text-gray-500 border border-gray-200 rounded-lg shrink-0 hover:bg-gray-100 dark:border-gray-800 dark:text-gray-400 dark:hover:bg-gray-800"
         >
           {isMobileOpen ? (
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -375,7 +375,7 @@ const AppSidebar: React.FC = () => {
           <div className="flex flex-col gap-4">
             <div>
               <h2
-                className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${
+                className={`mb-2 text-xs uppercase flex leading-[20px] text-gray-400 ${
                   !isExpanded && !isHovered
                     ? "lg:justify-center"
                     : "justify-start"
@@ -393,7 +393,7 @@ const AppSidebar: React.FC = () => {
             {othersItems.length > 0 && (
             <div className="">
               <h2
-                className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${
+                className={`mb-2 text-xs uppercase flex leading-[20px] text-gray-400 ${
                   !isExpanded && !isHovered
                     ? "lg:justify-center"
                     : "justify-start"
