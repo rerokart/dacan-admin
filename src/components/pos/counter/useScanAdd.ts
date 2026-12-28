@@ -4,6 +4,7 @@ import React, { useCallback, useState } from "react";
 import { usePOSScan } from "@/hooks/usePOS";
 import type { POSProduct, POSScanItem } from "@/services/pos.service";
 import { scanPick } from "@/components/pos/scanPick";
+import { LOCKED_BILL_MESSAGE } from "./leaveRules";
 
 export type ScanNote = { tone: "ok" | "error"; text: string };
 /** The scan box border flash (green when found, red on a miss); seq restarts it. */
@@ -11,7 +12,7 @@ export type ScanFlash = { tone: "hit" | "miss"; seq: number };
 
 type UseScanAddOptions = {
   /** Adds the product (or its variant); answers which loose line's box took the cursor */
-  onAdd: (product: POSProduct, variantId?: string) => { focusLineId: string | null };
+  onAdd: (product: POSProduct, variantId?: string) => { focusLineId: string | null; locked?: boolean };
   /** Puts the cursor back in the scan box */
   focusScan: () => void;
   /** The search text setter (a state setter: a scan miss gives its code back only to an empty box) */
@@ -37,7 +38,11 @@ export function useScanAdd({ onAdd, focusScan, setSearch, onChoose }: UseScanAdd
   // A whole-unit add sends the cursor back to the scan box; a loose product's quantity box takes it instead.
   const add = useCallback(
     (product: POSProduct, variantId?: string) => {
-      const { focusLineId } = onAdd(product, variantId);
+      const { focusLineId, locked } = onAdd(product, variantId);
+      if (locked) {
+        setNote({ tone: "error", text: LOCKED_BILL_MESSAGE });
+        return null;
+      }
       if (!focusLineId) focusScan();
       const variantName = variantId ? product.variants?.find((v) => v.id === variantId)?.variant_name : null;
       setNote({ tone: "ok", text: `Added ${product.name}${variantName ? ` (${variantName})` : ""}` });

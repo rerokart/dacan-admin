@@ -21,6 +21,7 @@ import {
 } from "@/components/pos/cart/cartOps";
 import { posKeys } from "./queryKeys";
 import { invalidateAfterPosChange } from "./posInvalidation";
+import { LOCKED_BILL_MESSAGE } from "@/components/pos/counter/leaveRules";
 
 // Query keys live in queryKeys.ts (re-exported so existing imports keep working).
 export { posKeys };
@@ -108,7 +109,7 @@ export const useEmailBill = () =>
 // Every cart change goes through the pure cartOps helpers (new arrays, the old
 // state is never changed). The latest cart is also kept in a ref, so two scans
 // answered before the next render both count.
-export const usePOSCart = () => {
+export const usePOSCart = ({ isLocked }: { isLocked?: () => boolean } = {}) => {
   const [cart, setCart] = useState<POSCartItem[]>([]);
   const cartRef = useRef<POSCartItem[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<POSCustomer | null>(
@@ -142,9 +143,13 @@ export const usePOSCart = () => {
     });
   }, []);
 
+  // Locked while a sale has no answer: the bill on screen must stay the bill that was sent.
+  const locked = useCallback(() => isLocked?.() === true, [isLocked]);
+
   /** Adds a product or one of its variants; answers which quantity box got the cursor. */
   const addToCart = useCallback(
-    (product: POSProduct, variantId?: string): { focusLineId: string | null } => {
+    (product: POSProduct, variantId?: string): { focusLineId: string | null; locked?: boolean } => {
+      if (locked()) return { focusLineId: null, locked: true };
       const variant = variantId ? product.variants?.find((v) => v.id === variantId) ?? null : null;
       // A variant id the answer doesn't list is never sold as the product itself.
       if (variantId && !variant) return { focusLineId: null };
@@ -160,7 +165,7 @@ export const usePOSCart = () => {
       }
       return { focusLineId: result.focusLineId };
     },
-    [commit]
+    [commit, locked]
   );
 
   /** Puts the cursor in a line's quantity box (F6, Enter on a bill row): the loose box, or the whole-unit typed box. */
@@ -172,6 +177,7 @@ export const usePOSCart = () => {
   /** − / + on a whole-unit line; 0 or less removes the line. */
   const updateQuantity = useCallback(
     (productId: string, variantId: string | undefined, quantity: number) => {
+      if (locked()) return;
       const lineId = lineIdOf(productId, variantId);
       if (quantity <= 0) {
         commit(removeLine(cartRef.current, lineId));
@@ -187,7 +193,7 @@ export const usePOSCart = () => {
         markChanged(lineId);
       }
     },
-    [commit, dropErrors, forgetLast, markChanged]
+    [commit, dropErrors, forgetLast, markChanged, locked]
   );
 
   /**
@@ -196,6 +202,7 @@ export const usePOSCart = () => {
    */
   const setQuantityText = useCallback(
     (lineId: string, text: string): string | null => {
+      if (locked()) return LOCKED_BILL_MESSAGE;
       const result = setLineQuantity(cartRef.current, lineId, text);
       if (result.error) {
         const error = result.error;
@@ -209,17 +216,18 @@ export const usePOSCart = () => {
       dropErrors((id) => id !== lineId);
       return null;
     },
-    [commit, dropErrors, markChanged]
+    [commit, dropErrors, markChanged, locked]
   );
 
   const removeFromCart = useCallback(
     (productId: string, variantId?: string) => {
+      if (locked()) return;
       const lineId = lineIdOf(productId, variantId);
       commit(removeLine(cartRef.current, lineId));
       dropErrors((id) => id !== lineId);
       forgetLast(lineId);
     },
-    [commit, dropErrors, forgetLast]
+    [commit, dropErrors, forgetLast, locked]
   );
 
   const clearCart = useCallback(() => {

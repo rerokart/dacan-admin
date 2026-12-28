@@ -113,6 +113,12 @@ export interface RefundDraft {
 const validAmount = (amount: number | null | undefined): amount is number =>
   typeof amount === "number" && Number.isFinite(amount) && amount > 0 && Math.abs(amount * 100 - Math.round(amount * 100)) < 1e-6;
 
+/** A row's amount over what can still be refunded that way; null within the cap or with no amount. */
+export function refundOverCap(method: RefundMethod, amount: number | null, cap: number): string | null {
+  if (toPaise(amount) <= toPaise(cap)) return null;
+  return `${METHOD_NAMES[method]} refunds can be at most ${formatRupees2(cap)} on this bill`;
+}
+
 /**
  * The first problem with the refund rows for a credit of `credit`, in the server's order: one row per
  * method, an amount above 0 with up to 2 decimals, a note for UPI and card (at most 100 characters),
@@ -133,10 +139,8 @@ export function refundProblem(
     if (note.length > REFUND_NOTE_MAX) return `Refund note can be at most ${REFUND_NOTE_MAX} characters`;
   }
   for (const row of rows) {
-    const cap = toPaise(caps[row.method]);
-    if (toPaise(row.amount) > cap) {
-      return `${METHOD_NAMES[row.method]} refunds can be at most ${formatRupees2(cap / 100)} on this bill`;
-    }
+    const over = refundOverCap(row.method, row.amount, caps[row.method]);
+    if (over) return over;
   }
   const sum = rows.reduce((total, row) => total + toPaise(row.amount), 0);
   if (sum !== toPaise(credit)) return `Refunds must add up to ${formatRupees2(credit)}`;

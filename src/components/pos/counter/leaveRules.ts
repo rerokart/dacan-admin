@@ -6,6 +6,13 @@ export const LEAVE_DETAIL = "Its lines will be lost.";
 /** The question asked before Clear bill (and F2) empties a bill with lines; the detail is LEAVE_DETAIL. */
 export const CLEAR_TITLE = "Clear this bill?";
 
+/** A sale that got no answer: the server may hold the bill although the counter still shows its lines. */
+export const PENDING_DETAIL =
+  "This sale may already be saved. Check POS → Sales before you bill these items again.";
+export const LOCKED_BILL_MESSAGE =
+  "The bill is locked: the last sale got no answer. Press Charge, then Complete Sale, to check it.";
+export const billLossDetail = (salePending: boolean): string => (salePending ? PENDING_DETAIL : LEAVE_DETAIL);
+
 /** The parts of a click that decide whether it leaves this tab. */
 export type ClickInfo = {
   button: number;

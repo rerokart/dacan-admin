@@ -15,6 +15,7 @@ import {
   prefillRefunds,
   refundCaps,
   refundProblem,
+  refundOverCap,
   returnLineSignature,
   returnableQuantity,
 } from "./returnMath";
@@ -255,4 +256,10 @@ test("paused recheck: the bill, and the quote once one is asked, every 5 s", () 
   assert.deepEqual(pausedRecheck({ online: true, browserOnline: true, quoteAsked: true }), []);
   // The browser itself is offline: the queries wait and resume on their own.
   assert.deepEqual(pausedRecheck({ online: false, browserOnline: false, quoteAsked: true }), []);
+});
+
+test("a refund row over its cap says so at the row", () => {
+  assert.equal(refundOverCap("cash", 700, 600), "Cash refunds can be at most \u20b9600.00 on this bill");
+  assert.equal(refundOverCap("cash", 600, 600), null);
+  assert.equal(refundOverCap("upi", null, 600), null);
 });

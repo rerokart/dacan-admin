@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import type { MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { LEAVE_DETAIL, LEAVE_TITLE, shouldGuardClick } from "./leaveRules";
+import { LEAVE_TITLE, billLossDetail, shouldGuardClick } from "./leaveRules";
 
 /**
  * While the bill has lines: the browser asks before a reload or a close (`beforeunload`), and
@@ -16,7 +16,7 @@ import { LEAVE_DETAIL, LEAVE_TITLE, shouldGuardClick } from "./leaveRules";
  *
  * The browser Back button is not caught (App Router limit).
  */
-export function useLeaveGuard(hasLines: boolean) {
+export function useLeaveGuard(hasLines: boolean, salePending = false) {
   const router = useRouter();
   const { confirm } = useConfirm();
   // Read in handlers only: a click always sees the bill as it is now.
@@ -48,7 +48,7 @@ export function useLeaveGuard(hasLines: boolean) {
       }
       void confirm({
         title: LEAVE_TITLE,
-        message: LEAVE_DETAIL,
+        message: billLossDetail(salePending),
         variant: "danger",
         confirmText: "Leave",
         cancelText: "Stay",
@@ -56,7 +56,7 @@ export function useLeaveGuard(hasLines: boolean) {
         if (ok) router.push(href);
       });
     },
-    [confirm, router]
+    [confirm, router, salePending]
   );
 
   return { confirmLeave };

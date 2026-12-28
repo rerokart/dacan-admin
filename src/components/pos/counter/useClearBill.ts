@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { CLEAR_TITLE, LEAVE_DETAIL } from "./leaveRules";
+import { CLEAR_TITLE, billLossDetail } from "./leaveRules";
 
 /**
  * `askClear()` for the bill's Clear bill button (and F2 later): with lines it asks "Clear this bill? Its
  * lines will be lost." first, then runs `onClear` on a yes; an empty bill is cleared at once.
  */
-export function useClearBill(hasLines: boolean, onClear: () => void) {
+export function useClearBill(hasLines: boolean, onClear: () => void, salePending = false) {
   const { confirm } = useConfirm();
   // Read in the handler only: a press always sees the bill as it is now.
   const hasLinesRef = useRef(hasLines);
@@ -23,14 +23,14 @@ export function useClearBill(hasLines: boolean, onClear: () => void) {
     }
     void confirm({
       title: CLEAR_TITLE,
-      message: LEAVE_DETAIL,
+      message: billLossDetail(salePending),
       variant: "danger",
       confirmText: "Clear",
       cancelText: "Keep",
     }).then((ok) => {
       if (ok) onClear();
     });
-  }, [confirm, onClear]);
+  }, [confirm, onClear, salePending]);
 
   return { askClear };
 }
