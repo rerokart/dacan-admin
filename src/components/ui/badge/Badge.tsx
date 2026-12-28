@@ -29,12 +29,12 @@ const Badge: React.FC<BadgeProps> = ({
   children,
 }) => {
   const baseStyles =
-    "inline-flex items-center px-2.5 py-0.5 justify-center gap-1 rounded-full font-medium";
+    "inline-flex items-center min-h-5 px-2 justify-center gap-1 rounded-full font-medium";
 
   // Define size styles
   const sizeStyles = {
     sm: "text-theme-xs", // Smaller padding and font size
-    md: "text-sm", // Default padding and font size
+    md: "text-xs", // Default padding and font size
   };
 
   // Define color styles for variants
@@ -53,7 +53,7 @@ const Badge: React.FC<BadgeProps> = ({
       dark: "bg-gray-500 text-white dark:bg-white/5 dark:text-white",
     },
     solid: {
-      primary: "bg-brand-500 text-white dark:text-white",
+      primary: "bg-brand-500 text-white dark:text-gray-900",
       success: "bg-success-500 text-white dark:text-white",
       error: "bg-error-500 text-white dark:text-white",
       warning: "bg-warning-500 text-white dark:text-white",

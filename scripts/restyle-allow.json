@@ -1,4 +1,7 @@
 [
-  { "file": "src/app/layout.tsx", "hash": "afd1614fdc4b", "reason": "Task 1: Geist replaces Outfit (font import, variable)" },
-  { "file": "src/components/ecommerce/MonthlySalesChart.tsx", "hash": "8833f916b550", "reason": "Task 1: chart text inherits the app font" }
+  {"file": "src/app/layout.tsx", "hash": "afd1614fdc4b", "reason": "Task 1: Geist replaces Outfit (font import, variable)"},
+  {"file": "src/components/ecommerce/MonthlySalesChart.tsx", "hash": "8833f916b550", "reason": "Task 1: chart text inherits the app font"},
+  {"file": "src/components/common/ComponentCard.tsx", "hash": "26d02d35f74f", "reason": "Task 2: card padding 24px to 16px from sm up (class only)"},
+  {"file": "src/components/ui/badge/Badge.tsx", "hash": "f1cd6d6d8e55", "reason": "Task 2: md badge text 14px to 12px (single-token class string)"},
+  {"file": "src/components/ui/modal/index.tsx", "hash": "a0716ec8b946", "reason": "Task 2: smaller close button from sm up (class only)"}
 ]

@@ -41,7 +41,7 @@ const Radio: React.FC<RadioProps> = ({
         disabled={disabled} // Disable input
       />
       <span
-        className={`flex h-5 w-5 items-center justify-center rounded-full border-[1.25px] ${
+        className={`flex h-4 w-4 items-center justify-center rounded-full border-[1.25px] ${
           checked
             ? "border-brand-500 bg-brand-500"
             : "bg-transparent border-gray-300 dark:border-gray-700"
@@ -52,7 +52,7 @@ const Radio: React.FC<RadioProps> = ({
         }`}
       >
         <span
-          className={`h-2 w-2 rounded-full bg-white ${
+          className={`h-1.5 w-1.5 rounded-full bg-white dark:bg-gray-900 ${
             checked ? "block" : "hidden"
           }`}
         ></span>

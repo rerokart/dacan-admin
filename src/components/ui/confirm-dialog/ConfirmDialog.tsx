@@ -127,7 +127,7 @@ export const ConfirmProvider: React.FC<ConfirmProviderProps> = ({ children }) =>
       {/* Dialog */}
       {state.isOpen && (
         <div
-          className="fixed left-1/2 top-1/2 z-[9999] w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-6 shadow-xl focus:outline-none dark:bg-gray-800"
+          className="fixed left-1/2 top-1/2 z-[9999] w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-6 shadow-xl focus:outline-none dark:bg-gray-900 dark:ring-1 dark:ring-gray-800"
           ref={dialogRef}
           role="alertdialog"
           aria-modal="true"
@@ -141,7 +141,7 @@ export const ConfirmProvider: React.FC<ConfirmProviderProps> = ({ children }) =>
             className={`mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full ${
               isDanger
                 ? "bg-red-100 dark:bg-red-900/30"
-                : "bg-blue-100 dark:bg-blue-900/30"
+                : "bg-gray-100 dark:bg-gray-800"
             }`}
           >
             {isDanger ? (
@@ -160,7 +160,7 @@ export const ConfirmProvider: React.FC<ConfirmProviderProps> = ({ children }) =>
               </svg>
             ) : (
               <svg
-                className="h-6 w-6 text-blue-500"
+                className="h-6 w-6 text-gray-700 dark:text-gray-300"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -198,7 +198,7 @@ export const ConfirmProvider: React.FC<ConfirmProviderProps> = ({ children }) =>
               type="button"
               onClick={handleCancel}
               disabled={state.isLoading}
-              className="flex-1 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+              className="flex-1 rounded-lg border border-gray-200 bg-white min-h-8 px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
             >
               {state.cancelText}
             </button>
@@ -206,10 +206,10 @@ export const ConfirmProvider: React.FC<ConfirmProviderProps> = ({ children }) =>
               type="button"
               onClick={handleConfirm}
               disabled={state.isLoading}
-              className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-medium text-white transition-colors disabled:opacity-50 ${
+              className={`flex-1 rounded-lg min-h-8 px-3 py-1.5 text-sm font-medium text-white transition-colors disabled:opacity-50 ${
                 isDanger
                   ? "bg-red-500 hover:bg-red-600"
-                  : "bg-brand-500 hover:bg-brand-600"
+                  : "bg-brand-500 hover:bg-brand-600 dark:text-gray-900"
               }`}
             >
               {state.isLoading ? (

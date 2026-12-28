@@ -23,8 +23,8 @@ const Button: React.FC<ButtonProps> = ({
 }) => {
   // Size Classes
   const sizeClasses = {
-    sm: "px-4 py-3 text-sm",
-    md: "px-5 py-3.5 text-sm",
+    sm: "min-h-7 px-2.5 py-1 text-sm",
+    md: "min-h-8 px-3 py-1.5 text-sm",
   };
 
   // Variant Classes

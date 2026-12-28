@@ -110,7 +110,7 @@ const Select: React.FC<SelectProps> = ({
         type="button"
         id={id}
         onClick={toggleOpen}
-        className={`h-11 w-full flex items-center justify-between rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm shadow-theme-xs focus:border-brand-300 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 ${
+        className={`h-8 w-full flex items-center justify-between rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-sm shadow-theme-xs focus:border-brand-300 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 ${
           selectedValue
             ? "text-gray-800 dark:text-white/90"
             : "text-gray-400 dark:text-gray-400"
@@ -120,7 +120,7 @@ const Select: React.FC<SelectProps> = ({
           {selectedOption?.label || placeholder}
         </span>
         <svg
-          className={`ml-2 h-5 w-5 shrink-0 text-gray-400 transition-transform duration-200 ${
+          className={`ml-2 h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200 ${
             isOpen ? "rotate-180" : ""
           }`}
           fill="none"

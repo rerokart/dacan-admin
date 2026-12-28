@@ -14,7 +14,7 @@ export const TabList: React.FC<TabListProps> = ({ children, className = "" }) =>
   const baseStyles =
     variant === "underline"
       ? "flex gap-0 border-b border-gray-200 dark:border-gray-700"
-      : "flex gap-1 p-1 bg-gray-100 dark:bg-gray-800 rounded-lg";
+      : "flex gap-1 p-[3px] bg-gray-100 dark:bg-gray-800 rounded-lg";
 
   return (
     <div className={`${baseStyles} ${className}`} role="tablist">
