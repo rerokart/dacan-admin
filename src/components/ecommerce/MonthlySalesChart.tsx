@@ -18,7 +18,7 @@ function MonthlySalesChartContent() {
   const options: ApexOptions = {
     colors: ["#465fff"],
     chart: {
-      fontFamily: "Outfit, sans-serif",
+      fontFamily: "inherit",
       type: "bar",
       height: 180,
       toolbar: {
@@ -54,7 +54,7 @@ function MonthlySalesChartContent() {
       show: true,
       position: "top",
       horizontalAlign: "left",
-      fontFamily: "Outfit",
+      fontFamily: "inherit",
     },
     yaxis: {
       title: {

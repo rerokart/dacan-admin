@@ -4,7 +4,8 @@
 
 @theme {
   --font-*: initial;
-  --font-outfit: Outfit, sans-serif;
+  /* The app font is Geist; the token keeps its old name so no component changes. */
+  --font-outfit: var(--font-geist), Geist, ui-sans-serif, system-ui, sans-serif;
 
   --breakpoint-*: initial;
   --breakpoint-2xsm: 375px;
@@ -36,20 +37,20 @@
   --color-current: currentColor;
   --color-transparent: transparent;
   --color-white: #ffffff;
-  --color-black: #101828;
+  --color-black: #09090b;
 
-  --color-brand-25: #f2f7ff;
-  --color-brand-50: #ecf3ff;
-  --color-brand-100: #dde9ff;
-  --color-brand-200: #c2d6ff;
-  --color-brand-300: #9cb9ff;
-  --color-brand-400: #7592ff;
-  --color-brand-500: #465fff;
-  --color-brand-600: #3641f5;
-  --color-brand-700: #2a31d8;
-  --color-brand-800: #252dae;
-  --color-brand-900: #262e89;
-  --color-brand-950: #161950;
+  --color-brand-25: #fcfcfc;
+  --color-brand-50: #f4f4f5;
+  --color-brand-100: #e4e4e7;
+  --color-brand-200: #d4d4d8;
+  --color-brand-300: #a1a1aa;
+  --color-brand-400: #71717a;
+  --color-brand-500: #18181b;
+  --color-brand-600: #2f2f35;
+  --color-brand-700: #18181b;
+  --color-brand-800: #18181b;
+  --color-brand-900: #09090b;
+  --color-brand-950: #09090b;
 
   --color-blue-light-25: #f5fbff;
   --color-blue-light-50: #f0f9ff;
@@ -64,19 +65,19 @@
   --color-blue-light-900: #0b4a6f;
   --color-blue-light-950: #062c41;
 
-  --color-gray-25: #fcfcfd;
-  --color-gray-50: #f9fafb;
-  --color-gray-100: #f2f4f7;
-  --color-gray-200: #e4e7ec;
-  --color-gray-300: #d0d5dd;
-  --color-gray-400: #98a2b3;
-  --color-gray-500: #667085;
-  --color-gray-600: #475467;
-  --color-gray-700: #344054;
-  --color-gray-800: #1d2939;
-  --color-gray-900: #101828;
-  --color-gray-950: #0c111d;
-  --color-gray-dark: #1a2231;
+  --color-gray-25: #fcfcfc;
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f4f4f5;
+  --color-gray-200: #e4e4e7;
+  --color-gray-300: #d4d4d8;
+  --color-gray-400: #9f9fa9;
+  --color-gray-500: #71717b;
+  --color-gray-600: #52525c;
+  --color-gray-700: #3f3f46;
+  --color-gray-800: #27272a;
+  --color-gray-900: #18181b;
+  --color-gray-950: #09090b;
+  --color-gray-dark: #18181b;
 
   --color-orange-25: #fffaf5;
   --color-orange-50: #fff6ed;
@@ -148,7 +149,11 @@
     0px 20px 24px -4px rgba(16, 24, 40, 0.08),
     0px 8px 8px -4px rgba(16, 24, 40, 0.03);
   --shadow-datepicker: -5px 0 0 #262d3c, 5px 0 0 #262d3c;
-  --shadow-focus-ring: 0px 0px 0px 4px rgba(70, 95, 255, 0.12);
+  --shadow-focus-ring: 0px 0px 0px 3px rgba(113, 113, 123, 0.25);
+
+  --radius-xl: 14px;
+  --radius-2xl: 14px;
+  --radius-3xl: 18px;
   --shadow-slider-navigation:
     0px 1px 2px 0px rgba(16, 24, 40, 0.1), 0px 1px 3px 0px rgba(16, 24, 40, 0.1);
   --shadow-tooltip:
@@ -165,6 +170,26 @@
   --z-index-9999: 9999;
   --z-index-99999: 99999;
   --z-index-999999: 999999;
+}
+
+/* Zinc primary flips in dark mode, so a filled control is light with dark text. */
+.dark {
+  --color-brand-25: #18181b;
+  --color-brand-50: #27272a;
+  --color-brand-100: #3f3f46;
+  --color-brand-200: #52525b;
+  --color-brand-300: #71717a;
+  --color-brand-400: #d4d4d8;
+  --color-brand-500: #e4e4e7;
+  --color-brand-600: #d4d4d8;
+  --color-brand-700: #e4e4e7;
+  --color-brand-800: #52525b;
+  --color-brand-900: #3f3f46;
+  --color-brand-950: #27272a;
+}
+
+.dark :is(.bg-brand-500, .bg-brand-600) {
+  color: #18181b;
 }
 
 /*
@@ -312,7 +337,7 @@
 }
 
 .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: #344054;
+  background-color: #3f3f46;
 }
 
 
@@ -462,7 +487,7 @@ span.flatpickr-weekday,
   @apply !bg-none;
 }
 .flatpickr-day.inRange {
-  box-shadow: -5px 0 0 #f9fafb, 5px 0 0 #f9fafb !important;
+  box-shadow: -5px 0 0 #fafafa, 5px 0 0 #fafafa !important;
   @apply dark:!shadow-datepicker;
 }
 .flatpickr-day.inRange,
@@ -503,13 +528,13 @@ span.flatpickr-weekday,
 .flatpickr-day.selected.nextMonthDay,
 .flatpickr-day.startRange.nextMonthDay,
 .flatpickr-day.endRange.nextMonthDay {
-  background: #465fff;
+  background: var(--color-brand-500);
   @apply !border-brand-500 !bg-brand-500 hover:!border-brand-50 hover:!bg-brand-500;
 }
 .flatpickr-day.selected.startRange + .endRange:not(:nth-child(7n + 1)),
 .flatpickr-day.startRange.startRange + .endRange:not(:nth-child(7n + 1)),
 .flatpickr-day.endRange.startRange + .endRange:not(:nth-child(7n + 1)) {
-  box-shadow: -10px 0 0 #465fff;
+  box-shadow: -10px 0 0 var(--color-brand-500);
 }
 
 .flatpickr-months .flatpickr-prev-month svg,
@@ -837,44 +862,44 @@ span.flatpickr-weekday,
   amber only for warnings; red only for errors and offline.
 */
 .pos-surface {
-  --pos-ink: #0c111d;
-  --pos-ink-text: #f2f4f7;
-  --pos-ink-muted: #98a2b3;
-  --pos-desk: #eef0f3;
-  --pos-paper: #fcfcfa;
-  --pos-rule: #e8eaee;
-  --pos-rule-strong: #101828;
-  --pos-margin: rgb(70 95 255 / 0.25); /* brand-500 at 25% */
-  --pos-text: #101828;
-  --pos-muted: #667085;
-  --pos-flash: #ecf3ff; /* brand-50 */
-  --pos-focus: #465fff;
+  --pos-ink: #18181b;
+  --pos-ink-text: #f4f4f5;
+  --pos-ink-muted: #9f9fa9;
+  --pos-desk: #f4f4f5;
+  --pos-paper: #ffffff;
+  --pos-rule: #e4e4e7;
+  --pos-rule-strong: #18181b;
+  --pos-margin: rgb(24 24 27 / 0.2);
+  --pos-text: #09090b;
+  --pos-muted: #71717b;
+  --pos-flash: #f4f4f5;
+  --pos-focus: #18181b;
   --pos-charge: #027a48; /* success-700: white 18 px text passes AA */
   --pos-charge-hover: #05603a;
-  --pos-charge-off: #d0d5dd;
-  --pos-charge-off-text: #475467;
+  --pos-charge-off: #e4e4e7;
+  --pos-charge-off-text: #52525c;
   --pos-warn-bg: #fffaeb; /* warning-50 */
   --pos-warn-text: #b54708; /* warning-700 */
   --pos-error: #d92d20;
 }
 
 .dark .pos-surface {
-  --pos-ink: #05070d;
-  --pos-ink-text: #f2f4f7;
-  --pos-ink-muted: #98a2b3;
-  --pos-desk: #0c111d;
-  --pos-paper: #121a29;
-  --pos-rule: #1f2a3c;
-  --pos-rule-strong: #d0d5dd;
-  --pos-margin: rgb(117 146 255 / 0.3); /* brand-400 at 30% */
-  --pos-text: #f2f4f7;
-  --pos-muted: #98a2b3;
-  --pos-flash: rgb(70 95 255 / 0.18); /* brand-500 at 18% */
-  --pos-focus: #7592ff;
+  --pos-ink: #09090b;
+  --pos-ink-text: #f4f4f5;
+  --pos-ink-muted: #9f9fa9;
+  --pos-desk: #09090b;
+  --pos-paper: #18181b;
+  --pos-rule: #27272a;
+  --pos-rule-strong: #d4d4d8;
+  --pos-margin: rgb(228 228 231 / 0.25);
+  --pos-text: #f4f4f5;
+  --pos-muted: #9f9fa9;
+  --pos-flash: rgb(228 228 231 / 0.12);
+  --pos-focus: #d4d4d8;
   --pos-charge: #027a48;
   --pos-charge-hover: #05603a;
-  --pos-charge-off: #1d2939;
-  --pos-charge-off-text: #667085;
+  --pos-charge-off: #27272a;
+  --pos-charge-off-text: #71717b;
   --pos-warn-bg: rgb(247 144 9 / 0.15); /* warning-500 at 15% */
   --pos-warn-text: #fec84b; /* warning-300 */
   --pos-error: #f97066;

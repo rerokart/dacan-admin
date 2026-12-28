@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Outfit } from 'next/font/google';
+import { Geist } from 'next/font/google';
 import './globals.css';
 import "flatpickr/dist/flatpickr.css";
 import { SidebarProvider } from '@/context/SidebarContext';
@@ -13,8 +13,9 @@ export const metadata: Metadata = {
   description: 'Rerokart admin panel',
 };
 
-const outfit = Outfit({
+const geist = Geist({
   subsets: ["latin"],
+  variable: "--font-geist",
 });
 
 export default function RootLayout({
@@ -23,8 +24,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${outfit.className} dark:bg-gray-900`}>
+    <html lang="en" className={geist.variable}>
+      <body className={`${geist.className} dark:bg-gray-900`}>
         <QueryProvider>
           <ThemeProvider>
             <ToastProvider>

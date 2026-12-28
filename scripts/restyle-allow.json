@@ -1,0 +1,4 @@
+[
+  { "file": "src/app/layout.tsx", "hash": "afd1614fdc4b", "reason": "Task 1: Geist replaces Outfit (font import, variable)" },
+  { "file": "src/components/ecommerce/MonthlySalesChart.tsx", "hash": "8833f916b550", "reason": "Task 1: chart text inherits the app font" }
+]
