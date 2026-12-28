@@ -138,7 +138,7 @@ export default function ReturnScreen() {
           <button
             type="submit"
             disabled={looking || !lookupText.trim()}
-            className="rounded-lg bg-brand-500 px-3 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+            className="rounded-lg bg-brand-500 whitespace-nowrap px-3 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
           >
             {looking ? "Finding…" : "Find bill"}
           </button>

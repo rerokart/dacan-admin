@@ -327,7 +327,7 @@ export default function ProductForm({ mode, initial, onDone, readOnly = false }:
     <>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Tabs value={tab} onValueChange={(v) => setTab(v as FormTab)}>
-          <TabList className="overflow-x-auto">
+          <TabList className="overflow-x-auto whitespace-nowrap">
             <Tab value="basics">{tabLabel("basics", "Basics")}</Tab>
             <Tab value="pricing">{tabLabel("pricing", "Pricing & stock")}</Tab>
             <Tab value="identity">{tabLabel("identity", "Identity")}</Tab>
